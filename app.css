@@ -11715,3 +11715,55 @@ select,
 .music-btn[hidden] {
   display: none;
 }
+
+/* ── More furniture (Nov 2026) and the shop's shelves ── */
+.decor-cats {
+  margin-top: 4px;
+}
+.decor-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  margin-left: 5px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font: 700 10px/1 var(--sans);
+}
+.me-cat.is-season {
+  color: #b23a3a;
+}
+.record-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: record-spin 1.8s linear infinite;
+}
+@keyframes record-spin {
+  to { transform: rotate(360deg); }
+}
+.tea-steam {
+  animation: tea-steam 2.6s ease-in-out infinite;
+}
+@keyframes tea-steam {
+  0% { opacity: 0; transform: translateY(2px); }
+  40% { opacity: 0.9; }
+  100% { opacity: 0; transform: translateY(-6px); }
+}
+.hang-leaves {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: hang-sway 5s ease-in-out infinite;
+}
+@keyframes hang-sway {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50% { transform: rotate(1.5deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .record-spin,
+  .tea-steam,
+  .hang-leaves {
+    animation: none;
+  }
+}

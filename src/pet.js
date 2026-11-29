@@ -158,6 +158,19 @@ export const ITEMS = [
   { id: 'wall-lilac', cost: 15, slot: 'wall' },
   { id: 'floor-tiles', cost: 16, slot: 'floor' },
   { id: 'floor-dark', cost: 16, slot: 'floor' },
+  { id: 'violin', cost: 25, slot: 'violin' },
+  { id: 'cello', cost: 35, slot: 'cello' },
+  { id: 'drum', cost: 14, slot: 'drum' },
+  { id: 'record-player', cost: 18, slot: 'record-player' },
+  { id: 'sofa', cost: 28, slot: 'sofa' },
+  { id: 'armchair', cost: 18, slot: 'armchair' },
+  { id: 'side-table', cost: 12, slot: 'side-table' },
+  { id: 'cat-tree', cost: 20, slot: 'cat-tree' },
+  { id: 'tent', cost: 22, slot: 'tent' },
+  { id: 'globe', cost: 12, slot: 'globe' },
+  { id: 'mirror', cost: 12, slot: 'mirror' },
+  { id: 'award', cost: 16, slot: 'award' },
+  { id: 'hanging-plant', cost: 10, slot: 'hanging-plant' },
   // Christmas: in the shop only while the season lasts (see season.js). What is
   // bought is kept, and can be put out in July if its owner likes.
   { id: 'xmas-tree', cost: 20, slot: 'xmas-tree', season: 'xmas' },
@@ -419,6 +432,21 @@ export const ITEM_RANGE = {
   'xmas-snowman': { x: [-50, 294], y: [-81, 3] },
   'xmas-wreath': { x: [-228, 128], y: [-40, 96] },
   'xmas-stockings': { x: [-4, 340], y: [-50, 78] },
+  // floor: feet between 214 and 298, and the drawing inside the room's sides
+  violin: { x: [-96, 244], y: [-49, 35] },
+  cello: { x: [-128, 218], y: [-75, 9] },
+  drum: { x: [-226, 124], y: [-79, 5] },
+  'record-player': { x: [-176, 172], y: [-84, 0] },
+  sofa: { x: [-12, 252], y: [-22, 62] },
+  armchair: { x: [-292, 44], y: [-22, 62] },
+  'side-table': { x: [-354, 8], y: [-24, 60] },
+  'cat-tree': { x: [-4, 344], y: [-83, 1] },
+  tent: { x: [-270, 56], y: [-77, 7] },
+  globe: { x: [-120, 244], y: [-60, 24] },
+  // wall: on the wall, under the ceiling, above the skirting
+  mirror: { x: [-342, 30], y: [-56, 96] },
+  award: { x: [-226, 130], y: [-86, 70] },
+  'hanging-plant': { x: [-10, 350], y: [0, 40] },
 };
 
 const FISH_SPOTS = {

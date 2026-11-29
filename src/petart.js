@@ -659,6 +659,18 @@ export function clockNow(date = new Date()) {
   return date.getHours() + date.getMinutes() / 60;
 }
 
+/**
+ * The outline of a violin-family body: a figure-eight with a waist, centred on
+ * `cx`, from `top` down `h`, `w` across the lower bout. The violin and the cello
+ * share it at two sizes.
+ */
+function violinBody(cx, top, w, h, fill, stroke) {
+  const X = (dx) => (cx + (dx * w) / 30).toFixed(1);
+  const Y = (dy) => (top + (dy * h) / 47).toFixed(1);
+  return `<path d="M${X(0)} ${Y(0)} C${X(-10)} ${Y(0)} ${X(-14)} ${Y(4)} ${X(-13)} ${Y(10)} C${X(-12)} ${Y(16)} ${X(-8)} ${Y(17)} ${X(-8)} ${Y(21)} C${X(-8)} ${Y(25)} ${X(-15)} ${Y(27)} ${X(-15)} ${Y(35)} C${X(-15)} ${Y(44)} ${X(-8)} ${Y(47)} ${X(0)} ${Y(47)} C${X(8)} ${Y(47)} ${X(15)} ${Y(44)} ${X(15)} ${Y(35)} C${X(15)} ${Y(27)} ${X(8)} ${Y(25)} ${X(8)} ${Y(21)} C${X(8)} ${Y(17)} ${X(12)} ${Y(16)} ${X(13)} ${Y(10)} C${X(14)} ${Y(4)} ${X(10)} ${Y(0)} ${X(0)} ${Y(0)} Z" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M${X(-7)} ${Y(30)} Q${X(0)} ${Y(26)} ${X(7)} ${Y(30)}" fill="none" stroke="#fff" stroke-width="1" opacity=".12"/>`;
+}
+
 const ITEM_ART = {
   window(time, key = '') {
     const h = Number.isFinite(Number(time)) ? ((Number(time) % 24) + 24) % 24 : 12;
@@ -937,6 +949,166 @@ const ITEM_ART = {
       <g stroke="#b9b0a3" stroke-width=".7">${Array.from({ length: 10 }, (_, i) => `<path d="M${151 + i * 6} 186 v7"/>`).join('')}</g>
       <g fill="#2f241d">${[149, 155, 167, 173, 179, 191, 197].map((x) => `<rect x="${x}" y="186" width="3.4" height="4.4"/>`).join('')}</g>
     </g>`,
+  // ── Nov 2026: more for the room ──
+  // A violin on its own little stand, the bow leaning against it.
+  violin: () => `
+    <g class="room-violin">
+      <ellipse cx="124" cy="263" rx="22" ry="3.4" fill="rgba(60,40,20,.13)"/>
+      <path d="M146 261 L156 176" stroke="#5a3a22" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M148.4 259 L157.8 178" stroke="#f3eee2" stroke-width="1" stroke-linecap="round"/>
+      <rect x="143" y="254" width="6" height="5" rx="1" fill="#2a1d16" transform="rotate(7 146 256)"/>
+      <path d="M110 262 L117 249 M130 262 L123 249" stroke="#6b4a32" stroke-width="3" stroke-linecap="round"/>
+      <path d="M112 252 Q120 258 128 252" fill="none" stroke="#6b4a32" stroke-width="2.4" stroke-linecap="round"/>
+      ${violinBody(120, 212, 30, 47, '#c46a2b', '#7a3a14')}
+      <rect x="117.6" y="178" width="4.8" height="50" rx="2" fill="#2a1d16"/>
+      <path d="M117.2 168 h5.6 l.6 12 h-6.8 z" fill="#b35f27" stroke="#7a3a14" stroke-width="1.2" stroke-linejoin="round"/>
+      <circle cx="120" cy="165" r="4.2" fill="#b35f27" stroke="#7a3a14" stroke-width="1.4"/>
+      <path d="M120 165 m-1.8 0 a1.8 1.8 0 1 1 1.8 1.8" fill="none" stroke="#7a3a14" stroke-width="1"/>
+      <path d="M114.6 171 h3 M114.6 176 h3 M122.4 173 h3 M122.4 178 h3" stroke="#2a1d16" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M113 239 c2 -3 -1 -5 1 -8 M127 239 c-2 -3 1 -5 -1 -8" fill="none" stroke="#3b1d0c" stroke-width="1.2" stroke-linecap="round"/>
+      <rect x="113.5" y="240.5" width="13" height="2.4" rx=".8" fill="#f0d9b0" stroke="#a5805a" stroke-width=".6"/>
+      <path d="M116.6 244 h6.8 l-1.2 11 h-4.4 z" fill="#2a1d16"/>
+      <g stroke="#ece4d3" stroke-width=".55"><path d="M118.6 179 L118.2 244 M119.5 179 L119.4 244 M120.5 179 L120.6 244 M121.4 179 L121.8 244"/></g>
+      <path d="M108 252 q-1 -5 3 -6" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".35"/>
+    </g>`,
+  // A cello, leaning on its endpin.
+  cello: () => `
+    <g class="room-cello">
+      <ellipse cx="160" cy="289" rx="26" ry="4" fill="rgba(60,40,20,.13)"/>
+      <path d="M160 274 V289" stroke="#555" stroke-width="2" stroke-linecap="round"/>
+      ${violinBody(160, 206, 44, 70, '#a8541f', '#6a3110')}
+      <rect x="156.6" y="160" width="6.8" height="74" rx="3" fill="#2a1d16"/>
+      <path d="M156 148 h8 l.8 15 h-9.6 z" fill="#9a4c1c" stroke="#6a3110" stroke-width="1.3" stroke-linejoin="round"/>
+      <circle cx="160" cy="145" r="5.4" fill="#9a4c1c" stroke="#6a3110" stroke-width="1.5"/>
+      <path d="M152 152 h4 M152 158 h4 M164 155 h4 M164 161 h4" stroke="#2a1d16" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M150 248 c3 -4 -1 -7 1 -11 M170 248 c-3 -4 1 -7 -1 -11" fill="none" stroke="#3b1d0c" stroke-width="1.5" stroke-linecap="round"/>
+      <rect x="150" y="250" width="20" height="3" rx="1" fill="#f0d9b0" stroke="#a5805a" stroke-width=".7"/>
+      <path d="M155.6 255 h8.8 l-1.6 16 h-5.6 z" fill="#2a1d16"/>
+      <g stroke="#ece4d3" stroke-width=".7"><path d="M157.8 161 L157.2 250 M159.3 161 L159.1 250 M160.7 161 L160.9 250 M162.2 161 L162.8 250"/></g>
+      <path d="M142 262 q-1 -8 4 -10" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".3"/>
+    </g>`,
+  drum: () => `
+    <g class="room-drum">
+      <ellipse cx="252" cy="293" rx="25" ry="4" fill="rgba(60,40,20,.13)"/>
+      <path d="M231 268 v20 a21 6 0 0 0 42 0 v-20" fill="#e2574c" stroke="#a8352c" stroke-width="2.2"/>
+      <path d="M233 271 l8 15 l8 -15 l8 15 l8 -15 l6 11" fill="none" stroke="#f6e7c8" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M231 272 a21 6 0 0 0 42 0 M231 285 a21 6 0 0 0 42 0" fill="none" stroke="#c9a24a" stroke-width="2"/>
+      <ellipse cx="252" cy="268" rx="21" ry="6" fill="#f8f2e6" stroke="#a8352c" stroke-width="2"/>
+      <path d="M238 258 L262 272 M266 258 L242 272" stroke="#c99a62" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="238" cy="258" r="2" fill="#e8d2ae"/><circle cx="266" cy="258" r="2" fill="#e8d2ae"/>
+    </g>`,
+  'record-player': () => `
+    <g class="room-record-player">
+      <ellipse cx="202" cy="298" rx="26" ry="3.6" fill="rgba(60,40,20,.13)"/>
+      <rect x="180" y="268" width="44" height="28" rx="3" fill="#c9976a" stroke="#9a6b43" stroke-width="2"/>
+      <rect x="184" y="272" width="16" height="20" rx="1.5" fill="#f2a0a0" stroke="#9a6b43" stroke-width="1.2"/>
+      <rect x="204" y="272" width="16" height="20" rx="1.5" fill="#7fb7e6" stroke="#9a6b43" stroke-width="1.2"/>
+      <rect x="178" y="258" width="48" height="11" rx="2.5" fill="#6d5544" stroke="#3b2c22" stroke-width="1.8"/>
+      <ellipse class="record-spin" cx="198" cy="261" rx="13" ry="3.8" fill="#222" stroke="#000" stroke-width=".8"/>
+      <ellipse cx="198" cy="261" rx="4" ry="1.3" fill="#e2574c"/>
+      <path d="M220 258 l-2 -6 l-12 7" fill="none" stroke="#c9cdd3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>`,
+  sofa: () => `
+    <g class="room-sofa">
+      <ellipse cx="80" cy="237" rx="64" ry="5" fill="rgba(60,40,20,.14)"/>
+      <path d="M26 232 v4 M134 232 v4" stroke="#4a3226" stroke-width="4" stroke-linecap="round"/>
+      <rect x="26" y="180" width="108" height="42" rx="13" fill="#7fb7c9" stroke="#4f8ea3" stroke-width="2.4"/>
+      <path d="M80 184 v30" stroke="#4f8ea3" stroke-width="1.6" opacity=".6"/>
+      <rect x="22" y="208" width="116" height="26" rx="8" fill="#8cc3d4" stroke="#4f8ea3" stroke-width="2.4"/>
+      <path d="M80 210 v22" stroke="#4f8ea3" stroke-width="1.6" opacity=".6"/>
+      <rect x="14" y="196" width="20" height="38" rx="9" fill="#7fb7c9" stroke="#4f8ea3" stroke-width="2.4"/>
+      <rect x="126" y="196" width="20" height="38" rx="9" fill="#7fb7c9" stroke="#4f8ea3" stroke-width="2.4"/>
+      <rect x="40" y="194" width="22" height="16" rx="5" fill="#f6c86d" stroke="#c9963c" stroke-width="1.8" transform="rotate(-8 51 202)"/>
+      <path d="M34 186 q20 -4 40 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".4"/>
+    </g>`,
+  armchair: () => `
+    <g class="room-armchair">
+      <ellipse cx="324" cy="237" rx="32" ry="4.5" fill="rgba(60,40,20,.14)"/>
+      <path d="M302 232 v4 M346 232 v4" stroke="#4a3226" stroke-width="4" stroke-linecap="round"/>
+      <path d="M304 214 v-26 q0 -12 20 -12 q20 0 20 12 v26 z" fill="#f2c14e" stroke="#c4922a" stroke-width="2.4" stroke-linejoin="round"/>
+      <rect x="302" y="212" width="44" height="22" rx="7" fill="#f6cf6a" stroke="#c4922a" stroke-width="2.4"/>
+      <rect x="294" y="200" width="14" height="34" rx="7" fill="#f2c14e" stroke="#c4922a" stroke-width="2.4"/>
+      <rect x="340" y="200" width="14" height="34" rx="7" fill="#f2c14e" stroke="#c4922a" stroke-width="2.4"/>
+      <path d="M312 184 q12 -5 24 0" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".45"/>
+    </g>`,
+  'side-table': () => `
+    <g class="room-side-table">
+      <ellipse cx="373" cy="239" rx="18" ry="3" fill="rgba(60,40,20,.13)"/>
+      <path d="M362 214 v24 M384 214 v24" stroke="#9a6b43" stroke-width="3" stroke-linecap="round"/>
+      <path d="M364 228 h18" stroke="#9a6b43" stroke-width="2"/>
+      <rect x="356" y="210" width="34" height="6" rx="2.5" fill="#c9976a" stroke="#9a6b43" stroke-width="2"/>
+      <path d="M361 200 q0 -8 8 -8 q8 0 8 8 v8 h-16 z" fill="#fff" stroke="#7fb7e6" stroke-width="1.6"/>
+      <path d="M377 200 q6 -2 6 4" fill="none" stroke="#7fb7e6" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M361 201 q-5 -1 -5 -5" fill="none" stroke="#7fb7e6" stroke-width="1.6" stroke-linecap="round"/>
+      <circle cx="369" cy="191" r="1.6" fill="#7fb7e6"/>
+      <path d="M380 210 v-5 h7 v5" fill="#fff" stroke="#f2a0a0" stroke-width="1.4"/>
+      <path class="tea-steam" d="M383 202 q-2 -3 0 -6 q2 -3 0 -6" fill="none" stroke="#cfc6b8" stroke-width="1.2" stroke-linecap="round"/>
+    </g>`,
+  // A scratching post with two platforms, for a cat (or anyone) to sit up high.
+  'cat-tree': () => `
+    <g class="room-cat-tree">
+      <ellipse cx="30" cy="297" rx="24" ry="4" fill="rgba(60,40,20,.13)"/>
+      <rect x="8" y="286" width="44" height="10" rx="3" fill="#b7a4e8" stroke="#8a74c4" stroke-width="2"/>
+      <rect x="24" y="210" width="12" height="78" fill="#e3c38f" stroke="#b08a52" stroke-width="2"/>
+      <g stroke="#b08a52" stroke-width="1.2" opacity=".7">${Array.from({ length: 9 }, (_, i) => `<path d="M24 ${216 + i * 8} l12 4"/>`).join('')}</g>
+      <rect x="10" y="244" width="40" height="8" rx="3" fill="#b7a4e8" stroke="#8a74c4" stroke-width="2"/>
+      <rect x="6" y="204" width="48" height="9" rx="3.5" fill="#b7a4e8" stroke="#8a74c4" stroke-width="2"/>
+      <path d="M48 213 v16" stroke="#e85d75" stroke-width="1.2"/>
+      <circle cx="48" cy="231" r="3.2" fill="#ffd166" stroke="#d4a020" stroke-width="1.2"/>
+    </g>`,
+  // A play tent: somewhere to hide.
+  tent: () => `
+    <g class="room-tent">
+      <ellipse cx="306" cy="291" rx="40" ry="5" fill="rgba(60,40,20,.13)"/>
+      <path d="M306 214 L272 290 H340 Z" fill="#f6e3c4" stroke="#c9a77c" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M306 214 L290 290 H322 Z" fill="#5a4a6b"/>
+      <path d="M306 216 L292 290 M306 216 L320 290" stroke="#c9a77c" stroke-width="1.6"/>
+      <path d="M306 228 L296 268 L292 290 M306 228 L316 268 L320 290" fill="none" stroke="#e8d2ae" stroke-width="1"/>
+      <path d="M300 206 L306 216 L312 206" fill="none" stroke="#9a6b43" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M278 262 L334 262" stroke="none"/>
+      <g>${[[282, 262, '#f2a0a0'], [292, 255, '#ffd166'], [320, 255, '#7fb7e6'], [330, 262, '#a6d8a9']].map(([x, y, c]) => `<path d="M${x} ${y} l3 6 l3 -6 z" fill="${c}"/>`).join('')}</g>
+    </g>`,
+  globe: () => `
+    <g class="room-globe">
+      <ellipse cx="138" cy="274" rx="16" ry="3" fill="rgba(60,40,20,.13)"/>
+      <path d="M130 273 h16 l-3 -4 h-10 z" fill="#8d6038" stroke="#5e3c20" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M138 269 v-6" stroke="#5e3c20" stroke-width="2"/>
+      <circle cx="138" cy="248" r="14" fill="#7fb7e6" stroke="#4f8cc0" stroke-width="2"/>
+      <path d="M130 240 q4 -3 7 0 q2 4 -2 6 q-4 2 -5 -1 z M140 248 q5 -2 7 2 q0 5 -4 6 q-4 -2 -3 -8 z M133 253 q3 0 3 3 q-2 2 -4 0 z" fill="#a6d8a9" stroke="#5f9a63" stroke-width=".8"/>
+      <path d="M124 248 a14 14 0 0 0 28 0" fill="none" stroke="#c9a24a" stroke-width="1.8"/>
+      <path d="M131 241 q3 -3 7 -3" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>
+    </g>`,
+  mirror: () => `
+    <g class="room-mirror">
+      <circle cx="368" cy="96" r="22" fill="#f6e3c4" stroke="#c9a24a" stroke-width="3.2"/>
+      <circle cx="368" cy="96" r="17" fill="#cfe6ef"/>
+      <path d="M356 92 l12 -12 M358 102 l18 -18" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>
+      <path d="M368 74 v-8" stroke="#9a6b43" stroke-width="1.4"/><circle cx="368" cy="64" r="2" fill="#9a6b43"/>
+    </g>`,
+  // A framed music award, with a gold seal and ribbon.
+  award: () => `
+    <g class="room-award">
+      <rect x="228" y="92" width="40" height="32" rx="2" fill="#8d6038" stroke="#5e3c20" stroke-width="1.8"/>
+      <rect x="232" y="96" width="32" height="24" fill="#fffdf6"/>
+      <path d="M236 101 h24 M238 106 h20 M238 110 h14" stroke="#b9b0a3" stroke-width="1.2" stroke-linecap="round"/>
+      <path d="M241 99 v0" stroke="none"/>
+      <text x="248" y="103.4" font-size="5" text-anchor="middle" fill="#7d4d24" font-family="serif">♪</text>
+      <path d="M254 113 l-3 11 l4 -2 l2 4 l2 -11 z M260 113 l3 11 l-4 -2 l-2 4 l-2 -11 z" fill="#e2574c"/>
+      <circle cx="257" cy="113" r="5" fill="#f2c14e" stroke="#c4922a" stroke-width="1.4"/>
+      <path d="M257 110.4 l.9 1.8 l2 .3 l-1.4 1.4 l.3 2 l-1.8 -.9 l-1.8 .9 l.3 -2 l-1.4 -1.4 l2 -.3 z" fill="#fff6c9"/>
+    </g>`,
+  'hanging-plant': () => `
+    <g class="room-hanging-plant">
+      <path d="M30 0 V36 M22 0 L30 36 M38 0 L30 36" stroke="#c9a77c" stroke-width="1.2"/>
+      <path d="M18 38 h24 l-3 16 q-9 4 -18 0 z" fill="#e8956a" stroke="#b8643c" stroke-width="2" stroke-linejoin="round"/>
+      <g class="hang-leaves" fill="#7cc47f" stroke="#4f8f52" stroke-width="1.2">
+        <path d="M20 44 q-8 10 -6 24 q2 8 -2 18" fill="none" stroke="#5aa35e" stroke-width="1.6"/>
+        <path d="M40 44 q8 12 4 26 q-2 10 2 16" fill="none" stroke="#5aa35e" stroke-width="1.6"/>
+        <ellipse cx="15" cy="56" rx="4" ry="2.4" transform="rotate(-30 15 56)"/><ellipse cx="14" cy="70" rx="4" ry="2.4" transform="rotate(20 14 70)"/><ellipse cx="13" cy="84" rx="4" ry="2.4" transform="rotate(-25 13 84)"/>
+        <ellipse cx="46" cy="58" rx="4" ry="2.4" transform="rotate(30 46 58)"/><ellipse cx="45" cy="72" rx="4" ry="2.4" transform="rotate(-20 45 72)"/><ellipse cx="46" cy="84" rx="4" ry="2.4" transform="rotate(25 46 84)"/>
+        <ellipse cx="24" cy="38" rx="6" ry="3.4" transform="rotate(-20 24 38)"/><ellipse cx="36" cy="38" rx="6" ry="3.4" transform="rotate(20 36 38)"/><ellipse cx="30" cy="35" rx="5" ry="3" />
+      </g>
+    </g>`,
   // ── Christmas ──
   'xmas-tree': () => {
     const baubles = [
@@ -1070,6 +1242,7 @@ function fishbowl() {
 const FOOT = {
   flowers: 220, bookshelf: 226, piano: 227, 'xmas-tree': 228, stand: 273, plant: 273, lamp: 273,
   bowl: 279, bed: 280, metronome: 290, beanbag: 292, 'xmas-snowman': 295, toybox: 297, 'xmas-presents': 297,
+  sofa: 236, armchair: 236, 'side-table': 238, violin: 263, globe: 274, cello: 289, tent: 291, drum: 293, 'cat-tree': 297, 'record-player': 298,
 };
 
 export function roomMarkup({ placed = [], wall = null, floor = null, fish = false, hour = clockNow(), where = {}, season = null } = {}) {
@@ -1117,6 +1290,9 @@ export function roomMarkup({ placed = [], wall = null, floor = null, fish = fals
     ${has('poster') ? item('poster', ITEM_ART.poster()) : ''}
     ${has('clock') ? item('clock', ITEM_ART.clock(hour)) : ''}
     ${has('shelf') ? item('shelf', ITEM_ART.shelf()) : ''}
+    ${has('mirror') ? item('mirror', ITEM_ART.mirror()) : ''}
+    ${has('award') ? item('award', ITEM_ART.award()) : ''}
+    ${has('hanging-plant') ? item('hanging-plant', ITEM_ART['hanging-plant']()) : ''}
     <rect x="0" y="200" width="400" height="100" fill="${f.boards ? 'url(#floor-grad)' : f.fill}"/>
     ${
       f.boards
@@ -1155,6 +1331,16 @@ export function roomMarkup({ placed = [], wall = null, floor = null, fish = fals
         ['metronome', () => ITEM_ART.metronome()],
         ['xmas-snowman', () => ITEM_ART['xmas-snowman']()],
         ['xmas-presents', () => ITEM_ART['xmas-presents']()],
+        ['sofa', () => ITEM_ART.sofa()],
+        ['armchair', () => ITEM_ART.armchair()],
+        ['side-table', () => ITEM_ART['side-table']()],
+        ['violin', () => ITEM_ART.violin()],
+        ['cello', () => ITEM_ART.cello()],
+        ['drum', () => ITEM_ART.drum()],
+        ['record-player', () => ITEM_ART['record-player']()],
+        ['cat-tree', () => ITEM_ART['cat-tree']()],
+        ['tent', () => ITEM_ART.tent()],
+        ['globe', () => ITEM_ART.globe()],
       ]
         .filter(([id, , show]) => (show === undefined ? has(id) : show))
         .map(([id, art], order) => ({ id, art, order, foot: FOOT[id] + ((where && where[id] && where[id].y) || 0) }))
@@ -1206,6 +1392,19 @@ export function itemIcon(id) {
     'xmas-wreath': '226 46 48 52',
     'xmas-stockings': '2 58 54 48',
     'xmas-garland': '0 -6 200 44',
+    violin: '98 158 64 108',
+    cello: '130 138 60 154',
+    drum: '226 252 52 46',
+    'record-player': '174 248 56 54',
+    sofa: '10 174 140 66',
+    armchair: '290 172 68 68',
+    'side-table': '352 186 42 56',
+    'cat-tree': '2 200 56 100',
+    tent: '264 202 84 94',
+    globe: '120 230 36 48',
+    mirror: '342 60 52 62',
+    award: '224 88 48 40',
+    'hanging-plant': '6 0 48 92',
   };
   if (id.startsWith('floor-')) {
     const f = FLOORS[id];

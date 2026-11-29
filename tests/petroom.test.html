@@ -97,12 +97,18 @@
         // Decorating only replaces the scenery. The pet itself — and the
         // breathing/tail/blink animations running on it — must survive.
         const petBefore = doc.querySelector('.pet-hit');
+        // the decor shop is split into shelves; the rug lives on the cozy one
+        if (!doc.querySelector('[data-decor-cat="furniture"]')) problems.push('the decor shop has no shelf tabs');
+        await tap('[data-decor-cat="cozy"]');
+        if (doc.querySelector('.tray-item[data-item="violin"]')) problems.push('the violin is showing on the cozy shelf');
         await tap('.tray-item[data-item="rug"]');
         expect('furniture put away', [true, true]);
         if (doc.querySelector('.pet-hit') !== petBefore) problems.push('putting furniture away rebuilt the pet and restarted its animations');
         await tap('.tray-item[data-item="rug"]');
         expect('furniture put out', [true, true]);
         if (doc.querySelector('.pet-hit') !== petBefore) problems.push('putting furniture out rebuilt the pet and restarted its animations');
+        await tap('[data-decor-cat="music"]');
+        if (!doc.querySelector('.tray-item[data-item="violin"]')) problems.push('the music shelf is missing the violin');
         await tab('me');
         // The avatar's shop opens on one shelf at a time, so the hats do not
         // push the haircuts (and everything else) off the bottom of the page.

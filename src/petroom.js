@@ -15,9 +15,9 @@
 // every browser); the breathing, blinking, wagging and hopping are CSS on the
 // pet's own parts.
 
-import * as Pet from './pet.js?v=202611281200';
-import { currentSeasons } from './season.js?v=202611281200';
-import { avatarMarkup, avatarItemIcon, avatarPortrait, skinFill, hairFill } from './avatarart.js?v=202611281200';
+import * as Pet from './pet.js?v=202611291430';
+import { currentSeasons } from './season.js?v=202611291430';
+import { avatarMarkup, avatarItemIcon, avatarPortrait, skinFill, hairFill } from './avatarart.js?v=202611291430';
 import {
   petMarkup,
   eggMarkup,
@@ -33,8 +33,8 @@ import {
   lookOf,
   STAGE_SCALE,
   HEART,
-} from './petart.js?v=202611281200';
-import { t, getLang } from './i18n.js?v=202611281200';
+} from './petart.js?v=202611291430';
+import { t, getLang } from './i18n.js?v=202611291430';
 
 const NS = 'http://www.w3.org/2000/svg';
 const FLOOR_Y = 268; // where feet stand
@@ -54,6 +54,10 @@ const PERCH = {
   piano: { x0: 150, x1: 206, y: 148 },
   toybox: { x0: 330, x1: 370, y: 263 },
   beanbag: { x0: 46, x1: 74, y: 253 },
+  sofa: { x0: 36, x1: 124, y: 212 },
+  armchair: { x0: 308, x1: 340, y: 214 },
+  'side-table': { x0: 358, x1: 388, y: 211 },
+  'cat-tree': { x0: 10, x1: 50, y: 205 },
 };
 // Places to hide in hide and seek: where the pet's feet go (just behind the
 // piece, so it is drawn behind it), whether it has to crouch to fit, and how
@@ -66,6 +70,10 @@ const HIDE = {
   beanbag: { x: 60, y: 282, crouch: true, peek: 30 },
   toybox: { x: 350, y: 289, crouch: true, peek: 28 },
   bed: { x: 296, y: 258, crouch: true, peek: 40 },
+  sofa: { x: 80, y: 228, crouch: false, peek: 46 },
+  tent: { x: 306, y: 286, crouch: true, peek: 22 },
+  cello: { x: 160, y: 284, crouch: true, peek: 20 },
+  armchair: { x: 324, y: 230, crouch: true, peek: 26 },
 };
 
 const SOUNDS = {
@@ -131,6 +139,7 @@ export function createPetRoom({ els, profileId, onPractise = () => {}, demo = fa
   let pending = null;
   let renaming = false;
   let meCat = 'hair'; // the shelf of the avatar's shop that is open
+  let decorCat = 'music'; // the shelf of the furniture shop that is open
   let picked = null; // the egg being considered
   let ball = null; // { x, y } while a ball is out
   let busy = false; // a scripted moment (eating, hatching) is playing
@@ -2061,13 +2070,38 @@ export function createPetRoom({ els, profileId, onPractise = () => {}, demo = fa
     return `<ul class="feed-info">${boost}${trick}</ul>`;
   }
 
+  // The furniture shop, in shelves: there is too much for one long tray.
+  const DECOR_GROUPS = [
+    ['music', ['stand', 'metronome', 'piano', 'violin', 'cello', 'drum', 'record-player', 'award', 'poster']],
+    ['furniture', ['bed', 'sofa', 'armchair', 'side-table', 'beanbag', 'bookshelf', 'toybox', 'cat-tree', 'tent', 'globe']],
+    ['cozy', ['rug', 'plant', 'hanging-plant', 'flowers', 'lamp', 'ball', 'lights', 'bunting']],
+    ['wall', ['window', 'picture', 'clock', 'shelf', 'mirror']],
+    ['paint', null], // the wall and floor colours
+    ['season', null], // whatever a season brings
+  ];
+  const decorGroupOf = (item) =>
+    item.season ? 'season' : item.slot === 'wall' || item.slot === 'floor' ? 'paint' : (DECOR_GROUPS.find(([, ids]) => ids && ids.includes(item.id)) || ['cozy'])[0];
+
   function decorTray() {
     const seasonal = seasons.filter((s) => Pet.ITEMS.some((i) => i.season === s && !pet.owned.includes(i.id)));
     const note = seasonal.map((s) => `<p class="pet-season-note">${t(`pet.season.${s}`)}</p>`).join('');
-    const shelf = Pet.ITEMS.filter((i) => Pet.inShop(pet, i, seasons) && !(isFish() && i.id === 'bed') && !(isFish() && i.id === 'ball'));
-    // what is only here for a while goes first, so nobody misses it
-    shelf.sort((a, b) => Number(Boolean(b.season && !pet.owned.includes(b.id))) - Number(Boolean(a.season && !pet.owned.includes(a.id))));
-    return `${confirmRow('item')}${note}<div class="pet-tray is-decor">${shelf.map((item) => {
+    const all = Pet.ITEMS.filter((i) => Pet.inShop(pet, i, seasons) && !(isFish() && i.id === 'bed') && !(isFish() && i.id === 'ball'));
+    // Only the shelves that have something on them; the season's first while it lasts.
+    const groups = DECOR_GROUPS.filter(([name]) => all.some((i) => decorGroupOf(i) === name));
+    if (seasonal.length) groups.sort((a, b) => Number(b[0] === 'season') - Number(a[0] === 'season'));
+    if (!groups.some(([name]) => name === decorCat)) decorCat = groups[0]?.[0] || 'music';
+    const shelf = all.filter((i) => decorGroupOf(i) === decorCat);
+    const counts = (name) => {
+      const here = all.filter((i) => decorGroupOf(i) === name);
+      return here.filter((i) => Pet.isPlaced(pet, i.id)).length;
+    };
+    const cats = `<div class="me-cats decor-cats" role="tablist" aria-label="${esc(t('pet.decor.groups'))}">${groups
+      .map(([name]) => {
+        const out = counts(name);
+        return `<button class="me-cat${name === 'season' ? ' is-season' : ''}" id="decor-cat-${name}" type="button" role="tab" data-decor-cat="${name}" aria-selected="${name === decorCat}" aria-controls="decor-cat-panel">${t(`pet.decor.${name}`)}${out ? `<span class="decor-count">${out}</span>` : ''}</button>`;
+      })
+      .join('')}</div>`;
+    return `${confirmRow('item')}${decorCat === 'season' ? note : ''}${cats}<div class="pet-tray is-decor" id="decor-cat-panel" role="tabpanel" aria-labelledby="decor-cat-${decorCat}">${shelf.map((item) => {
       const owned = pet.owned.includes(item.id);
       const out = Pet.isPlaced(pet, item.id);
       const can = owned || pet.notes >= item.cost;
@@ -2295,6 +2329,9 @@ export function createPetRoom({ els, profileId, onPractise = () => {}, demo = fa
     } else if (b.dataset.act === 'me-move') {
       runMove(els.panel.querySelector('.me-figure .av'), pet.avatar.wear.move);
       doMove();
+    } else if (b.dataset.decorCat) {
+      decorCat = b.dataset.decorCat;
+      paintPanel();
     } else if (b.dataset.meCat) {
       meCat = b.dataset.meCat;
       pending = null;
