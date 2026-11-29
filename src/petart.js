@@ -1004,8 +1004,18 @@ const ITEM_ART = {
       <rect x="184" y="272" width="16" height="20" rx="1.5" fill="#f2a0a0" stroke="#9a6b43" stroke-width="1.2"/>
       <rect x="204" y="272" width="16" height="20" rx="1.5" fill="#7fb7e6" stroke="#9a6b43" stroke-width="1.2"/>
       <rect x="178" y="258" width="48" height="11" rx="2.5" fill="#6d5544" stroke="#3b2c22" stroke-width="1.8"/>
-      <ellipse class="record-spin" cx="198" cy="261" rx="13" ry="3.8" fill="#222" stroke="#000" stroke-width=".8"/>
-      <ellipse cx="198" cy="261" rx="4" ry="1.3" fill="#e2574c"/>
+      <g transform="translate(198 261) scale(1 .29)">
+        <g class="record-spin">
+          <circle r="13" fill="#222" stroke="#000" stroke-width=".8" vector-effect="non-scaling-stroke"/>
+          <circle r="10" fill="none" stroke="#3a3a3a" stroke-width=".6" vector-effect="non-scaling-stroke"/>
+          <circle r="7.2" fill="none" stroke="#3a3a3a" stroke-width=".6" vector-effect="non-scaling-stroke"/>
+          <path d="M0 0 L12.4 -4 A13 13 0 0 1 12.4 4 Z" fill="rgba(255,255,255,.22)"/>
+          <path d="M0 0 L-12.4 4 A13 13 0 0 1 -12.4 -4 Z" fill="rgba(255,255,255,.12)"/>
+          <circle r="4" fill="#e2574c"/>
+          <circle cx="2" cy="0" r="1" fill="#f7d36b"/>
+          <circle r=".7" fill="#222"/>
+        </g>
+      </g>
       <path d="M220 258 l-2 -6 l-12 7" fill="none" stroke="#c9cdd3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
     </g>`,
   sofa: () => `
