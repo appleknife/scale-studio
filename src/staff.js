@@ -3,8 +3,8 @@
 // Deliberately dependency-free: five lines, a G clef, a key signature, note
 // heads with stems, ledger lines, courtesy accidentals and note names.
 
-import { CLEF_PATH } from './clef.js?v=202611301845';
-import { intonationLane } from './intonation.js?v=202611301845';
+import { CLEF_PATH } from './clef.js?v=202611301915';
+import { intonationLane } from './intonation.js?v=202611301915';
 
 const LINE_GAP = 11;
 const STEPS = LINE_GAP / 2;
@@ -169,6 +169,12 @@ export function renderStaff(
     // One entry per note: how many times it was sounded, where that is more than
     // once. A small "×2" is written over those notes on the result screen.
     times = null,
+    // Two lines of music instead of one: a long scale on a tablet, where one
+    // line of 29 notes shrinks them to two-thirds size with room to spare
+    // below. The first line takes the way up, the second the way down. Every
+    // note keeps its own index and its coordinates are the drawing's own, so
+    // marks, ink and the sparkle find it on either line.
+    rows = 1,
   } = {},
 ) {
   const noteSpacing = 34;
@@ -193,117 +199,155 @@ export function renderStaff(
   const accOffset = (alter) =>
     (alter === 0 ? 1.25 : Math.abs(alter) >= 2 ? 2.2 : alter > 0 ? 1.25 : 1.55) * LINE_GAP;
   const accPad = (alter) => Math.max(0, accOffset(alter) - LINE_GAP);
+
+  // Which notes go on which line: [first index, one past the last].
+  const twoLines = rows >= 2 && notes.length >= 12;
+  const split = Math.ceil(notes.length / 2);
+  const lines = twoLines ? [[0, split], [split, notes.length]] : [[0, notes.length]];
+
   const xs = [];
-  let cursor = notesX;
-  for (const note of notes) {
-    xs.push(cursor);
-    cursor += noteSpacing + (note.courtesy ? accPad(note.alter) : 0);
-  }
-  if (notes.length) {
-    // (`notes.at(-1)` would be tidier but needs iOS 15.4; students' iPads are older)
-    const last = notes[notes.length - 1];
-    cursor -= noteSpacing + (last.courtesy ? accPad(last.alter) : 0);
+  let widest = 0;
+  for (const [from, to] of lines) {
+    let cursor = notesX;
+    for (let i = from; i < to; i++) {
+      xs[i] = cursor;
+      cursor += noteSpacing + (notes[i].courtesy ? accPad(notes[i].alter) : 0);
+    }
+    if (to > from) {
+      // (`notes.at(-1)` would be tidier but needs iOS 15.4; students' iPads are older)
+      const last = notes[to - 1];
+      cursor -= noteSpacing + (last.courtesy ? accPad(last.alter) : 0);
+    }
+    widest = Math.max(widest, cursor);
   }
 
-  const width = Math.max(520, cursor + 34);
+  const width = Math.max(twoLines ? 420 : 520, widest + 34);
   // A result screen asks for the intonation lane under the notes, which needs its
   // own room below the note names: the drawing grows downwards, never sideways.
   const lane = Boolean(intonation && intonation.length);
   const laneTop = 196;
-  const height = lane ? laneTop + 62 : 196;
+  const lineHeight = lane ? laneTop + 62 : 196;
+  // The second line need not keep all of the first line's headroom: the space
+  // over the staff is for the highest notes, and the line above has its note
+  // names in the bottom of its own block.
+  const gapTrim = lane ? 0 : 22;
+  const lineTop = (k) => k * (lineHeight - gapTrim);
+  const height = lineHeight + (lines.length - 1) * (lineHeight - gapTrim);
 
   const part = [];
   part.push(
-    `<svg class="staff" viewBox="0 0 ${width} ${height}" role="img" aria-label="${ariaLabel}">`,
+    `<svg class="staff${twoLines ? ' is-two-lines' : ''}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${ariaLabel}">`,
   );
 
-  // Staff lines
-  part.push('<g stroke="#c3b49d" stroke-width="1.15" stroke-linecap="round">');
-  for (let i = 0; i < 5; i++) {
-    const y = STAFF_TOP + i * LINE_GAP;
-    part.push(`<line x1="${leftPad}" y1="${y}" x2="${width - leftPad}" y2="${y}"/>`);
-  }
-  part.push('</g>');
+  lines.forEach(([from, to], k) => {
+    const oy = lineTop(k);
+    const rowRight = twoLines ? width - leftPad : width - leftPad;
 
-  // Clef
-  part.push(
-    `<g transform="translate(${clefX},${clefTop}) scale(${clefScale}) translate(${-CLEF_BBOX.x},${-CLEF_BBOX.y})">` +
-      `<path d="${CLEF_PATH}" fill="${INK}" stroke="${INK}" stroke-width="4"/></g>`,
-  );
-
-  // Key signature — grouped so it can be found (and checked) as one thing.
-  if (sigCount) {
-    const positions = fifths > 0 ? SHARP_POSITIONS : FLAT_POSITIONS;
-    const glyphs = [];
-    for (let i = 0; i < sigCount; i++) {
-      const [letter, octave] = positions[i];
-      const y = yFor({ letter, octave });
-      glyphs.push(accidentalAt(fifths > 0 ? 1 : -1, sigX + i * 14, y));
+    // Staff lines
+    part.push('<g stroke="#c3b49d" stroke-width="1.15" stroke-linecap="round">');
+    for (let i = 0; i < 5; i++) {
+      const y = oy + STAFF_TOP + i * LINE_GAP;
+      part.push(`<line x1="${leftPad}" y1="${y}" x2="${rowRight}" y2="${y}"/>`);
     }
-    part.push(`<g class="staff-key-sig">${glyphs.join('')}</g>`);
-  }
+    part.push('</g>');
 
-  // Notes
-  notes.forEach((note, i) => {
-    const x = xs[i];
-    const y = yFor(note);
-    const idx = note.octave * 7 + note.letter;
-    const color = (colors && colors[i]) || INK;
-
-    // Ledger lines
-    const ledgers = [];
-    if (idx < E4) for (let l = E4 - 2; l >= idx; l -= 2) ledgers.push(l);
-    if (idx > E4 + 8) for (let l = E4 + 10; l <= idx; l += 2) ledgers.push(l);
-    for (const l of ledgers) {
-      const ly = STAFF_BOTTOM - (l - E4) * STEPS;
-      part.push(
-        `<line x1="${x - 10.5}" y1="${ly}" x2="${x + 10.5}" y2="${ly}" stroke="#c3b49d" stroke-width="1.15"/>`,
-      );
-    }
-
-    // Courtesy accidental (anything the key signature does not already cover).
-    // Tucked against its own head, and small enough to read as a reminder
-    // rather than as loud as the key signature.
-    if (note.courtesy) {
-      part.push(
-        accidentalAt(note.alter, x - accOffset(note.alter), y, color, 0.92),
-      );
-    }
-
-    // Stem
-    // The printed proportions, the same as the sight-reading page: a stem is an
-    // octave long (3.5 spaces) and stands at the edge of its head, starting where
-    // the leaning oval is widest. A note out on ledger lines has its stem carried
-    // back to the middle line, so the low G and the high notes stay tied to the
-    // staff instead of floating beside it. (It was 2.7 spaces for every note,
-    // set inside a head that did not fill its space.)
-    const stemUp = idx < 34;
-    const stemX = stemUp ? x + 6 : x - 6;
-    const stemY1 = stemUp ? y - 1 : y + 1;
-    const middle = STAFF_TOP + 2 * LINE_GAP;
-    const stemY2 = stemUp
-      ? Math.min(y - 3.5 * LINE_GAP, middle)
-      : Math.max(y + 3.5 * LINE_GAP, middle);
+    // Clef
     part.push(
-      `<line x1="${stemX}" y1="${stemY1}" x2="${stemX}" y2="${stemY2}" stroke="${color}" stroke-width="1.42" stroke-linecap="round"/>`,
+      `<g transform="translate(${clefX},${oy + clefTop}) scale(${clefScale}) translate(${-CLEF_BBOX.x},${-CLEF_BBOX.y})">` +
+        `<path d="${CLEF_PATH}" fill="${INK}" stroke="${INK}" stroke-width="4"/></g>`,
     );
 
-    // Note head
-    part.push(
-      `<ellipse class="staff-head" data-i="${i}" data-stem="${stemUp ? 'up' : 'down'}" cx="${x}" cy="${y}" rx="6.9" ry="5.1" fill="${color}" transform="rotate(-20 ${x} ${y})"/>`,
-    );
-
-    if (times && times[i] > 1) {
-      // above the note, clear of the staff and of a stem that points up
-      const top = Math.min(stemUp ? stemY2 : y, STAFF_TOP) - 9;
-      part.push(
-        `<text class="staff-times" x="${x}" y="${top}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#a0621a">×${times[i]}</text>`,
-      );
+    // Key signature — grouped so it can be found (and checked) as one thing.
+    if (sigCount) {
+      const positions = fifths > 0 ? SHARP_POSITIONS : FLAT_POSITIONS;
+      const glyphs = [];
+      for (let i = 0; i < sigCount; i++) {
+        const [letter, octave] = positions[i];
+        const y = oy + yFor({ letter, octave });
+        glyphs.push(accidentalAt(fifths > 0 ? 1 : -1, sigX + i * 14, y));
+      }
+      part.push(`<g class="staff-key-sig">${glyphs.join('')}</g>`);
     }
 
-    if (labels) {
+    // Notes
+    for (let i = from; i < to; i++) {
+      const note = notes[i];
+      const x = xs[i];
+      const y = oy + yFor(note);
+      const idx = note.octave * 7 + note.letter;
+      const color = (colors && colors[i]) || INK;
+      const top = oy + STAFF_TOP;
+      const bottom = oy + STAFF_BOTTOM;
+
+      // Ledger lines
+      const ledgers = [];
+      if (idx < E4) for (let l = E4 - 2; l >= idx; l -= 2) ledgers.push(l);
+      if (idx > E4 + 8) for (let l = E4 + 10; l <= idx; l += 2) ledgers.push(l);
+      for (const l of ledgers) {
+        const ly = bottom - (l - E4) * STEPS;
+        part.push(
+          `<line x1="${x - 10.5}" y1="${ly}" x2="${x + 10.5}" y2="${ly}" stroke="#c3b49d" stroke-width="1.15"/>`,
+        );
+      }
+
+      // Courtesy accidental (anything the key signature does not already cover).
+      // Tucked against its own head, and small enough to read as a reminder
+      // rather than as loud as the key signature.
+      if (note.courtesy) {
+        part.push(accidentalAt(note.alter, x - accOffset(note.alter), y, color, 0.92));
+      }
+
+      // Stem
+      // The printed proportions, the same as the sight-reading page: a stem is an
+      // octave long (3.5 spaces) and stands at the edge of its head, starting where
+      // the leaning oval is widest. A note out on ledger lines has its stem carried
+      // back to the middle line, so the low G and the high notes stay tied to the
+      // staff instead of floating beside it. (It was 2.7 spaces for every note,
+      // set inside a head that did not fill its space.)
+      const stemUp = idx < 34;
+      const stemX = stemUp ? x + 6 : x - 6;
+      const stemY1 = stemUp ? y - 1 : y + 1;
+      const middle = top + 2 * LINE_GAP;
+      const stemY2 = stemUp ? Math.min(y - 3.5 * LINE_GAP, middle) : Math.max(y + 3.5 * LINE_GAP, middle);
       part.push(
-        `<text class="staff-label" x="${x}" y="${lane ? laneTop - 13 : height - 13}" text-anchor="middle" font-size="11">${note.letterName}${note.octave}</text>`,
+        `<line x1="${stemX}" y1="${stemY1}" x2="${stemX}" y2="${stemY2}" stroke="${color}" stroke-width="1.42" stroke-linecap="round"/>`,
+      );
+
+      // Note head
+      part.push(
+        `<ellipse class="staff-head" data-i="${i}" data-stem="${stemUp ? 'up' : 'down'}" cx="${x}" cy="${y}" rx="6.9" ry="5.1" fill="${color}" transform="rotate(-20 ${x} ${y})"/>`,
+      );
+
+      if (times && times[i] > 1) {
+        // above the note, clear of the staff and of a stem that points up
+        const over = Math.min(stemUp ? stemY2 : y, top) - 9;
+        part.push(
+          `<text class="staff-times" x="${x}" y="${over}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#a0621a">×${times[i]}</text>`,
+        );
+      }
+
+      if (labels) {
+        part.push(
+          `<text class="staff-label" x="${x}" y="${oy + (lane ? laneTop - 13 : lineHeight - 13)}" text-anchor="middle" font-size="11">${note.letterName}${note.octave}</text>`,
+        );
+      }
+    }
+
+    // The intonation lane, under the note names and lined up with the noteheads
+    // above it: one stem per note, at that note's own x.
+    if (lane) {
+      const marks = [];
+      for (let i = from; i < to; i++) {
+        marks.push({ x: xs[i], cents: Number.isFinite(intonation[i]) ? intonation[i] : null });
+      }
+      part.push(
+        intonationLane({
+          marks,
+          centre: oy + laneTop + 30,
+          half: 24,
+          left: leftPad,
+          right: rowRight,
+        }).markup,
       );
     }
   });
@@ -311,24 +355,6 @@ export function renderStaff(
   if (caption) {
     part.push(
       `<text x="${leftPad}" y="${lane ? laneTop - 2 : height - 2}" font-size="9" fill="${MUTED}">${caption}</text>`,
-    );
-  }
-
-  // The intonation lane, under the note names and lined up with the noteheads
-  // above it: one stem per note, at that note's own x.
-  if (lane) {
-    const marks = notes.map((note, i) => ({
-      x: xs[i],
-      cents: Number.isFinite(intonation[i]) ? intonation[i] : null,
-    }));
-    part.push(
-      intonationLane({
-        marks,
-        centre: laneTop + 30,
-        half: 24,
-        left: leftPad,
-        right: width - leftPad,
-      }).markup,
     );
   }
 

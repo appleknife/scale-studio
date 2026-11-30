@@ -12072,3 +12072,12 @@ select,
     animation: none;
   }
 }
+
+/* A long scale on an upright tablet: two lines of music, each nearly twice
+   the size of the old single line. Capped so a big iPad does not blow the
+   notes up past a comfortable reading size. */
+.staff-scroll svg.is-two-lines {
+  min-width: 0;
+  max-width: 780px;
+  margin: 0 auto;
+}
