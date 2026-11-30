@@ -15,9 +15,9 @@
 // every browser); the breathing, blinking, wagging and hopping are CSS on the
 // pet's own parts.
 
-import * as Pet from './pet.js?v=202611301710';
-import { currentSeasons } from './season.js?v=202611301710';
-import { avatarMarkup, avatarItemIcon, avatarPortrait, skinFill, hairFill } from './avatarart.js?v=202611301710';
+import * as Pet from './pet.js?v=202611301740';
+import { currentSeasons } from './season.js?v=202611301740';
+import { avatarMarkup, avatarItemIcon, avatarPortrait, skinFill, hairFill } from './avatarart.js?v=202611301740';
 import {
   petMarkup,
   eggMarkup,
@@ -33,8 +33,8 @@ import {
   lookOf,
   STAGE_SCALE,
   HEART,
-} from './petart.js?v=202611301710';
-import { t, getLang } from './i18n.js?v=202611301710';
+} from './petart.js?v=202611301740';
+import { t, getLang } from './i18n.js?v=202611301740';
 
 const NS = 'http://www.w3.org/2000/svg';
 const FLOOR_Y = 268; // where feet stand
@@ -477,15 +477,18 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
     avEating = true;
     stopAvatarWalk();
     const fig = layers.av.querySelector('.av');
-    const hand = fig?.querySelector('.av-arm-r');
-    if (!fig || !hand) {
+    // The upper body's own drawing group, so the snack leans and chews with it.
+    const upper = fig?.querySelector('.av-upper > g');
+    if (!fig || !upper) {
       avEating = false;
       return;
     }
     for (const m of Object.keys(MOVE_MS)) fig.classList.remove(`is-${m}`);
-    // In the hand, kept upright while the arm is raised to the mouth.
-    const food = node('g', { class: 'av-snack', transform: 'translate(7 18.4) rotate(-168) scale(.36) translate(-50 -56)' }, foodMarkup(snack.look));
-    hand.append(food);
+    // Drawn last, over the head: the head is big, and a snack held up to the
+    // mouth inside the arm would be hidden behind it. It travels from the hand
+    // to the mouth and back on each bite (see av-eat-food in the stylesheet).
+    const food = node('g', { class: 'av-snack' }, `<g transform="scale(.5) translate(-50 -56)">${foodMarkup(snack.look)}</g>`);
+    upper.append(food);
     fig.classList.add('is-eat');
     const bite = food.querySelector('.food');
     // the pet turns to watch

@@ -508,6 +508,23 @@
         log.push(`rooms: ${back.rooms.length} rooms, each kept apart`);
       }
 
+      // A snack for the avatar: costs the same, fills nobody up, and the pet's favourite stays the pet's.
+      {
+        const p = P.emptyPet();
+        P.chooseEgg(p, 'cat');
+        for (let i = 0; i < P.HATCH_TAKES; i += 1) P.earn(p, { kind: 'scale', id: 'G', dayKey: '2026-11-10' });
+        P.hatch(p, Date.now(), 0.9);
+        p.notes = 20;
+        const full = p.pet.fullness;
+        const ate = P.eatSelf(p, 'donut');
+        if (!ate || p.notes !== 14) problems.push(`the avatar's donut cost ${20 - p.notes}, not 6`);
+        if (p.pet.fullness !== full) problems.push('the avatar eating filled the pet up');
+        if (P.eatSelf(p, 'treat')) problems.push("the avatar ate the pet's favourite");
+        p.notes = 2;
+        if (P.eatSelf(p, 'pizza')) problems.push('the avatar ate a snack it could not afford');
+        log.push(`snacks: ${P.SNACKS.length} on the menu`);
+      }
+
 
       document.getElementById('report').textContent = problems.length
         ? `PET FAILED\n${problems.join('\n')}\n\n${log.join('\n')}`

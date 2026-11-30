@@ -8755,13 +8755,19 @@ select,
   }
 }
 
-/* Eating: the snack goes up to the mouth, three big chomps, and back down. */
+/* Eating: the snack is held up in front, then three big chomps, the hand
+   bringing it to the mouth each time. The snack is drawn over the head (see
+   avatarEat), so it rides between the hand and the mouth on its own path. */
 .av.is-eat .av-arm-r {
-  animation: av-eat-arm 2.58s ease-in-out;
+  animation: av-eat-arm 2.58s ease-in-out both;
 }
 
 .av.is-eat .av-upper {
   animation: av-eat-chew 2.58s ease-in-out;
+}
+
+.av-snack {
+  animation: av-eat-food 2.58s ease-in-out both;
 }
 
 .av-snack .food {
@@ -8775,18 +8781,42 @@ select,
   100% {
     transform: rotate(0deg);
   }
-  16%,
-  86% {
-    transform: rotate(168deg);
+  14%,
+  33%,
+  55%,
+  78%,
+  90% {
+    transform: rotate(115deg);
   }
-  26%,
-  48%,
-  70% {
-    transform: rotate(176deg);
+  25%,
+  47%,
+  69% {
+    transform: rotate(150deg);
   }
-  37%,
-  59% {
-    transform: rotate(160deg);
+}
+
+@keyframes av-eat-food {
+  0% {
+    transform: translate(68px, 101px);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  14%,
+  33%,
+  55%,
+  78%,
+  90% {
+    transform: translate(42px, 79px);
+  }
+  25%,
+  47%,
+  69% {
+    transform: translate(48px, 64px);
+  }
+  100% {
+    transform: translate(68px, 101px);
   }
 }
 
@@ -8796,15 +8826,15 @@ select,
   100% {
     transform: rotate(0deg) translateY(0);
   }
-  27%,
-  49%,
-  71% {
-    transform: rotate(-5deg) translateY(1.4px);
+  26%,
+  48%,
+  70% {
+    transform: rotate(-4deg) translateY(1.4px);
   }
-  38%,
-  60%,
-  82% {
-    transform: rotate(2deg) translateY(-0.6px);
+  36%,
+  58%,
+  80% {
+    transform: rotate(2.5deg) translateY(-0.6px);
   }
 }
 
@@ -8846,6 +8876,8 @@ select,
   .av.is-walk .av-arm,
   .av.is-walk .av-upper,
   .av.is-eat .av-upper,
+  .av.is-eat .av-arm-r,
+  .av-snack,
   .av.is-skip .av-all {
     animation: none !important;
   }
@@ -11911,4 +11943,11 @@ select,
 
 .snack-who {
   margin-bottom: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* no trip to the mouth: the snack just sits in the hand while it goes */
+  .av-snack {
+    transform: translate(42px, 79px);
+  }
 }
