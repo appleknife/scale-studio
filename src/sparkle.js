@@ -51,11 +51,17 @@ export function createSparkle(svg, { reveal = () => {} } = {}) {
   );
   const ask = el(
     'g',
-    { class: 'sparkle-ask', transform: 'translate(0 -17)' },
-    `<g class="sparkle-ask-pop"><circle r="7.2" fill="#fff" stroke="#e0a21a" stroke-width="1.3"/>
-     <path d="M-1.4 5.6 l1.4 2.6 l1.4 -2.6 z" fill="#fff" stroke="#e0a21a" stroke-width="1.1" stroke-linejoin="round"/>
-     <circle r="6" fill="#fff"/>
-     <text y="3.6" text-anchor="middle" font-size="10.5" font-weight="700" font-family="system-ui, sans-serif" fill="#b7791f">?</text></g>`,
+    { class: 'sparkle-ask', transform: 'translate(0 -21)' },
+    `<defs><radialGradient id="sparkle-ask-glow"><stop offset="0" stop-color="#fff3a6" stop-opacity="1"/><stop offset=".5" stop-color="#ffc93c" stop-opacity=".6"/><stop offset="1" stop-color="#ffb000" stop-opacity="0"/></radialGradient></defs>
+     <g class="sparkle-ask-pop">
+       <circle class="sparkle-ask-glow" r="17" fill="url(#sparkle-ask-glow)"/>
+       <g class="sparkle-ask-rays" stroke="#ffc93c" stroke-width="1.6" stroke-linecap="round">
+         <path d="M0 -13.5 v-3 M9.5 -9.5 l2.2 -2.2 M-9.5 -9.5 l-2.2 -2.2 M13.5 0 h3 M-13.5 0 h-3"/>
+       </g>
+       <path d="M-1.8 7.6 l1.8 3.2 l1.8 -3.2 z" fill="#fff" stroke="#f0a400" stroke-width="1.4" stroke-linejoin="round"/>
+       <circle r="9.2" fill="#fff" stroke="#f0a400" stroke-width="1.8"/>
+       <text y="4.9" text-anchor="middle" font-size="14" font-weight="800" font-family="system-ui, sans-serif" fill="#e07a00" stroke="#fff" stroke-width=".6" paint-order="stroke">?</text>
+     </g>`,
   );
   ask.style.display = 'none';
   big.append(body, ask);
