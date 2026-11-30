@@ -1120,6 +1120,221 @@ const ITEM_ART = {
       </g>
     </g>`,
   // ── Christmas ──
+  // ── Beds, plants and bedroom pieces (Nov 2026) ──
+  // A child's bed with a patchwork quilt, headboard at the wall end.
+  'kid-bed': () => `
+    <g class="room-kid-bed">
+      <ellipse cx="210" cy="250" rx="64" ry="5" fill="rgba(60,40,20,.13)"/>
+      <path d="M168 236 v13 M262 236 v13" stroke="#8a5a3a" stroke-width="4" stroke-linecap="round"/>
+      <path d="M148 247 V183 q0 -11 11 -11 q11 0 11 11 V247 Z" fill="#c9976a" stroke="#8a5a3a" stroke-width="2.2" stroke-linejoin="round"/>
+      <g transform="translate(159 192) scale(.9)"><path d="${'M0 4 C-7 -2 -7 -9 -2.5 -9 C-0.8 -9 0 -7.6 0 -6.6 C0 -7.6 0.8 -9 2.5 -9 C7 -9 7 -2 0 4 Z'}" fill="#f2a0a0"/></g>
+      <rect x="166" y="224" width="100" height="14" rx="3" fill="#b07d55" stroke="#8a5a3a" stroke-width="2"/>
+      <rect x="168" y="210" width="96" height="16" rx="5" fill="#fff" stroke="#d8cbb8" stroke-width="1.6"/>
+      <rect x="172" y="199" width="30" height="14" rx="7" fill="#fff" stroke="#cfc2ae" stroke-width="1.6"/>
+      <rect x="196" y="204" width="70" height="26" rx="6" fill="#9fd3c7" stroke="#5fa596" stroke-width="2"/>
+      <path d="M219 210 v20 M243 210 v20 M196 220 h70" stroke="#5fa596" stroke-width="1.2" opacity=".55"/>
+      <g fill="#fbe7a1" opacity=".9"><circle cx="208" cy="215" r="2"/><circle cx="255" cy="225" r="2"/><circle cx="231" cy="225" r="2"/></g>
+      <rect x="196" y="204" width="70" height="6" rx="3" fill="#c8ebe2" stroke="#5fa596" stroke-width="1.4"/>
+      <rect x="258" y="203" width="14" height="44" rx="4" fill="#c9976a" stroke="#8a5a3a" stroke-width="2.2"/>
+    </g>`,
+  // A bed fit for a princess: posts, a scalloped valance and tied-back drapes.
+  'canopy-bed': () => `
+    <g class="room-canopy-bed">
+      <ellipse cx="106" cy="255" rx="68" ry="5" fill="rgba(60,40,20,.13)"/>
+      <rect x="44" y="128" width="6" height="126" rx="2" fill="#f4ece0" stroke="#b9a68a" stroke-width="1.6"/>
+      <rect x="160" y="128" width="6" height="126" rx="2" fill="#f4ece0" stroke="#b9a68a" stroke-width="1.6"/>
+      <path d="M50 136 q10 44 2 94 l10 0 q-2 -52 10 -94 z" fill="#f7c6d9" stroke="#e091b0" stroke-width="1.4" opacity=".92"/>
+      <path d="M160 136 q-10 44 -2 94 l-10 0 q2 -52 -10 -94 z" fill="#f7c6d9" stroke="#e091b0" stroke-width="1.4" opacity=".92"/>
+      <path d="M53 190 q6 3 12 -1 M157 190 q-6 3 -12 -1" stroke="#ffd166" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      <rect x="40" y="122" width="130" height="9" rx="3" fill="#f4ece0" stroke="#b9a68a" stroke-width="1.6"/>
+      <path d="M42 131 ${Array.from({ length: 9 }, () => 'q7 9 14 0').join(' ')}" fill="#f7c6d9" stroke="#e091b0" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M60 240 v13 M156 240 v13" stroke="#b9a68a" stroke-width="4" stroke-linecap="round"/>
+      <rect x="56" y="228" width="104" height="14" rx="3" fill="#f4ece0" stroke="#b9a68a" stroke-width="2"/>
+      <rect x="58" y="214" width="100" height="16" rx="5" fill="#fff" stroke="#d8cbb8" stroke-width="1.6"/>
+      <rect x="62" y="203" width="30" height="14" rx="7" fill="#fff" stroke="#cfc2ae" stroke-width="1.6"/>
+      <rect x="86" y="208" width="76" height="26" rx="6" fill="#c9b6f0" stroke="#9a83d0" stroke-width="2"/>
+      <g fill="#fff" opacity=".85"><circle cx="100" cy="222" r="1.8"/><circle cx="120" cy="216" r="1.4"/><circle cx="140" cy="225" r="1.8"/><circle cx="152" cy="215" r="1.3"/></g>
+      <rect x="86" y="208" width="76" height="6" rx="3" fill="#e2d6fa" stroke="#9a83d0" stroke-width="1.4"/>
+    </g>`,
+  // A wicker basket with a cushion in it, just the size for a pet.
+  'pet-basket': () => `
+    <g class="room-pet-basket">
+      <ellipse cx="65" cy="292" rx="38" ry="5" fill="rgba(60,40,20,.13)"/>
+      <path d="M29 268 q0 23 36 23 q36 0 36 -23 z" fill="#d9a868" stroke="#a8763c" stroke-width="2" stroke-linejoin="round"/>
+      <g fill="none" stroke="#a8763c" stroke-width="1.2" opacity=".7">
+        <path d="M33 276 q32 9 64 0 M39 284 q26 6 52 0"/>
+        ${Array.from({ length: 8 }, (_, i) => `<path d="M${38 + i * 8} ${270 + (i % 2) * 2} v${12 + (i > 1 && i < 6 ? 6 : 0)}"/>`).join('')}
+      </g>
+      <ellipse cx="65" cy="268" rx="37" ry="9" fill="#c99555" stroke="#a8763c" stroke-width="2"/>
+      <ellipse cx="65" cy="268" rx="29" ry="6" fill="#f7c6d9" stroke="#e091b0" stroke-width="1.4"/>
+      <ellipse cx="58" cy="266" rx="10" ry="2" fill="#fff" opacity=".45"/>
+    </g>`,
+  // A heart-shaped cushion bed.
+  'heart-bed': () => `
+    <g class="room-heart-bed">
+      <ellipse cx="320" cy="296" rx="32" ry="4" fill="rgba(60,40,20,.13)"/>
+      <path transform="translate(320 283) scale(4.2 2.2)" d="M0 4 C-7 -2 -7 -9 -2.5 -9 C-0.8 -9 0 -7.6 0 -6.6 C0 -7.6 0.8 -9 2.5 -9 C7 -9 7 -2 0 4 Z" fill="#f48fb1" stroke="#d0607f" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      <path transform="translate(320 282) scale(3 1.4)" d="M0 4 C-7 -2 -7 -9 -2.5 -9 C-0.8 -9 0 -7.6 0 -6.6 C0 -7.6 0.8 -9 2.5 -9 C7 -9 7 -2 0 4 Z" fill="#fbc4d6"/>
+      <ellipse cx="308" cy="270" rx="6" ry="1.6" fill="#fff" opacity=".5"/>
+    </g>`,
+  // A little cactus in a blue pot, with one pink flower.
+  cactus: () => `
+    <g class="room-cactus">
+      <ellipse cx="356" cy="286" rx="16" ry="3.5" fill="rgba(60,40,20,.13)"/>
+      <g fill="#7cc47f" stroke="#4d9a52" stroke-width="2" stroke-linejoin="round">
+        <path d="M344 248 h4 v-6 q0 -5 -4 -5 q-4 0 -4 5 v6 q0 5 4 5 z"/>
+        <path d="M368 242 h-4 v-8 q0 -5 4 -5 q4 0 4 5 v4 q0 4 -4 4 z"/>
+        <path d="M349 262 V228 q0 -8 7 -8 q7 0 7 8 V262 Z"/>
+      </g>
+      <path d="M354 230 v28 M358 230 v28" stroke="#4d9a52" stroke-width="1" opacity=".6"/>
+      <g stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".75"><path d="M351 234 l-2 -1 M361 240 l2 -1 M351 248 l-2 -1 M361 252 l2 -1 M341 241 l-2 -1 M371 235 l2 -1"/></g>
+      <circle cx="356" cy="219" r="3.4" fill="#ff8fb0" stroke="#e0628a" stroke-width="1"/>
+      <path d="M344 262 h24 l-3 22 h-18 z" fill="#8fb7e6" stroke="#5c86b8" stroke-width="2" stroke-linejoin="round"/>
+      <rect x="342" y="259" width="28" height="6" rx="2" fill="#a9c9ef" stroke="#5c86b8" stroke-width="2"/>
+    </g>`,
+  // A big monstera: split leaves on long stalks.
+  monstera: () => {
+    // a leaf with its stalk at 0,0, growing up; turned to lean out from the pot
+    const leaf = (x, y, a, s = 0.85) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})">
+        <path d="M0 -4 C-6 2 -22 -4 -20 -18 C-18 -30 -8 -36 0 -38 C8 -36 18 -30 20 -18 C22 -4 6 2 0 -4 Z" fill="#3f9a5a" stroke="#2b7543" stroke-width="2"/>
+        <path d="M0 -4 V-34 M0 -12 L-15 -8 M0 -12 L15 -8 M0 -21 L-17 -19 M0 -21 L17 -19 M0 -29 L-11 -31 M0 -29 L11 -31" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.6" stroke-linecap="round"/>
+      </g>`;
+    return `
+    <g class="room-monstera">
+      <ellipse cx="334" cy="270" rx="22" ry="4" fill="rgba(60,40,20,.13)"/>
+      <g fill="none" stroke="#4d9a52" stroke-width="2" stroke-linecap="round">
+        <path d="M334 246 q-4 -18 -10 -30 M334 246 q4 -18 10 -32 M334 246 V202 M334 246 q-8 -8 -16 -12 M334 246 q8 -8 16 -14"/>
+      </g>
+      ${leaf(318, 234, -75, 0.75)}${leaf(350, 232, 75, 0.75)}${leaf(322, 218, -50)}${leaf(346, 216, 50)}${leaf(334, 202, 0, 0.9)}
+      <path d="M318 246 h32 l-4 24 h-24 z" fill="#f2f2ee" stroke="#b8b2a6" stroke-width="2" stroke-linejoin="round"/>
+      <rect x="315" y="243" width="38" height="7" rx="3" fill="#fbfaf6" stroke="#b8b2a6" stroke-width="2"/>
+      <path d="M322 258 h24" stroke="#e7956b" stroke-width="2.4"/>
+    </g>`;
+  },
+  // A bonsai on a low stand.
+  bonsai: () => `
+    <g class="room-bonsai">
+      <ellipse cx="258" cy="248" rx="24" ry="3.5" fill="rgba(60,40,20,.13)"/>
+      <path d="M242 240 v7 M274 240 v7" stroke="#6b4428" stroke-width="3" stroke-linecap="round"/>
+      <rect x="236" y="236" width="44" height="6" rx="2" fill="#8a5a3a" stroke="#5e3a22" stroke-width="1.6"/>
+      <path d="M258 229 q-3 -10 3 -16 q6 -6 -1 -13 M260 214 q6 -2 10 -9 M259 222 q-6 -2 -10 -8" fill="none" stroke="#7a5236" stroke-width="3.4" stroke-linecap="round"/>
+      <g fill="#6fae6c" stroke="#4d8a4f" stroke-width="1.8">
+        <ellipse cx="248" cy="212" rx="11" ry="6"/>
+        <ellipse cx="270" cy="204" rx="12" ry="6"/>
+        <ellipse cx="258" cy="196" rx="10" ry="5.5"/>
+      </g>
+      <g fill="#fff" opacity=".35"><ellipse cx="245" cy="210" rx="5" ry="1.6"/><ellipse cx="267" cy="202" rx="5" ry="1.6"/><ellipse cx="255" cy="194" rx="4" ry="1.4"/></g>
+      <path d="M242 228 h32 l-3 8 h-26 z" fill="#4f6d8a" stroke="#34495e" stroke-width="1.8" stroke-linejoin="round"/>
+    </g>`,
+  // Three sunflowers in a blue jug.
+  sunflowers: () => {
+    const bloom = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">
+        ${Array.from({ length: 12 }, (_, i) => `<ellipse cx="0" cy="-8" rx="3" ry="6" transform="rotate(${i * 30})" fill="#ffcf3f" stroke="#e0a21a" stroke-width=".8"/>`).join('')}
+        <circle r="5.5" fill="#7a4a26" stroke="#5a3418" stroke-width="1"/>
+        <g fill="#a8703e"><circle cx="-2" cy="-1.5" r=".9"/><circle cx="1.8" cy="-.5" r=".9"/><circle cx="0" cy="2" r=".9"/></g>
+      </g>`;
+    return `
+    <g class="room-sunflowers">
+      <ellipse cx="198" cy="270" rx="18" ry="3.5" fill="rgba(60,40,20,.13)"/>
+      <g fill="none" stroke="#5d9b4f" stroke-width="2.2" stroke-linecap="round">
+        <path d="M194 240 q-4 -40 -8 -70 M199 240 q0 -50 3 -88 M204 240 q6 -36 13 -60"/>
+      </g>
+      <g fill="#79bf7a" stroke="#4d9a52" stroke-width="1.4">
+        <path d="M191 212 q-12 -2 -14 -10 q10 0 14 10 z"/><path d="M201 196 q12 -4 16 -12 q-12 0 -16 12 z"/><path d="M209 214 q12 0 16 -8 q-12 -2 -16 8 z"/>
+      </g>
+      ${bloom(186, 168, 0.95)}${bloom(202, 150, 1.05)}${bloom(217, 178, 0.9)}
+      <path d="M188 270 q-6 -14 0 -30 h20 q6 16 0 30 z" fill="#6fa8dc" stroke="#44729f" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M208 246 q8 2 6 10 q-1 4 -5 5" fill="none" stroke="#44729f" stroke-width="2"/>
+      <rect x="186" y="236" width="24" height="5" rx="2" fill="#8dbce6" stroke="#44729f" stroke-width="1.8"/>
+      <path d="M192 250 q6 2 12 0" stroke="#fff" stroke-width="1.8" fill="none" opacity=".5"/>
+    </g>`;
+  },
+  // A little lemon tree in a terracotta pot.
+  'lemon-tree': () => `
+    <g class="room-lemon-tree">
+      <ellipse cx="90" cy="278" rx="22" ry="4" fill="rgba(60,40,20,.13)"/>
+      <path d="M90 252 V196 M90 216 l-12 -12 M90 206 l12 -10" fill="none" stroke="#8b6a4c" stroke-width="5" stroke-linecap="round"/>
+      <g fill="#6fbf73" stroke="#4d9a52" stroke-width="2">
+        <circle cx="74" cy="178" r="17"/><circle cx="106" cy="176" r="19"/><circle cx="90" cy="156" r="21"/><circle cx="90" cy="186" r="14"/>
+      </g>
+      <g fill="#8fd08c" opacity=".7"><circle cx="84" cy="148" r="7"/><circle cx="102" cy="168" r="6"/><circle cx="68" cy="172" r="5"/></g>
+      <g fill="#ffe066" stroke="#d4b020" stroke-width="1.2">
+        <ellipse cx="70" cy="186" rx="4" ry="3.2"/><ellipse cx="112" cy="184" rx="4" ry="3.2"/><ellipse cx="96" cy="150" rx="4" ry="3.2"/><ellipse cx="80" cy="162" rx="3.6" ry="3"/><ellipse cx="104" cy="194" rx="3.6" ry="3"/>
+      </g>
+      <path d="M74 252 h32 l-4 26 h-24 z" fill="#e7956b" stroke="#b9663f" stroke-width="2" stroke-linejoin="round"/>
+      <rect x="71" y="248" width="38" height="8" rx="3" fill="#f2a77d" stroke="#b9663f" stroke-width="2"/>
+    </g>`,
+  // A wall planter: three little pots, one trailing a string of pearls.
+  succulents: () => `
+    <g class="room-succulents">
+      <path d="M164 144 l6 8 M224 144 l-6 8" stroke="#9a6b43" stroke-width="2.4" stroke-linecap="round"/>
+      <g fill="#86c98a" stroke="#4d9a52" stroke-width="1"><circle cx="196" cy="${'146'}" r="2.2"/><circle cx="195" cy="151" r="2.2"/><circle cx="197" cy="156" r="2.2"/><circle cx="196" cy="161" r="2.2"/><circle cx="194" cy="166" r="2.2"/>
+        <circle cx="202" cy="146" r="2.2"/><circle cx="203" cy="151" r="2.2"/><circle cx="202" cy="156" r="2.2"/></g>
+      <rect x="156" y="138" width="76" height="6" rx="2" fill="#c9976a" stroke="#9a6b43" stroke-width="2"/>
+      <g fill="#7fbf9a" stroke="#4d9a6a" stroke-width="1.2" stroke-linejoin="round">
+        <path d="M168 126 l-4 -8 l6 4 l2 -8 l2 8 l6 -4 l-4 8 z"/>
+        <path d="M222 126 q-6 -6 -4 -12 q4 2 4 8 q0 -6 4 -8 q2 6 -4 12 z" fill="#a9d6a1"/>
+      </g>
+      <circle cx="199" cy="124" r="5.5" fill="#9cd48f" stroke="#5d9b4f" stroke-width="1.2"/>
+      <path d="M195 121 l8 6 M203 121 l-8 6" stroke="#fff" stroke-width=".9" opacity=".7"/>
+      <circle cx="199" cy="118.5" r="1.6" fill="#ff8fb0"/>
+      <g stroke-width="1.6" stroke-linejoin="round">
+        <path d="M162 126 h16 l-2 12 h-12 z" fill="#f2a0a0" stroke="#c06a6a"/>
+        <path d="M191 128 h16 l-2 10 h-12 z" fill="#fbfaf6" stroke="#b8b2a6"/>
+        <path d="M216 126 h16 l-2 12 h-12 z" fill="#ffd98f" stroke="#c9a24c"/>
+      </g>
+    </g>`,
+  // A writing desk with books, a pencil pot and a chair pulled up.
+  desk: () => `
+    <g class="room-desk" transform="translate(54 0)">
+      <ellipse cx="286" cy="251" rx="52" ry="4.5" fill="rgba(60,40,20,.13)"/>
+      <path d="M242 211 v38 M326 211 v38" stroke="#9a6b43" stroke-width="4" stroke-linecap="round"/>
+      <rect x="296" y="210" width="30" height="16" rx="2" fill="#b88559" stroke="#9a6b43" stroke-width="1.8"/>
+      <circle cx="311" cy="218" r="1.8" fill="#f6e3c4"/>
+      <rect x="236" y="203" width="96" height="8" rx="2" fill="#c9976a" stroke="#9a6b43" stroke-width="2"/>
+      <rect x="244" y="196" width="24" height="7" rx="1.5" fill="#7fb7e6" stroke="#5c86b8" stroke-width="1.4"/>
+      <rect x="246" y="189" width="20" height="7" rx="1.5" fill="#f2a0a0" stroke="#c06a6a" stroke-width="1.4"/>
+      <path d="M274 202 l20 -3 l2 4 l-20 3 z" fill="#fff" stroke="#cfc2ae" stroke-width="1"/>
+      <path d="M278 202 l14 -2 M279 204 l14 -2" stroke="#9a8c78" stroke-width=".7"/>
+      <path d="M309 186 v-8 M313 186 v-11 M317 186 v-7" stroke-width="2.2" stroke-linecap="round" stroke="#ffcf3f"/>
+      <circle cx="313" cy="175" r="1.4" fill="#e85d75"/>
+      <rect x="306" y="186" width="14" height="17" rx="2" fill="#9fd3c7" stroke="#5fa596" stroke-width="1.6"/>
+      <path d="M262 236 v15 M288 236 v15" stroke="#c06a6a" stroke-width="3" stroke-linecap="round"/>
+      <rect x="262" y="208" width="26" height="22" rx="5" fill="#f2a0a0" stroke="#c06a6a" stroke-width="2"/>
+      <rect x="258" y="228" width="34" height="8" rx="3" fill="#f6b4b4" stroke="#c06a6a" stroke-width="2"/>
+    </g>`,
+  // A painted chest of drawers, with a flower and a photo on top.
+  dresser: () => `
+    <g class="room-dresser">
+      <ellipse cx="58" cy="232" rx="40" ry="3.5" fill="rgba(60,40,20,.13)"/>
+      <path d="M28 226 v5 M88 226 v5" stroke="#6aa694" stroke-width="4" stroke-linecap="round"/>
+      <rect x="22" y="168" width="72" height="60" rx="4" fill="#a8d8c8" stroke="#6aa694" stroke-width="2.2"/>
+      <rect x="18" y="164" width="80" height="7" rx="2.5" fill="#bfe6d8" stroke="#6aa694" stroke-width="2"/>
+      ${[176, 194, 212]
+        .map((y) => `<rect x="28" y="${y}" width="60" height="14" rx="2.5" fill="#bfe6d8" stroke="#6aa694" stroke-width="1.6"/><circle cx="46" cy="${y + 7}" r="1.8" fill="#f6c86d" stroke="#c9963c"/><circle cx="70" cy="${y + 7}" r="1.8" fill="#f6c86d" stroke="#c9963c"/>`)
+        .join('')}
+      <path d="M36 164 v-10" stroke="#5d9b4f" stroke-width="1.6"/>
+      <circle cx="36" cy="151" r="4" fill="#ff8fb0" stroke="#e0628a" stroke-width="1"/><circle cx="36" cy="151" r="1.4" fill="#ffd166"/>
+      <path d="M31 164 q0 -7 5 -7 q5 0 5 7 z" fill="#fbfaf6" stroke="#b8b2a6" stroke-width="1.4"/>
+      <rect x="66" y="148" width="18" height="16" rx="1.5" fill="#c9976a" stroke="#9a6b43" stroke-width="1.6"/>
+      <rect x="69" y="151" width="12" height="10" fill="#cfe7f7"/>
+      <path d="M69 161 l4 -5 l3 3 l2 -2 l3 4 z" fill="#79bf7a"/>
+    </g>`,
+  // A bedside table with a little lamp.
+  nightstand: () => `
+    <g class="room-nightstand" transform="translate(-158 0)">
+      <ellipse cx="287" cy="240" rx="19" ry="3" fill="rgba(60,40,20,.13)"/>
+      <path d="M276 234 v5 M298 234 v5" stroke="#9a6b43" stroke-width="3" stroke-linecap="round"/>
+      <rect x="272" y="206" width="30" height="30" rx="3" fill="#c9976a" stroke="#9a6b43" stroke-width="2"/>
+      <rect x="276" y="211" width="22" height="9" rx="1.5" fill="#d8a97c" stroke="#9a6b43" stroke-width="1.3"/>
+      <circle cx="287" cy="215.5" r="1.4" fill="#f6e3c4"/>
+      <rect x="276" y="223" width="22" height="9" rx="1.5" fill="#d8a97c" stroke="#9a6b43" stroke-width="1.3"/>
+      <circle cx="287" cy="227.5" r="1.4" fill="#f6e3c4"/>
+      <rect x="270" y="203" width="34" height="5" rx="2" fill="#d8a97c" stroke="#9a6b43" stroke-width="1.8"/>
+      <path d="M287 203 v-9" stroke="#8b6a4c" stroke-width="2"/>
+      <ellipse cx="287" cy="203" rx="5" ry="1.6" fill="#8b6a4c"/>
+      <path d="M278 194 h18 l-4 -12 h-10 z" fill="#ffd98f" stroke="#d6a654" stroke-width="1.6" stroke-linejoin="round"/>
+    </g>`,
   'xmas-tree': () => {
     const baubles = [
       [300, 150, '#e2483d'], [290, 170, '#f2c14e'], [311, 174, '#5b8fd0'], [283, 192, '#5b8fd0'], [301, 194, '#e2483d'], [318, 196, '#f2c14e'], [296, 134, '#f2c14e'],
@@ -1253,6 +1468,8 @@ const FOOT = {
   flowers: 220, bookshelf: 226, piano: 227, 'xmas-tree': 228, stand: 273, plant: 273, lamp: 273,
   bowl: 279, bed: 280, metronome: 290, beanbag: 292, 'xmas-snowman': 295, toybox: 297, 'xmas-presents': 297,
   sofa: 236, armchair: 236, 'side-table': 238, violin: 263, globe: 274, cello: 289, tent: 291, drum: 293, 'cat-tree': 297, 'record-player': 298,
+  dresser: 232, nightstand: 240, bonsai: 248, 'kid-bed': 250, desk: 251, 'canopy-bed': 255, monstera: 270, sunflowers: 270,
+  'lemon-tree': 278, cactus: 286, 'pet-basket': 292, 'heart-bed': 296,
 };
 
 export function roomMarkup({ placed = [], wall = null, floor = null, fish = false, hour = clockNow(), where = {}, season = null } = {}) {
@@ -1303,6 +1520,7 @@ export function roomMarkup({ placed = [], wall = null, floor = null, fish = fals
     ${has('mirror') ? item('mirror', ITEM_ART.mirror()) : ''}
     ${has('award') ? item('award', ITEM_ART.award()) : ''}
     ${has('hanging-plant') ? item('hanging-plant', ITEM_ART['hanging-plant']()) : ''}
+    ${has('succulents') ? item('succulents', ITEM_ART.succulents()) : ''}
     <rect x="0" y="200" width="400" height="100" fill="${f.boards ? 'url(#floor-grad)' : f.fill}"/>
     ${
       f.boards
@@ -1351,6 +1569,7 @@ export function roomMarkup({ placed = [], wall = null, floor = null, fish = fals
         ['cat-tree', () => ITEM_ART['cat-tree']()],
         ['tent', () => ITEM_ART.tent()],
         ['globe', () => ITEM_ART.globe()],
+        ...['kid-bed', 'canopy-bed', 'pet-basket', 'heart-bed', 'cactus', 'monstera', 'bonsai', 'sunflowers', 'lemon-tree', 'desk', 'dresser', 'nightstand'].map((id) => [id, () => ITEM_ART[id]()]),
       ]
         .filter(([id, , show]) => (show === undefined ? has(id) : show))
         .map(([id, art], order) => ({ id, art, order, foot: FOOT[id] + ((where && where[id] && where[id].y) || 0) }))
@@ -1415,6 +1634,19 @@ export function itemIcon(id) {
     mirror: '342 60 52 62',
     award: '224 88 48 40',
     'hanging-plant': '6 0 48 92',
+    'kid-bed': '144 166 132 90',
+    'canopy-bed': '36 116 138 144',
+    'pet-basket': '26 254 78 44',
+    'heart-bed': '286 260 68 40',
+    cactus: '336 212 40 78',
+    monstera: '282 158 104 116',
+    bonsai: '232 186 52 66',
+    sunflowers: '170 130 60 144',
+    'lemon-tree': '52 130 76 152',
+    succulents: '152 108 84 64',
+    desk: '288 168 104 88',
+    dresser: '14 142 88 94',
+    nightstand: '108 176 42 68',
   };
   if (id.startsWith('floor-')) {
     const f = FLOORS[id];

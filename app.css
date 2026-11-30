@@ -4138,7 +4138,7 @@ select,
 
 .av-pos {
   cursor: grab;
-  touch-action: pan-y;
+  touch-action: none; /* it is moved up and down the floor as well as along it */
   outline: none;
 }
 

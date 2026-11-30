@@ -171,6 +171,19 @@ export const ITEMS = [
   { id: 'mirror', cost: 12, slot: 'mirror' },
   { id: 'award', cost: 16, slot: 'award' },
   { id: 'hanging-plant', cost: 10, slot: 'hanging-plant' },
+  { id: 'kid-bed', cost: 30, slot: 'kid-bed' },
+  { id: 'canopy-bed', cost: 40, slot: 'canopy-bed' },
+  { id: 'pet-basket', cost: 14, slot: 'pet-basket' },
+  { id: 'heart-bed', cost: 16, slot: 'heart-bed' },
+  { id: 'nightstand', cost: 12, slot: 'nightstand' },
+  { id: 'cactus', cost: 10, slot: 'cactus' },
+  { id: 'monstera', cost: 16, slot: 'monstera' },
+  { id: 'bonsai', cost: 18, slot: 'bonsai' },
+  { id: 'sunflowers', cost: 12, slot: 'sunflowers' },
+  { id: 'lemon-tree', cost: 22, slot: 'lemon-tree' },
+  { id: 'succulents', cost: 12, slot: 'succulents' },
+  { id: 'desk', cost: 24, slot: 'desk' },
+  { id: 'dresser', cost: 22, slot: 'dresser' },
   // Christmas: in the shop only while the season lasts (see season.js). What is
   // bought is kept, and can be put out in July if its owner likes.
   { id: 'xmas-tree', cost: 20, slot: 'xmas-tree', season: 'xmas' },
@@ -311,11 +324,14 @@ export const AVATAR_ITEMS = [
 ];
 
 export const AVATAR_X = [34, 366]; // how far along the floor it can be stood
+export const AVATAR_Y = [224, 294]; // how far back (and forward) — where its feet are
+const AVATAR_FEET = 271; // where it stood before it could go back and forth
 
 export function freshAvatar() {
   return {
     in: false, // standing in the room
     x: 318,
+    y: AVATAR_FEET,
     skin: 's2',
     hairColour: 'brown',
     wear: { hair: 'hair-short', eyes: 'eyes-dot', mouth: 'mouth-smile', extra: null, makeup: null, top: 'top-tee', acc: null, hat: null, move: 'move-wave' },
@@ -350,6 +366,7 @@ function soundAvatar(pet) {
   return {
     in: Boolean(a.in),
     x: Math.max(AVATAR_X[0], Math.min(AVATAR_X[1], Number.isFinite(Number(a.x)) ? Number(a.x) : base.x)),
+    y: Math.max(AVATAR_Y[0], Math.min(AVATAR_Y[1], a.y != null && Number.isFinite(Number(a.y)) ? Number(a.y) : base.y)),
     skin: SKINS.includes(a.skin) ? a.skin : base.skin,
     hairColour: HAIR_COLOURS.includes(a.hairColour) ? a.hairColour : base.hairColour,
     wear,
@@ -363,6 +380,7 @@ export function setAvatar(pet, change = {}) {
   if ('skin' in next && !SKINS.includes(next.skin)) delete next.skin;
   if ('hairColour' in next && !HAIR_COLOURS.includes(next.hairColour)) delete next.hairColour;
   if ('x' in next && !Number.isFinite(Number(next.x))) delete next.x;
+  if ('y' in next && !Number.isFinite(Number(next.y))) delete next.y;
   pet.avatar = soundAvatar({ ...pet, avatar: { ...pet.avatar, ...next, wear: pet.avatar.wear } });
   return pet.avatar;
 }
@@ -447,6 +465,19 @@ export const ITEM_RANGE = {
   mirror: { x: [-342, 30], y: [-56, 96] },
   award: { x: [-226, 130], y: [-86, 70] },
   'hanging-plant': { x: [-10, 350], y: [0, 40] },
+  'kid-bed': { x: [-146, 126], y: [-36, 48] },
+  'canopy-bed': { x: [-38, 230], y: [-41, 43] },
+  'pet-basket': { x: [-28, 298], y: [-78, 6] },
+  'heart-bed': { x: [-288, 48], y: [-82, 2] },
+  'nightstand': { x: [-112, 254], y: [-26, 58] },
+  'cactus': { x: [-338, 26], y: [-72, 12] },
+  'monstera': { x: [-288, 18], y: [-56, 28] },
+  'bonsai': { x: [-234, 118], y: [-34, 50] },
+  'sunflowers': { x: [-172, 168], y: [-56, 28] },
+  'lemon-tree': { x: [-54, 274], y: [-64, 20] },
+  'desk': { x: [-290, 14], y: [-37, 47] },
+  'dresser': { x: [-18, 302], y: [-18, 66] },
+  succulents: { x: [-154, 166], y: [-100, 30] },
 };
 
 const FISH_SPOTS = {

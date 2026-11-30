@@ -1,21 +1,21 @@
 // app.js — screen flow, microphone capture and rendering.
 
-import { MAJOR_KEYS, MINOR_KEYS, buildScale, describeKey } from './music.js?v=202611301540';
-import { renderStaff, keySignatureGlyphs, followArrowMarkup } from './staff.js?v=202611301540';
-import { createInk } from './ink.js?v=202611301540';
-import { createFollower } from './follow.js?v=202611301540';
-import { createPetRoom } from './petroom.js?v=202611301540';
-import { SPRINT_FULL } from './pet.js?v=202611301540';
-import { createBuddy } from './buddy.js?v=202611301540';
-import { createSprintView } from './sprintview.js?v=202611301540';
-import { createTrillView } from './trillview.js?v=202611301540';
-import { createRhythmView } from './rhythmview.js?v=202611301540';
-import { createListenView } from './listenview.js?v=202611301540';
-import { createSheetView } from './sheetview.js?v=202611301540';
+import { MAJOR_KEYS, MINOR_KEYS, buildScale, describeKey } from './music.js?v=202611301610';
+import { renderStaff, keySignatureGlyphs, followArrowMarkup } from './staff.js?v=202611301610';
+import { createInk } from './ink.js?v=202611301610';
+import { createFollower } from './follow.js?v=202611301610';
+import { createPetRoom } from './petroom.js?v=202611301610';
+import { SPRINT_FULL } from './pet.js?v=202611301610';
+import { createBuddy } from './buddy.js?v=202611301610';
+import { createSprintView } from './sprintview.js?v=202611301610';
+import { createTrillView } from './trillview.js?v=202611301610';
+import { createRhythmView } from './rhythmview.js?v=202611301610';
+import { createListenView } from './listenview.js?v=202611301610';
+import { createSheetView } from './sheetview.js?v=202611301610';
 
 // Which version this code is: the page checks it against its own, and an update
 // caught halfway (new page, old code) heals itself. See the end of index.html.
-window.__scaleStudioVersion = '202611301540';
+window.__scaleStudioVersion = '202611301610';
 import {
   PitchDetector,
   midiToFreq,
@@ -23,17 +23,17 @@ import {
   quietLevel,
   hearLevel,
   strongLevel,
-} from './pitch.js?v=202611301540';
-import { analyzeTake, analyzeSightTake, gradeFor } from './analyze.js?v=202611301540';
-import { initLang, setLang, getLang, applyStatic, t } from './i18n.js?v=202611301540';
-import { generatePassage } from './sightreading.js?v=202611301540';
-import { createPlayer, countInPlan, secondsPerQuarter } from './playback.js?v=202611301540';
-import { renderScore } from './score.js?v=202611301540';
-import { summariseIntonation } from './intonation.js?v=202611301540';
-import * as Journal from './journal.js?v=202611301540';
-import { createTitleMusic } from './titlemusic.js?v=202611301540';
-import { canRecord, startRecording, recordStream, play as playRecording } from './recorder.js?v=202611301540';
-import { startOffline, applyUpdate, downloadSamples, samplesStored } from './offline.js?v=202611301540';
+} from './pitch.js?v=202611301610';
+import { analyzeTake, analyzeSightTake, gradeFor } from './analyze.js?v=202611301610';
+import { initLang, setLang, getLang, applyStatic, t } from './i18n.js?v=202611301610';
+import { generatePassage } from './sightreading.js?v=202611301610';
+import { createPlayer, countInPlan, secondsPerQuarter } from './playback.js?v=202611301610';
+import { renderScore } from './score.js?v=202611301610';
+import { summariseIntonation } from './intonation.js?v=202611301610';
+import * as Journal from './journal.js?v=202611301610';
+import { createTitleMusic } from './titlemusic.js?v=202611301610';
+import { canRecord, startRecording, recordStream, play as playRecording } from './recorder.js?v=202611301610';
+import { startOffline, applyUpdate, downloadSamples, samplesStored } from './offline.js?v=202611301610';
 import {
   STRINGS,
   FIFTHS,
@@ -42,7 +42,7 @@ import {
   nearestString,
   foldOctave,
   isInTune,
-} from './tuner.js?v=202611301540';
+} from './tuner.js?v=202611301610';
 
 const LANG = initLang();
 

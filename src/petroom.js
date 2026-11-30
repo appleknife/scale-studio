@@ -15,9 +15,9 @@
 // every browser); the breathing, blinking, wagging and hopping are CSS on the
 // pet's own parts.
 
-import * as Pet from './pet.js?v=202611301540';
-import { currentSeasons } from './season.js?v=202611301540';
-import { avatarMarkup, avatarItemIcon, avatarPortrait, skinFill, hairFill } from './avatarart.js?v=202611301540';
+import * as Pet from './pet.js?v=202611301610';
+import { currentSeasons } from './season.js?v=202611301610';
+import { avatarMarkup, avatarItemIcon, avatarPortrait, skinFill, hairFill } from './avatarart.js?v=202611301610';
 import {
   petMarkup,
   eggMarkup,
@@ -33,8 +33,8 @@ import {
   lookOf,
   STAGE_SCALE,
   HEART,
-} from './petart.js?v=202611301540';
-import { t, getLang } from './i18n.js?v=202611301540';
+} from './petart.js?v=202611301610';
+import { t, getLang } from './i18n.js?v=202611301610';
 
 const NS = 'http://www.w3.org/2000/svg';
 const FLOOR_Y = 268; // where feet stand
@@ -58,6 +58,11 @@ const PERCH = {
   armchair: { x0: 308, x1: 340, y: 214 },
   'side-table': { x0: 358, x1: 388, y: 211 },
   'cat-tree': { x0: 10, x1: 50, y: 205 },
+  'kid-bed': { x0: 200, x1: 256, y: 205 },
+  'canopy-bed': { x0: 92, x1: 150, y: 209 },
+  dresser: { x0: 44, x1: 62, y: 165 },
+  desk: { x0: 324, x1: 352, y: 204 },
+  nightstand: { x0: 116, x1: 140, y: 204 },
 };
 // Places to hide in hide and seek: where the pet's feet go (just behind the
 // piece, so it is drawn behind it), whether it has to crouch to fit, and how
@@ -74,6 +79,11 @@ const HIDE = {
   tent: { x: 306, y: 286, crouch: true, peek: 22 },
   cello: { x: 160, y: 284, crouch: true, peek: 20 },
   armchair: { x: 324, y: 230, crouch: true, peek: 26 },
+  'kid-bed': { x: 214, y: 236, crouch: true, peek: 50 },
+  'canopy-bed': { x: 108, y: 240, crouch: true, peek: 50 },
+  dresser: { x: 58, y: 226, crouch: false, peek: 34 },
+  'lemon-tree': { x: 90, y: 272, crouch: true, peek: 20 },
+  monstera: { x: 334, y: 264, crouch: true, peek: 26 },
 };
 
 const SOUNDS = {
@@ -337,11 +347,12 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
     // picture yet (when the whole room is redrawn, the avatar is drawn first)
     if (layers.petPos && layers.petPos.parentNode === layers.stage) layers.stage.insertBefore(layers.av, layers.petPos);
     else layers.stage.append(layers.av);
+    orderAvatar();
     layers.av.addEventListener('pointerdown', (event) => {
       if (busy) return;
       event.stopPropagation(); // not the furniture underneath
       stopAvatarWalk();
-      beginDrag(event, { kind: 'avatar', el: layers.av, from: { x: pet.avatar.x } });
+      beginDrag(event, { kind: 'avatar', el: layers.av, from: { x: pet.avatar.x, y: pet.avatar.y } });
     });
     layers.av.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -351,16 +362,34 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
     });
   }
 
-  function placeAvatar(x = pet.avatar.x) {
+  function placeAvatar(x = pet.avatar.x, feet = pet.avatar.y) {
     if (!layers.av) return;
+    // A little smaller further back, a little bigger nearer the front, so moving
+    // it up the floor reads as walking away rather than floating up.
+    const s = AV_SCALE * (1 + (feet - 271) * 0.0025);
     // the box's feet are at (50, 126); facing left, the figure is mirrored about them
-    const y = (FLOOR_Y + 3 - 126 * AV_SCALE).toFixed(1);
+    const y = (feet - 126 * s).toFixed(1);
     layers.av.setAttribute(
       'transform',
       avFacing === -1
-        ? `translate(${(x + 50 * AV_SCALE).toFixed(1)} ${y}) scale(${-AV_SCALE} ${AV_SCALE})`
-        : `translate(${(x - 50 * AV_SCALE).toFixed(1)} ${y}) scale(${AV_SCALE})`,
+        ? `translate(${(x + 50 * s).toFixed(1)} ${y}) scale(${(-s).toFixed(4)} ${s.toFixed(4)})`
+        : `translate(${(x - 50 * s).toFixed(1)} ${y}) scale(${s.toFixed(4)})`,
     );
+    orderAvatar(feet);
+  }
+
+  /** In front of the pet when it stands nearer the front, behind it otherwise. */
+  function orderAvatar(feet = pet.avatar.y) {
+    const av = layers.av;
+    const p = layers.petPos;
+    if (!av || !p || av.parentNode !== layers.stage || p.parentNode !== layers.stage) return;
+    // a pet being carried is always in front; one on the floor goes by its feet
+    const petFeet = held ? Infinity : perch ? perchTop(perch).y : Math.max(pos.y, FLOOR_Y);
+    const front = feet > petFeet + 6;
+    const isFront = Boolean(av.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_PRECEDING);
+    // only the avatar is moved, so the pet's breathing and blinking carry on
+    if (front && !isFront) p.after(av);
+    else if (!front && isFront) layers.stage.insertBefore(av, p);
   }
 
   // ── The avatar about the room ─────────────────────────────────────────
@@ -375,13 +404,27 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
   let avWalking = false;
   const AV_SPEED = 46; // room units a second: an easy stroll
 
+  // Walking on the spot while it is carried about; it stops when the finger does.
+  let stepTimer = 0;
+  function avatarStepping(on) {
+    const fig = layers.av?.querySelector('.av');
+    clearTimeout(stepTimer);
+    if (!fig) return;
+    if (!on) {
+      fig.classList.remove('is-walk');
+      return;
+    }
+    fig.classList.add('is-walk');
+    stepTimer = setTimeout(() => fig.classList.remove('is-walk'), 220);
+  }
+
   function stopAvatarWalk() {
     cancelAnimationFrame(avRaf);
     avRaf = 0;
     if (avWalking) {
       avWalking = false;
       layers.av?.querySelector('.av')?.classList.remove('is-walk');
-      Pet.setAvatar(pet, { x: pet.avatar.x });
+      Pet.setAvatar(pet, { x: pet.avatar.x, y: pet.avatar.y });
       save();
     }
   }
@@ -411,7 +454,7 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
       avRaf = 0;
       fig?.classList.remove('is-walk');
       avWalking = false;
-      Pet.setAvatar(pet, { x: pet.avatar.x });
+      Pet.setAvatar(pet, { x: pet.avatar.x, y: pet.avatar.y });
       save();
       then?.();
     };
@@ -526,6 +569,7 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
       layers.shade.setAttribute('transform', `translate(${pos.x.toFixed(1)} ${(ground + 1).toFixed(1)}) scale(${(k * (1 - lift * 0.55)).toFixed(3)})`);
       layers.shade.style.opacity = String(0.9 - lift * 0.6);
     }
+    orderAvatar();
   }
 
   /**
@@ -757,9 +801,16 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
     }
     event.preventDefault();
     if (drag.kind === 'avatar') {
-      // along the floor only: it walks, it does not fly
-      drag.x = Math.min(Pet.AVATAR_X[1], Math.max(Pet.AVATAR_X[0], drag.from.x + dx));
-      placeAvatar(drag.x);
+      // anywhere on the floor — along it, and back and forth — but never up the
+      // wall: it walks, it does not fly. And it walks while it is moved.
+      const x = Math.min(Pet.AVATAR_X[1], Math.max(Pet.AVATAR_X[0], drag.from.x + dx));
+      const y = Math.min(Pet.AVATAR_Y[1], Math.max(Pet.AVATAR_Y[0], drag.from.y + dy));
+      const stepX = x - (drag.x ?? drag.from.x);
+      if (Math.abs(stepX) > 0.6) avFacing = stepX > 0 ? 1 : -1;
+      drag.x = x;
+      drag.y = y;
+      avatarStepping(true);
+      placeAvatar(x, y);
     } else if (drag.kind === 'item') {
       const to = Pet.moveItem(pet, drag.id, drag.from.x + dx, drag.from.y + dy);
       drag.el.setAttribute('transform', `translate(${to.x} ${to.y})`);
@@ -804,8 +855,9 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
     }
     if (done.kind === 'avatar') {
       done.el.classList.remove('is-dragging');
+      avatarStepping(false);
       if (done.moved) {
-        Pet.setAvatar(pet, { x: done.x });
+        Pet.setAvatar(pet, { x: done.x, y: done.y });
         save();
       } else {
         doMove();
@@ -2074,8 +2126,10 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
   // The furniture shop, in shelves: there is too much for one long tray.
   const DECOR_GROUPS = [
     ['music', ['stand', 'metronome', 'piano', 'violin', 'cello', 'drum', 'record-player', 'award', 'poster']],
-    ['furniture', ['bed', 'sofa', 'armchair', 'side-table', 'beanbag', 'bookshelf', 'toybox', 'cat-tree', 'tent', 'globe']],
-    ['cozy', ['rug', 'plant', 'hanging-plant', 'flowers', 'lamp', 'ball', 'lights', 'bunting']],
+    ['beds', ['bed', 'pet-basket', 'heart-bed', 'kid-bed', 'canopy-bed', 'nightstand']],
+    ['furniture', ['sofa', 'armchair', 'side-table', 'desk', 'dresser', 'beanbag', 'bookshelf', 'toybox', 'cat-tree', 'tent', 'globe']],
+    ['plants', ['plant', 'flowers', 'sunflowers', 'cactus', 'monstera', 'bonsai', 'lemon-tree', 'hanging-plant', 'succulents']],
+    ['cozy', ['rug', 'lamp', 'ball', 'lights', 'bunting']],
     ['wall', ['window', 'picture', 'clock', 'shelf', 'mirror']],
     ['paint', null], // the wall and floor colours
     ['season', null], // whatever a season brings
