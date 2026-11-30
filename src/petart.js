@@ -545,6 +545,37 @@ const FOOD = {
   apple: `<path d="M50 48 C58 42 66 48 65 58 C64 67 58 71 50 69 C42 71 36 67 35 58 C34 48 42 42 50 48 Z" fill="#ef5b5b" stroke="#b93a3a" stroke-width="2"/>
     <path d="M50 48 q0 -5 3 -8" stroke="#6b4226" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M53 42 q6 -4 9 0 q-5 3 -9 0 z" fill="#7cc16a" stroke="#4f9a44" stroke-width="1.4"/>
     <ellipse cx="42" cy="54" rx="2" ry="3.4" fill="#fff" opacity=".5" transform="rotate(20 42 54)"/>`,
+  watermelon: `<path d="M33 50 A17 17 0 0 0 67 50 Z" fill="#5fae5b" stroke="#3d8a3e" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M36 50 A14 14 0 0 0 64 50 Z" fill="#f4f7e8"/>
+    <path d="M38 50 A12 12 0 0 0 62 50 Z" fill="#ff6b7a"/>
+    <g fill="#3b2b2b"><ellipse cx="44" cy="54" rx="1" ry="1.6"/><ellipse cx="50" cy="57" rx="1" ry="1.6"/><ellipse cx="56" cy="54" rx="1" ry="1.6"/><ellipse cx="50" cy="52" rx="1" ry="1.6"/></g>
+    <path d="M40 51 h20" stroke="#fff" stroke-width="1.2" opacity=".5" stroke-linecap="round"/>`,
+  donut: `<circle cx="50" cy="56" r="15" fill="#e6b36f" stroke="#a8743b" stroke-width="2"/>
+    <path d="M50 43 c5 0 9 2 11 5 c2 2 1 4 3 6 c1 3 -1 5 -2 8 c-2 4 -7 6 -12 6 c-5 0 -9 -2 -11 -5 c-2 -3 0 -5 -2 -8 c-1 -4 1 -7 3 -9 c3 -2 6 -3 10 -3 z" fill="#f7a1c4" stroke="#d96f9a" stroke-width="1.4"/>
+    <circle cx="50" cy="56" r="5" fill="#fff8ee" stroke="#a8743b" stroke-width="1.6"/>
+    <g stroke-width="1.6" stroke-linecap="round"><path d="M43 48 l2 1" stroke="#ffe066"/><path d="M57 49 l-1 2" stroke="#7fb7e6"/><path d="M42 59 l2 -1" stroke="#7fb7e6"/><path d="M56 62 l2 1" stroke="#ffe066"/><path d="M50 46 l1 -1" stroke="#fff"/><path d="M60 57 l1 2" stroke="#fff"/></g>`,
+  icecream: `<path d="M42 56 L58 56 L50 74 Z" fill="#e6b36f" stroke="#a8743b" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M44 60 l9 0 M45.5 64 l6 0 M46 57 l7 10 M52 57 l-5 8" stroke="#a8743b" stroke-width=".9" opacity=".7"/>
+    <circle cx="50" cy="52" r="8.5" fill="#f7a1c4" stroke="#d96f9a" stroke-width="1.8"/>
+    <circle cx="50" cy="43" r="7" fill="#fff4d6" stroke="#d8c39a" stroke-width="1.8"/>
+    <circle cx="51" cy="35.5" r="2.6" fill="#e2384f" stroke="#a8253a" stroke-width="1"/>
+    <ellipse cx="46.5" cy="41" rx="2" ry="1.2" fill="#fff" opacity=".7"/>`,
+  cupcake: `<path d="M39 58 h22 l-3 14 h-16 z" fill="#8fc3ea" stroke="#5c86b8" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M44 58 l1 14 M50 58 v14 M56 58 l-1 14" stroke="#5c86b8" stroke-width="1" opacity=".6"/>
+    <path d="M37 58 q-1 -7 6 -8 q1 -7 7 -7 q6 0 7 7 q7 1 6 8 z" fill="#fff0f6" stroke="#e091b0" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M42 54 q8 3 16 0" fill="none" stroke="#e091b0" stroke-width="1" opacity=".7"/>
+    <circle cx="50" cy="40.5" r="2.8" fill="#e2384f" stroke="#a8253a" stroke-width="1"/>
+    <g stroke-width="1.4" stroke-linecap="round"><path d="M44 51 l1 -1" stroke="#7fb7e6"/><path d="M55 50 l1 1" stroke="#ffcf3f"/><path d="M50 48 l1 1" stroke="#79bf7a"/></g>`,
+  pizza: `<path d="M36 47 L64 47 L50 73 Z" fill="#ffd36b" stroke="#d49a1c" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M34 47 q16 -6 32 0 l-1 3 q-15 -5 -30 0 z" fill="#d8964a" stroke="#a8743b" stroke-width="1.6" stroke-linejoin="round"/>
+    <g fill="#e2574c" stroke="#b93a3a" stroke-width="1"><circle cx="45" cy="53" r="3"/><circle cx="55" cy="54" r="2.8"/><circle cx="50" cy="62" r="2.6"/></g>
+    <path d="M58 52 q1 5 -1 7" stroke="#ffe7a0" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <g fill="#5fae5b"><circle cx="49" cy="51" r=".9"/><circle cx="53" cy="59" r=".9"/></g>`,
+  pancakes: `${[66, 60, 54]
+    .map((y) => `<ellipse cx="50" cy="${y}" rx="16" ry="4.6" fill="#e6b36f" stroke="#a8743b" stroke-width="1.6"/><path d="M35 ${y} q15 4 30 0" fill="none" stroke="#c98d4a" stroke-width="1"/>`)
+    .join('')}
+    <path d="M38 53 q6 -4 13 -2 q8 -2 12 2 q-1 3 -3 2 l0 5 q-1 2 -2 0 l0 -4 q-8 2 -17 0 l0 3 q-1 2 -2 0 z" fill="#a8622a" opacity=".85"/>
+    <rect x="46" y="46" width="8" height="5" rx="1.4" fill="#ffe7a0" stroke="#d9b54a" stroke-width="1"/>`,
   flakes: `<g fill="#f59a5a" stroke="#c66a30" stroke-width="1.2">
     <path d="M40 50 l6 -2 l2 5 l-6 2 z"/><path d="M52 46 l6 1 l-1 5 l-6 -1 z"/><path d="M46 58 l6 -1 l1 5 l-6 1 z"/><path d="M58 56 l5 3 l-3 4 l-5 -3 z"/></g>`,
 };

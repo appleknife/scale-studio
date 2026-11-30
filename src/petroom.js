@@ -15,9 +15,9 @@
 // every browser); the breathing, blinking, wagging and hopping are CSS on the
 // pet's own parts.
 
-import * as Pet from './pet.js?v=202611301705';
-import { currentSeasons } from './season.js?v=202611301705';
-import { avatarMarkup, avatarItemIcon, avatarPortrait, skinFill, hairFill } from './avatarart.js?v=202611301705';
+import * as Pet from './pet.js?v=202611301710';
+import { currentSeasons } from './season.js?v=202611301710';
+import { avatarMarkup, avatarItemIcon, avatarPortrait, skinFill, hairFill } from './avatarart.js?v=202611301710';
 import {
   petMarkup,
   eggMarkup,
@@ -33,8 +33,8 @@ import {
   lookOf,
   STAGE_SCALE,
   HEART,
-} from './petart.js?v=202611301705';
-import { t, getLang } from './i18n.js?v=202611301705';
+} from './petart.js?v=202611301710';
+import { t, getLang } from './i18n.js?v=202611301710';
 
 const NS = 'http://www.w3.org/2000/svg';
 const FLOOR_Y = 268; // where feet stand
@@ -150,6 +150,7 @@ export function createPetRoom({ els, profileId, onPractise = () => {}, demo = fa
   let renaming = false;
   let meCat = 'hair'; // the shelf of the avatar's shop that is open
   let decorCat = 'music';
+let snackWho = 'pet'; // whose snack the Snacks tab is buying: the pet's, or the avatar's
 let roomAsk = false; // asking whether to open one more room // the shelf of the furniture shop that is open
   let picked = null; // the egg being considered
   let ball = null; // { x, y } while a ball is out
@@ -349,7 +350,7 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
     else layers.stage.append(layers.av);
     orderAvatar();
     layers.av.addEventListener('pointerdown', (event) => {
-      if (busy) return;
+      if (busy || avEating) return;
       event.stopPropagation(); // not the furniture underneath
       stopAvatarWalk();
       beginDrag(event, { kind: 'avatar', el: layers.av, from: { x: pet.avatar.x, y: pet.avatar.y } });
@@ -461,6 +462,64 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
     avRaf = requestAnimationFrame(step);
   }
 
+  // ── The avatar's own snack ─────────────────────────────────────────────
+  //
+  // Up goes the snack in its hand, three big bites, a happy hop — and the pet,
+  // watching, would like some too.
+  let avEating = false;
+  function avatarEat(snackId) {
+    if (avEating || !layers.av) return;
+    const snack = Pet.eatSelf(pet, snackId);
+    if (!snack) return;
+    save();
+    paintNotes();
+    paintPanel();
+    avEating = true;
+    stopAvatarWalk();
+    const fig = layers.av.querySelector('.av');
+    const hand = fig?.querySelector('.av-arm-r');
+    if (!fig || !hand) {
+      avEating = false;
+      return;
+    }
+    for (const m of Object.keys(MOVE_MS)) fig.classList.remove(`is-${m}`);
+    // In the hand, kept upright while the arm is raised to the mouth.
+    const food = node('g', { class: 'av-snack', transform: 'translate(7 18.4) rotate(-168) scale(.36) translate(-50 -56)' }, foodMarkup(snack.look));
+    hand.append(food);
+    fig.classList.add('is-eat');
+    const bite = food.querySelector('.food');
+    // the pet turns to watch
+    if (pet.pet && !isFish() && !busy && !held) {
+      facing = pet.avatar.x > pos.x ? 1 : -1;
+      placePet();
+    }
+    [0.72, 0.42, 0].forEach((left, i) =>
+      later(() => {
+        if (!bite) return;
+        bite.style.transform = `scale(${left})`;
+        bite.style.opacity = left ? '1' : '0';
+      }, 700 + i * 560),
+    );
+    later(() => {
+      food.remove();
+      fig.classList.remove('is-eat');
+      avEating = false;
+      avatarSkip();
+      const s = AV_SCALE * (1 + (pet.avatar.y - 271) * 0.0025);
+      hearts(3, pet.avatar.x, pet.avatar.y - 104 * s);
+      if (pet.pet && !busy && !held && mode !== 'sleep') {
+        later(() => {
+          if (busy || held) return;
+          if (!isFish()) {
+            facing = pet.avatar.x > pos.x ? 1 : -1;
+            placePet();
+          }
+          say(t(`pet.say.bite${1 + Math.floor(Math.random() * 3)}`), 2200);
+        }, 450);
+      }
+    }, 700 + 3 * 560 + 200);
+  }
+
   /** A little hop on the spot. */
   function avatarSkip() {
     const fig = layers.av?.querySelector('.av');
@@ -473,7 +532,7 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
 
   function avatarWander() {
     if (!pet.pet) return;
-    const free = layers.av && !avWalking && drag?.kind !== 'avatar' && !choosing && !document.hidden;
+    const free = layers.av && !avWalking && !avEating && drag?.kind !== 'avatar' && !choosing && !document.hidden;
     const moving = layers.av?.querySelector('.av')?.className.baseVal.match(/is-(wave|jump|bow|spin|dance|violin|clap|hop|cheer|wiggle|conduct)\b/);
     if (free && !moving) {
       const roll = Math.random();
@@ -2091,8 +2150,19 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
 
   function feedTray() {
     const species = pet.pet.species;
-    return `${confirmRow('snack')}<div class="pet-tray">${Pet.SNACKS.map((s) => {
-      const snack = Pet.snackFor(species, s.id);
+    // With the avatar in the room, a snack can be for either of them.
+    const canMe = Boolean(pet.avatar.in) && !choosing;
+    if (!canMe) snackWho = 'pet';
+    const me = snackWho === 'me';
+    const who = canMe
+      ? `<div class="me-cats snack-who" role="tablist" aria-label="${esc(t('pet.snack.who'))}">
+          <button class="me-cat" type="button" role="tab" data-snack-who="pet" aria-selected="${!me}">${esc(pet.pet.name || t('pet.title'))}</button>
+          <button class="me-cat" type="button" role="tab" data-snack-who="me" aria-selected="${me}">${t('pet.snack.me')}</button>
+        </div>`
+      : '';
+    const list = Pet.SNACKS.filter((s) => !(me && s.special));
+    return `${who}${confirmRow('snack')}<div class="pet-tray">${list.map((s) => {
+      const snack = me ? { ...s, look: s.id, favourite: false } : Pet.snackFor(species, s.id);
       const can = pet.notes >= s.cost;
       const picked = pending?.kind === 'snack' && pending.id === s.id;
       return `<button class="tray-item${snack.favourite ? ' is-fav' : ''}${picked ? ' is-picked' : ''}" type="button" data-snack="${s.id}" ${can ? '' : 'disabled'} aria-pressed="${picked}">
@@ -2100,8 +2170,8 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
         <span class="tray-name">${t(`pet.food.${snack.look}`)}${snack.favourite ? ` <span class="fav-star" aria-label="${t('pet.fav')}">★</span>` : ''}</span>
         <span class="tray-cost">♪ ${s.cost}${can ? '' : `<span class="tray-need">${t('pet.need', { n: s.cost - pet.notes })}</span>`}</span></button>`;
     }).join('')}</div>
-    ${feedInfo()}
-    <p class="pet-note">${t('pet.feed.note', { name: esc(pet.pet.name) })}</p>`;
+    ${me ? `<p class="pet-note">${t('pet.snack.meNote', { name: esc(pet.pet.name) })}</p>` : `${feedInfo()}
+    <p class="pet-note">${t('pet.feed.note', { name: esc(pet.pet.name) })}</p>`}`;
   }
 
   /** What snacks do: today's growth boost, and how close the next trick is. */
@@ -2314,7 +2384,7 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
     if (!pending || pending.kind !== kind) return '';
     const name =
       kind === 'snack'
-        ? t(`pet.food.${Pet.snackFor(pet.pet.species, pending.id).look}`)
+        ? t(`pet.food.${pending.me ? pending.id : Pet.snackFor(pet.pet.species, pending.id).look}`)
         : kind === 'avatar'
           ? t(`av.item.${pending.id}`)
           : t(`pet.item.${pending.id}`);
@@ -2350,9 +2420,9 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
       </span></div>`;
     }
     return `<div class="pet-confirm" role="group">
-      <span>${t(kind === 'snack' ? 'pet.confirm.snack' : 'pet.confirm.item', { name: esc(name), cost, left: pet.notes - cost })}</span>
+      <span>${t(kind === 'snack' ? (pending.me ? 'pet.confirm.snackMe' : 'pet.confirm.snack') : 'pet.confirm.item', { name: esc(name), cost, left: pet.notes - cost })}</span>
       <span class="pet-confirm-btns">
-        <button class="primary-btn small" type="button" data-act="confirm-buy">${t(kind === 'snack' ? 'pet.confirm.feed' : 'pet.confirm.buy')}</button>
+        <button class="primary-btn small" type="button" data-act="confirm-buy">${t(kind === 'snack' ? (pending.me ? 'pet.confirm.eat' : 'pet.confirm.feed') : 'pet.confirm.buy')}</button>
         <button class="quiet-btn small" type="button" data-act="cancel-buy">${t('pet.confirm.cancel')}</button>
       </span></div>`;
   }
@@ -2416,13 +2486,14 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
       pending = null;
       paintPanel();
     } else if (b.dataset.act === 'confirm-buy' && pending) {
-      const { kind, id } = pending;
+      const { kind, id, me } = pending;
       pending = null;
       if (kind === 'avatar') {
         if (Pet.buyAvatar(pet, id, seasons)) avatarChanged(id.startsWith('move-'));
         return;
       }
-      if (kind === 'snack') feed(id);
+      if (kind === 'snack' && me) avatarEat(id);
+      else if (kind === 'snack') feed(id);
       else buyOrToggle(id);
       paintPanel();
     } else if (b.dataset.act === 'cancel-buy') {
@@ -2431,6 +2502,10 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
     } else if (b.dataset.act === 'me-move') {
       runMove(els.panel.querySelector('.me-figure .av'), pet.avatar.wear.move);
       doMove();
+    } else if (b.dataset.snackWho) {
+      snackWho = b.dataset.snackWho === 'me' ? 'me' : 'pet';
+      pending = null;
+      paintPanel();
     } else if (b.dataset.room != null) {
       goToRoom(Number(b.dataset.room));
     } else if (b.dataset.act === 'add-room') {
@@ -2488,7 +2563,7 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
       }
     } else if (b.dataset.snack) {
       // tapping the picked one again lets it go
-      pending = pending?.kind === 'snack' && pending.id === b.dataset.snack ? null : { kind: 'snack', id: b.dataset.snack };
+      pending = pending?.kind === 'snack' && pending.id === b.dataset.snack ? null : { kind: 'snack', id: b.dataset.snack, me: snackWho === 'me' };
       paintPanel();
       showConfirm();
     } else if (b.dataset.item) {

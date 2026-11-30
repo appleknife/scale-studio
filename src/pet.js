@@ -112,9 +112,15 @@ export const WISH_KEYS = ['G', 'D', 'A', 'E', 'B', 'F#', 'C#', 'F', 'Bb', 'Eb', 
 /** Snacks: eaten once, bought each time. `fav` is the species that loves it most. */
 export const SNACKS = [
   { id: 'berry', cost: 3, fill: 20 },
+  { id: 'watermelon', cost: 4, fill: 24 },
   { id: 'cookie', cost: 5, fill: 30 },
   { id: 'treat', cost: 6, fill: 35, special: true }, // the species' own favourite
+  { id: 'donut', cost: 6, fill: 32 },
+  { id: 'icecream', cost: 7, fill: 36 },
+  { id: 'cupcake', cost: 8, fill: 40 },
+  { id: 'pizza', cost: 8, fill: 40 },
   { id: 'cake', cost: 9, fill: 45 },
+  { id: 'pancakes', cost: 10, fill: 48 },
 ];
 
 /** The favourite, drawn per species: a fish treat for the cat, a bone for the dog… */
@@ -1030,6 +1036,17 @@ export function snackFor(species, snackId) {
   if (!snack) return null;
   const look = snack.special ? FAVOURITE[species] || 'cookie' : snack.id;
   return { ...snack, look, favourite: Boolean(snack.special) };
+}
+
+/**
+ * A snack for the student's own figure: just for fun. It costs the same, fills
+ * nobody up and teaches no tricks; the pet's favourite is the pet's.
+ */
+export function eatSelf(pet, snackId) {
+  const snack = SNACKS.find((s) => s.id === snackId);
+  if (!snack || snack.special || pet.notes < snack.cost) return null;
+  pet.notes -= snack.cost;
+  return { ...snack, look: snack.id };
 }
 
 export function feed(pet, snackId, now = Date.now(), dayKey = dayKeyOf(now)) {

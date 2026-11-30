@@ -8689,39 +8689,122 @@ select,
 
 /* ── The avatar strolling about ─────────────────────────────────────────── */
 
+/* A goofy waddle: big bouncy steps, a lean from side to side with a squash
+   on each landing, the body wobbling against the lean, and noodle arms
+   flapping overhead. (It used to swing its arms and hips in time, which read
+   as flossing.) */
 .av.is-walk .av-all {
-  animation: av-walk 0.5s ease-in-out infinite;
+  animation: av-walk 0.44s ease-in-out infinite;
+}
+
+.av.is-walk .av-upper {
+  animation: av-walk-wobble 0.44s ease-in-out infinite;
 }
 
 .av.is-walk .av-arm-l {
-  animation: av-walk-arm 0.5s ease-in-out infinite;
+  animation: av-walk-flap-l 0.44s ease-in-out infinite;
 }
 
 .av.is-walk .av-arm-r {
-  animation: av-walk-arm 0.5s ease-in-out infinite reverse;
+  animation: av-walk-flap-r 0.44s ease-in-out infinite;
 }
 
 @keyframes av-walk {
   0%,
-  50%,
   100% {
-    transform: translateY(0) rotate(0);
+    transform: translateY(0) rotate(-8deg) scale(1.07, 0.92);
   }
   25% {
-    transform: translateY(-2.2px) rotate(-2.5deg);
+    transform: translateY(-8px) rotate(0deg) scale(0.95, 1.07);
+  }
+  50% {
+    transform: translateY(0) rotate(8deg) scale(1.07, 0.92);
   }
   75% {
-    transform: translateY(-2.2px) rotate(2.5deg);
+    transform: translateY(-8px) rotate(0deg) scale(0.95, 1.07);
   }
 }
 
-@keyframes av-walk-arm {
+@keyframes av-walk-wobble {
   0%,
   100% {
-    transform: rotate(-16deg);
+    transform: rotate(7deg);
   }
   50% {
-    transform: rotate(16deg);
+    transform: rotate(-7deg);
+  }
+}
+
+@keyframes av-walk-flap-l {
+  0%,
+  100% {
+    transform: rotate(150deg);
+  }
+  50% {
+    transform: rotate(70deg);
+  }
+}
+
+@keyframes av-walk-flap-r {
+  0%,
+  100% {
+    transform: rotate(-70deg);
+  }
+  50% {
+    transform: rotate(-150deg);
+  }
+}
+
+/* Eating: the snack goes up to the mouth, three big chomps, and back down. */
+.av.is-eat .av-arm-r {
+  animation: av-eat-arm 2.58s ease-in-out;
+}
+
+.av.is-eat .av-upper {
+  animation: av-eat-chew 2.58s ease-in-out;
+}
+
+.av-snack .food {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  transition: transform 0.16s ease-out, opacity 0.16s ease-out;
+}
+
+@keyframes av-eat-arm {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  16%,
+  86% {
+    transform: rotate(168deg);
+  }
+  26%,
+  48%,
+  70% {
+    transform: rotate(176deg);
+  }
+  37%,
+  59% {
+    transform: rotate(160deg);
+  }
+}
+
+@keyframes av-eat-chew {
+  0%,
+  18%,
+  100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  27%,
+  49%,
+  71% {
+    transform: rotate(-5deg) translateY(1.4px);
+  }
+  38%,
+  60%,
+  82% {
+    transform: rotate(2deg) translateY(-0.6px);
   }
 }
 
@@ -8761,6 +8844,8 @@ select,
 @media (prefers-reduced-motion: reduce) {
   .av.is-walk .av-all,
   .av.is-walk .av-arm,
+  .av.is-walk .av-upper,
+  .av.is-eat .av-upper,
   .av.is-skip .av-all {
     animation: none !important;
   }
@@ -11822,4 +11907,8 @@ select,
 }
 .room-bar + .pet-confirm {
   margin-bottom: 10px;
+}
+
+.snack-who {
+  margin-bottom: 8px;
 }
