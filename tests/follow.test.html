@@ -144,6 +144,38 @@
         check('…and the place carries on', r.pos === exp.length, `pos ${r.pos}`);
       }
 
+      // 8b. Lost and found. Wandering off for three notes: the follower says it
+      // is lost and stops marking; two neighbouring scale notes and it is back.
+      {
+        const exp = scaleOf('D'); // D4 E4 F#4 G4 A4 B4 C#5 D5 C#5 B4 A4 G4 F#4 E4 D4
+        const notes = [...played(exp.slice(0, 3)), [exp[3] + 2, 0.3], [exp[3] - 2, 0.3], [exp[3] + 1, 0.3], [exp[3] + 3, 0.3], ...played(exp.slice(4))];
+        const r = run(exp, notes);
+        const lostAt = r.events.findIndex((e) => e.type === 'lost');
+        const found = r.events.find((e) => e.type === 'found');
+        const marksWhileLost = r.events.slice(lostAt + 1, r.events.indexOf(found)).filter((e) => e.type === 'wrong').length;
+        check('three stray notes: lost', lostAt >= 0, r.events.map((e) => e.type).join(' '));
+        check('…no marks while lost', marksWhileLost === 0, `${marksWhileLost} marks`);
+        check('…found again on A, B', found && found.index === 5, found ? `found at ${found.index}` : 'never found');
+        check('…and the place carries on to the end', r.pos === exp.length, `pos ${r.pos}`);
+      }
+      // 8c. Picking up somewhere else entirely: found where the student is.
+      {
+        const exp = scaleOf('G', 2);
+        const notes = [...played(exp.slice(0, 2)), [exp[2] - 3, 0.3], [exp[2] - 1, 0.3], [exp[2] + 2, 0.3], ...played(exp.slice(9, 14)), ...played(exp.slice(14))];
+        const r = run(exp, notes);
+        const found = r.events.find((e) => e.type === 'found');
+        check('lost, then picked up further on', found && found.index === 10, found ? `found at ${found.index}` : 'never found');
+      }
+      // 8d. Two wrong notes are a mistake, not being lost.
+      {
+        const exp = scaleOf('D');
+        const notes = played(exp);
+        notes[3] = [exp[3] - 1, 0.3];
+        notes[4] = [exp[4] - 1, 0.3];
+        const r = run(exp, notes);
+        check('two wrong notes in a row are not lost', !r.events.some((e) => e.type === 'lost'), r.events.map((e) => e.type).join(' '));
+      }
+
       // 9. A re-bowed note (same pitch, a gap between) does not move the place on.
       {
         const exp = scaleOf('D');

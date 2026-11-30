@@ -1,21 +1,22 @@
 // app.js — screen flow, microphone capture and rendering.
 
-import { MAJOR_KEYS, MINOR_KEYS, buildScale, describeKey } from './music.js?v=202611301740';
-import { renderStaff, keySignatureGlyphs, followArrowMarkup } from './staff.js?v=202611301740';
-import { createInk } from './ink.js?v=202611301740';
-import { createFollower } from './follow.js?v=202611301740';
-import { createPetRoom } from './petroom.js?v=202611301740';
-import { SPRINT_FULL } from './pet.js?v=202611301740';
-import { createBuddy } from './buddy.js?v=202611301740';
-import { createSprintView } from './sprintview.js?v=202611301740';
-import { createTrillView } from './trillview.js?v=202611301740';
-import { createRhythmView } from './rhythmview.js?v=202611301740';
-import { createListenView } from './listenview.js?v=202611301740';
-import { createSheetView } from './sheetview.js?v=202611301740';
+import { MAJOR_KEYS, MINOR_KEYS, buildScale, describeKey } from './music.js?v=202611301830';
+import { renderStaff, keySignatureGlyphs, followArrowMarkup } from './staff.js?v=202611301830';
+import { createInk } from './ink.js?v=202611301830';
+import { createFollower } from './follow.js?v=202611301830';
+import { createSparkle } from './sparkle.js?v=202611301830';
+import { createPetRoom } from './petroom.js?v=202611301830';
+import { SPRINT_FULL } from './pet.js?v=202611301830';
+import { createBuddy } from './buddy.js?v=202611301830';
+import { createSprintView } from './sprintview.js?v=202611301830';
+import { createTrillView } from './trillview.js?v=202611301830';
+import { createRhythmView } from './rhythmview.js?v=202611301830';
+import { createListenView } from './listenview.js?v=202611301830';
+import { createSheetView } from './sheetview.js?v=202611301830';
 
 // Which version this code is: the page checks it against its own, and an update
 // caught halfway (new page, old code) heals itself. See the end of index.html.
-window.__scaleStudioVersion = '202611301740';
+window.__scaleStudioVersion = '202611301830';
 import {
   PitchDetector,
   midiToFreq,
@@ -23,17 +24,17 @@ import {
   quietLevel,
   hearLevel,
   strongLevel,
-} from './pitch.js?v=202611301740';
-import { analyzeTake, analyzeSightTake, gradeFor } from './analyze.js?v=202611301740';
-import { initLang, setLang, getLang, applyStatic, t } from './i18n.js?v=202611301740';
-import { generatePassage } from './sightreading.js?v=202611301740';
-import { createPlayer, countInPlan, secondsPerQuarter } from './playback.js?v=202611301740';
-import { renderScore } from './score.js?v=202611301740';
-import { summariseIntonation } from './intonation.js?v=202611301740';
-import * as Journal from './journal.js?v=202611301740';
-import { createTitleMusic } from './titlemusic.js?v=202611301740';
-import { canRecord, startRecording, recordStream, play as playRecording } from './recorder.js?v=202611301740';
-import { startOffline, applyUpdate, downloadSamples, samplesStored } from './offline.js?v=202611301740';
+} from './pitch.js?v=202611301830';
+import { analyzeTake, analyzeSightTake, gradeFor } from './analyze.js?v=202611301830';
+import { initLang, setLang, getLang, applyStatic, t } from './i18n.js?v=202611301830';
+import { generatePassage } from './sightreading.js?v=202611301830';
+import { createPlayer, countInPlan, secondsPerQuarter } from './playback.js?v=202611301830';
+import { renderScore } from './score.js?v=202611301830';
+import { summariseIntonation } from './intonation.js?v=202611301830';
+import * as Journal from './journal.js?v=202611301830';
+import { createTitleMusic } from './titlemusic.js?v=202611301830';
+import { canRecord, startRecording, recordStream, play as playRecording } from './recorder.js?v=202611301830';
+import { startOffline, applyUpdate, downloadSamples, samplesStored } from './offline.js?v=202611301830';
 import {
   STRINGS,
   FIFTHS,
@@ -42,7 +43,7 @@ import {
   nearestString,
   foldOctave,
   isInTune,
-} from './tuner.js?v=202611301740';
+} from './tuner.js?v=202611301830';
 
 const LANG = initLang();
 
@@ -4160,6 +4161,7 @@ function clearFollowMarks() {
   const svg = el.staffHost.querySelector('svg.staff');
   if (!svg) return;
   followLayer(false)?.remove();
+  svg.querySelector('g.staff-sparkle')?.remove();
   svg.querySelectorAll('ellipse.staff-head.is-wrong').forEach((head) => {
     head.classList.remove('is-wrong');
     head.setAttribute('fill', head.dataset.fill);
@@ -4591,6 +4593,7 @@ function onMicStalled() {
     el.sightStatus.textContent = t('mic.paused');
   }
   if (state.take) {
+    state.take.sparkle?.remove();
     state.take = null;
     state.phase = 'idle';
     el.stopBtn.hidden = true;
@@ -4840,13 +4843,19 @@ function beginTake() {
     peak: 0,
     // Keeps place in the scale as it is played, and marks a wrong note on the
     // staff with which way the written one lies.
-    follow: createFollower(
-      state.scale.sequence.map((n) => n.midi),
-      paintFollow,
-    ),
+    follow: createFollower(state.scale.sequence.map((n) => n.midi), (event) => {
+      if (event.type === 'right' || event.type === 'wrong') paintFollow(event);
+      armed.sparkle?.event(event);
+    }),
   };
   clearFollowMarks();
   const armed = state.take;
+  // A little star rides along the staff where the follower thinks the student
+  // is — practice only: a mock audition is meant to feel like the real thing.
+  if (!state.test) {
+    const staffSvg = el.staffHost.querySelector('svg.staff');
+    armed.sparkle = createSparkle(staffSvg, { reveal: (x) => revealOnStaff(x, staffSvg) });
+  }
 
   // A practice take is recorded from the moment it is armed, so the first note's
   // attack is in the playback. A mock audition keeps its takes to itself.
@@ -5023,6 +5032,7 @@ function finishTake() {
   const take = state.take;
   if (!take || take.done) return;
   take.done = true;
+  take.sparkle?.finish();
   state.phase = 'finishing';
 
   el.stopBtn.hidden = true;
@@ -5669,6 +5679,7 @@ function cancelListening() {
     state.mic = null;
   }
   state.phase = 'idle';
+  state.take?.sparkle?.remove();
   state.take = null;
   // A sight-reading take has to go with the microphone. Left armed it would
   // keep swallowing frames — and scoring — on a screen nobody is looking at.
@@ -5748,6 +5759,7 @@ if (params.get('demo') === 'test') {
 if (params.has('autostart')) {
   startListening();
 }
+window.__scaleSeq = () => state.scale?.sequence.map((n) => n.midi) || [];
 window.__scaleStudioReady = true;
 // Read-only views for the browser suites: the page on screen and the replay.
 window.__sightPassage = () => sight.passage;
