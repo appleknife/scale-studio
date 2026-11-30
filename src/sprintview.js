@@ -5,12 +5,12 @@
 // the personal best) and the student's own stats. The rules live in sprint.js;
 // this file draws and listens.
 
-import * as Sprint from './sprint.js?v=202611301915';
-import { STAFF_GEOM, accidentalAt, followArrowMarkup } from './staff.js?v=202611301915';
-import { currentSeason } from './season.js?v=202611301915';
-import { CLEF_PATH } from './clef.js?v=202611301915';
-import { hearLevel } from './pitch.js?v=202611301915';
-import { t } from './i18n.js?v=202611301915';
+import * as Sprint from './sprint.js?v=202611301945';
+import { STAFF_GEOM, accidentalAt, followArrowMarkup } from './staff.js?v=202611301945';
+import { currentSeason } from './season.js?v=202611301945';
+import { CLEF_PATH } from './clef.js?v=202611301945';
+import { hearLevel } from './pitch.js?v=202611301945';
+import { t } from './i18n.js?v=202611301945';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const INK = '#221e19';
@@ -131,7 +131,9 @@ export function createSprintView(deps) {
         const y = yOfRow(i);
         const fill = on ? ON : GREY;
         parts.push(`<g class="sprint-cell${on ? ' is-on' : ''}" data-id="${n.id}">`);
-        if (n.alter) parts.push(accidentalAt(n.alter, signX(COLS[kind], i), y, fill, SIGN));
+        // A sign on a note not chosen is drawn faintly: three columns of them at
+        // full strength were a lattice that drowned the heads. Chosen, it is ink.
+        if (n.alter) parts.push(`<g class="sprint-sign"${on ? '' : ' opacity=".42"'}>${accidentalAt(n.alter, signX(COLS[kind], i), y, fill, SIGN)}</g>`);
         parts.push(`<ellipse cx="${x}" cy="${y}" rx="${HEAD_RX}" ry="${HEAD_RY}" transform="rotate(-20 ${x} ${y})" fill="${fill}"/>`);
         if (kind === 'natural') {
           parts.push(`<text x="${COLS.natural + 2 * HEAD_RX + 9}" y="${y + 4.5}" class="sprint-name${on ? ' is-on' : ''}">${n.letter}${n.octave}</text>`);
@@ -1012,6 +1014,10 @@ export function createSprintView(deps) {
     frame,
     get listening() {
       return listening;
+    },
+    /** The note being asked for (midi), for the test pages. */
+    get target() {
+      return run ? Sprint.parseId(run.deck[run.index]).midi : null;
     },
   };
 }

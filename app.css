@@ -6522,7 +6522,7 @@ select,
 .sprint-opts {
   display: grid;
   gap: 10px;
-  max-width: 460px;
+  max-width: 560px;
   margin: 16px auto 0;
 }
 
@@ -6630,11 +6630,16 @@ select,
    picker's staff, so the whole screen reads the same way while choosing and
    while playing. Phones are already at full width; the picker's own height
    guard is reused so the card stays in view. */
-@media (hover: none), (pointer: coarse) {
+/* Also by width, not only by touch: a tablet that reports a fine pointer (an
+   iPad with a trackpad or keyboard case) was left with the small phone-era
+   card. The height guard is the note card's own: it is about 1.18 times as
+   wide as it is tall, and the header, progress bar, status line and Stop need
+   about 340px around it — so held sideways it still fits on one screen. */
+@media (hover: none), (pointer: coarse), (min-width: 600px) {
   .sprint-stage {
     width: 100%;
-    max-width: min(100%, 860px, calc((100vh - 150px) * 1.22));
-    max-width: min(100%, 860px, calc((100dvh - 150px) * 1.22));
+    max-width: min(100%, 860px, calc((100vh - 340px) * 1.18));
+    max-width: min(100%, 860px, calc((100dvh - 340px) * 1.18));
     box-sizing: border-box;
   }
 
