@@ -15,9 +15,9 @@
 // every browser); the breathing, blinking, wagging and hopping are CSS on the
 // pet's own parts.
 
-import * as Pet from './pet.js?v=202611301610';
-import { currentSeasons } from './season.js?v=202611301610';
-import { avatarMarkup, avatarItemIcon, avatarPortrait, skinFill, hairFill } from './avatarart.js?v=202611301610';
+import * as Pet from './pet.js?v=202611301705';
+import { currentSeasons } from './season.js?v=202611301705';
+import { avatarMarkup, avatarItemIcon, avatarPortrait, skinFill, hairFill } from './avatarart.js?v=202611301705';
 import {
   petMarkup,
   eggMarkup,
@@ -33,8 +33,8 @@ import {
   lookOf,
   STAGE_SCALE,
   HEART,
-} from './petart.js?v=202611301610';
-import { t, getLang } from './i18n.js?v=202611301610';
+} from './petart.js?v=202611301705';
+import { t, getLang } from './i18n.js?v=202611301705';
 
 const NS = 'http://www.w3.org/2000/svg';
 const FLOOR_Y = 268; // where feet stand
@@ -2693,6 +2693,15 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
     queuedReaction = false;
     if (els.bubble) els.bubble.hidden = true;
     if (els.play) els.play.hidden = true;
+    // The room's little synth (piano, metronome, clock) gets its own audio
+    // context. Left running it would sit under the microphone in every other
+    // mode — and iPad Safari only tolerates a few live contexts, and is touchy
+    // about a playback-only one alongside a recording. Close it; the next tap in
+    // the room makes a fresh one.
+    if (sfx) {
+      sfx.close().catch(() => {});
+      sfx = null;
+    }
   }
 
   /**
