@@ -15,9 +15,9 @@
 // every browser); the breathing, blinking, wagging and hopping are CSS on the
 // pet's own parts.
 
-import * as Pet from './pet.js?v=202611291500';
-import { currentSeasons } from './season.js?v=202611291500';
-import { avatarMarkup, avatarItemIcon, avatarPortrait, skinFill, hairFill } from './avatarart.js?v=202611291500';
+import * as Pet from './pet.js?v=202611301540';
+import { currentSeasons } from './season.js?v=202611301540';
+import { avatarMarkup, avatarItemIcon, avatarPortrait, skinFill, hairFill } from './avatarart.js?v=202611301540';
 import {
   petMarkup,
   eggMarkup,
@@ -33,8 +33,8 @@ import {
   lookOf,
   STAGE_SCALE,
   HEART,
-} from './petart.js?v=202611291500';
-import { t, getLang } from './i18n.js?v=202611291500';
+} from './petart.js?v=202611301540';
+import { t, getLang } from './i18n.js?v=202611301540';
 
 const NS = 'http://www.w3.org/2000/svg';
 const FLOOR_Y = 268; // where feet stand
@@ -139,7 +139,8 @@ export function createPetRoom({ els, profileId, onPractise = () => {}, demo = fa
   let pending = null;
   let renaming = false;
   let meCat = 'hair'; // the shelf of the avatar's shop that is open
-  let decorCat = 'music'; // the shelf of the furniture shop that is open
+  let decorCat = 'music';
+let roomAsk = false; // asking whether to open one more room // the shelf of the furniture shop that is open
   let picked = null; // the egg being considered
   let ball = null; // { x, y } while a ball is out
   let busy = false; // a scripted moment (eating, hatching) is playing
@@ -2082,6 +2083,53 @@ export function createPetRoom({ els, profileId, onPractise = () => {}, demo = fa
   const decorGroupOf = (item) =>
     item.season ? 'season' : item.slot === 'wall' || item.slot === 'floor' ? 'paint' : (DECOR_GROUPS.find(([, ids]) => ids && ids.includes(item.id)) || ['cozy'])[0];
 
+  /** Which room is being decorated, the others to go to, and one more to open. */
+  function roomBar() {
+    const { count, current, max, names } = Pet.roomsOf(pet);
+    const chips = names
+      .slice(0, count)
+      .map(
+        (name, i) =>
+          `<button class="room-chip" type="button" data-room="${i}" aria-pressed="${i === current}">${t(`pet.room.${name}`)}</button>`,
+      )
+      .join('');
+    const more = count < max ? `<button class="room-chip is-new" type="button" data-act="add-room" aria-expanded="${roomAsk}">＋ ${t('pet.room.new')}</button>` : '';
+    let ask = '';
+    if (roomAsk && count < max) {
+      const name = esc(t(`pet.room.${names[count]}`));
+      ask =
+        pet.notes >= Pet.ROOM_COST
+          ? `<div class="pet-confirm" role="group"><span>${t('pet.room.ask', { name, cost: Pet.ROOM_COST, left: pet.notes - Pet.ROOM_COST })}</span>
+            <span class="pet-confirm-btns">
+              <button class="primary-btn small" type="button" data-act="open-room">${t('pet.room.open')}</button>
+              <button class="quiet-btn small" type="button" data-act="cancel-room">${t('pet.room.notNow')}</button>
+            </span></div>`
+          : `<div class="pet-confirm is-preview" role="group"><span>${t('pet.room.short', { name, cost: Pet.ROOM_COST, n: Pet.ROOM_COST - pet.notes })}</span>
+            <span class="pet-confirm-btns"><button class="quiet-btn small" type="button" data-act="cancel-room">${t('pet.room.notNow')}</button></span></div>`;
+    }
+    return `<div class="room-bar" role="group" aria-label="${esc(t('pet.room.rooms'))}">${chips}${more}</div>${ask}`;
+  }
+
+  /** Go to another room: the pet comes along, and whatever was being tried out goes back. */
+  function goToRoom(index) {
+    if (index === (pet.room || 0)) return;
+    endSeek();
+    pending = null;
+    roomAsk = false;
+    if (!Pet.switchRoom(pet, index)) return;
+    save();
+    drawRoom(true);
+    paintPanel();
+    if (pet.pet) {
+      if (perch) {
+        perch = null;
+        if (!held) dropPet();
+      }
+      hearts(2);
+      say(t(`pet.room.${Pet.ROOMS[index]}`), 1600);
+    }
+  }
+
   function decorTray() {
     const seasonal = seasons.filter((s) => Pet.ITEMS.some((i) => i.season === s && !pet.owned.includes(i.id)));
     const note = seasonal.map((s) => `<p class="pet-season-note">${t(`pet.season.${s}`)}</p>`).join('');
@@ -2101,7 +2149,7 @@ export function createPetRoom({ els, profileId, onPractise = () => {}, demo = fa
         return `<button class="me-cat${name === 'season' ? ' is-season' : ''}" id="decor-cat-${name}" type="button" role="tab" data-decor-cat="${name}" aria-selected="${name === decorCat}" aria-controls="decor-cat-panel">${t(`pet.decor.${name}`)}${out ? `<span class="decor-count">${out}</span>` : ''}</button>`;
       })
       .join('')}</div>`;
-    return `${confirmRow('item')}${decorCat === 'season' ? note : ''}${cats}<div class="pet-tray is-decor" id="decor-cat-panel" role="tabpanel" aria-labelledby="decor-cat-${decorCat}">${shelf.map((item) => {
+    return `${roomBar()}${confirmRow('item')}${decorCat === 'season' ? note : ''}${cats}<div class="pet-tray is-decor" id="decor-cat-panel" role="tabpanel" aria-labelledby="decor-cat-${decorCat}">${shelf.map((item) => {
       const owned = pet.owned.includes(item.id);
       const out = Pet.isPlaced(pet, item.id);
       const can = owned || pet.notes >= item.cost;
@@ -2329,6 +2377,33 @@ export function createPetRoom({ els, profileId, onPractise = () => {}, demo = fa
     } else if (b.dataset.act === 'me-move') {
       runMove(els.panel.querySelector('.me-figure .av'), pet.avatar.wear.move);
       doMove();
+    } else if (b.dataset.room != null) {
+      goToRoom(Number(b.dataset.room));
+    } else if (b.dataset.act === 'add-room') {
+      roomAsk = !roomAsk;
+      pending = null;
+      paintPanel();
+    } else if (b.dataset.act === 'cancel-room') {
+      roomAsk = false;
+      paintPanel();
+    } else if (b.dataset.act === 'open-room') {
+      roomAsk = false;
+      endSeek();
+      pending = null;
+      if (Pet.addRoom(pet)) {
+        save();
+        drawRoom(true);
+        paintNotes();
+        paintPanel();
+        if (pet.pet) {
+          if (perch) {
+            perch = null;
+            if (!held) dropPet();
+          }
+          sparkles(pos.x, pos.y - (isFish() ? 10 : 36), 10);
+          say(t('pet.room.opened'), 2400);
+        }
+      } else paintPanel();
     } else if (b.dataset.decorCat) {
       decorCat = b.dataset.decorCat;
       paintPanel();

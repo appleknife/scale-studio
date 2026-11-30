@@ -47,7 +47,7 @@
         for (let i = 0; i < Pet.HATCH_TAKES; i += 1) Pet.earn(p, { kind: 'scale', id: 'G', dayKey: '2026-11-10' });
         Pet.hatch(p, Date.now(), 0.9);
         Pet.name(p, 'Mochi');
-        p.notes = 40;
+        p.notes = 80;
         Pet.buy(p, 'rug');
         const friend = (species, name) => ({ ...JSON.parse(JSON.stringify(p.pet)), species, name });
         p.friends = [friend('dog', 'Biscuit'), friend('fish', 'Bubbles')];
@@ -109,6 +109,18 @@
         if (doc.querySelector('.pet-hit') !== petBefore) problems.push('putting furniture out rebuilt the pet and restarted its animations');
         await tap('[data-decor-cat="music"]');
         if (!doc.querySelector('.tray-item[data-item="violin"]')) problems.push('the music shelf is missing the violin');
+        // More rooms: a new one starts bare, and the first comes back as it was.
+        const rugOut = () => Boolean(doc.querySelector('.room-base .room-item[data-item="rug"]'));
+        if (!rugOut()) problems.push('the rug is not out before trying rooms');
+        await tap('[data-act="add-room"]');
+        await tap('[data-act="open-room"]');
+        if (doc.querySelectorAll('.room-chip[data-room]').length !== 2) problems.push('no second room after opening one');
+        if (rugOut()) problems.push('the new room came with the first room’s rug');
+        expect('a new room', [true, true]);
+        if (doc.querySelector('.pet-hit') !== petBefore) problems.push('going to another room rebuilt the pet');
+        await tap('.room-chip[data-room="0"]');
+        if (!rugOut()) problems.push('the first room lost its rug');
+        expect('back in the first room', [true, true]);
         await tab('me');
         // The avatar's shop opens on one shelf at a time, so the hats do not
         // push the haircuts (and everything else) off the bottom of the page.

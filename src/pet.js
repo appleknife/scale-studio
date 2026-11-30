@@ -461,6 +461,15 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** Fullness lost per day — a gentle drift, about one snack a day keeps it content. */
 const HUNGER_PER_DAY = 35;
 
+/** The rooms a student can have, in the order they are opened. */
+export const ROOMS = ['practice', 'bedroom', 'playroom', 'sunroom'];
+/** What opening one more room costs, in notes. */
+export const ROOM_COST = 25;
+
+function freshRoom() {
+  return { placed: [], wall: null, floor: null, where: {} };
+}
+
 export function emptyPet() {
   return {
     v: 2,
@@ -482,6 +491,10 @@ export function emptyPet() {
     book: freshBook(),
     avatar: freshAvatar(), // the student's own figure — see the avatar section
     where: {}, // { [item]: { x, y } } — how far each thing has been dragged
+    // More rooms to decorate. placed/wall/floor/where above always hold the room
+    // being shown; the others wait here — see switchRoom().
+    rooms: [freshRoom()],
+    room: 0,
     tips: {}, // hints already taken up, so they stop being offered
     plan: null, // { cue, day } — when the student said they would practise next
     kept: null, // { cue, day } — a plan that was kept, until the room has said so
@@ -533,6 +546,10 @@ function upgrade(p) {
   }
   if (!p.tips || typeof p.tips !== 'object') p.tips = {};
   if (!ITEMS.some((i) => i.slot === 'floor' && i.id === p.floor)) p.floor = null;
+  // A save from before there were more rooms: what it has is the first room.
+  if (!Array.isArray(p.rooms) || !p.rooms.length) p.rooms = [freshRoom()];
+  p.rooms = p.rooms.slice(0, ROOMS.length).map((r) => soundRoom(r));
+  p.room = Number.isInteger(p.room) && p.room >= 0 && p.room < p.rooms.length ? p.room : 0;
   p.v = 3;
   return p;
 }
@@ -1061,4 +1078,48 @@ export function visit(pet, now = Date.now()) {
   const away = pet.lastSeen ? now - pet.lastSeen : 0;
   pet.lastSeen = now;
   return { away, longAway: away > 20 * 60 * 60 * 1000 };
+}
+
+function soundRoom(r) {
+  const room = r && typeof r === 'object' ? r : {};
+  const has = (id, slot) => ITEMS.some((i) => i.id === id && (slot ? i.slot === slot : true));
+  return {
+    placed: Array.isArray(room.placed) ? room.placed.filter((id) => has(id)) : [],
+    wall: has(room.wall, 'wall') ? room.wall : null,
+    floor: has(room.floor, 'floor') ? room.floor : null,
+    where: room.where && typeof room.where === 'object' && !Array.isArray(room.where) ? room.where : {},
+  };
+}
+
+/** Rooms opened so far, and which one is showing. */
+export function roomsOf(pet) {
+  return { count: (pet.rooms || [1]).length, current: pet.room || 0, max: ROOMS.length, names: ROOMS };
+}
+
+/**
+ * Go to another room. What is out in this one stays put there; the room you go
+ * to comes back just as it was left. Things bought can go out in any room.
+ */
+export function switchRoom(pet, index) {
+  if (!Array.isArray(pet.rooms) || !pet.rooms.length) pet.rooms = [freshRoom()];
+  if (!Number.isInteger(index) || index < 0 || index >= pet.rooms.length) return false;
+  const here = pet.room || 0;
+  if (index === here) return true;
+  pet.rooms[here] = { placed: [...pet.placed], wall: pet.wall, floor: pet.floor, where: { ...(pet.where || {}) } };
+  const next = soundRoom(pet.rooms[index]);
+  pet.placed = [...next.placed];
+  pet.wall = next.wall;
+  pet.floor = next.floor;
+  pet.where = { ...next.where };
+  pet.room = index;
+  return true;
+}
+
+/** Open one more room — an empty one — and go into it. */
+export function addRoom(pet) {
+  if (!Array.isArray(pet.rooms) || !pet.rooms.length) pet.rooms = [freshRoom()];
+  if (pet.rooms.length >= ROOMS.length || pet.notes < ROOM_COST) return false;
+  pet.notes -= ROOM_COST;
+  pet.rooms.push(freshRoom());
+  return switchRoom(pet, pet.rooms.length - 1);
 }

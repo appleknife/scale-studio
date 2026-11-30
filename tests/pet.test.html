@@ -481,6 +481,33 @@
         log.push(`memory book: ${p.book.entries.length} memories after ${P.bookSummary(p).takes} takes on ${P.bookSummary(p).days} days`);
       }
 
+      // More rooms: each keeps its own things, walls and places, and survives a reload.
+      {
+        const store = { s: {}, getItem(k) { return this.s[k] ?? null; }, setItem(k, v) { this.s[k] = v; } };
+        const p = P.emptyPet();
+        p.notes = 300;
+        P.buy(p, 'violin');
+        P.buy(p, 'sofa');
+        P.buy(p, 'wall-mint');
+        P.moveItem(p, 'sofa', 40, 10);
+        const before = p.notes;
+        if (!P.addRoom(p)) problems.push('a second room could not be opened');
+        if (p.notes !== before - P.ROOM_COST) problems.push(`opening a room cost ${before - p.notes}, not ${P.ROOM_COST}`);
+        if (p.room !== 1 || p.placed.length || p.wall) problems.push('a new room did not start empty');
+        P.place(p, 'violin', true);
+        P.moveItem(p, 'violin', -50, 0);
+        P.switchRoom(p, 0);
+        if (!p.placed.includes('sofa') || p.wall !== 'wall-mint' || p.where.sofa.x !== 40 || p.where.violin) problems.push('the first room was not as it was left');
+        P.savePet('rooms', p, store);
+        const back = P.loadPet('rooms', store);
+        P.switchRoom(back, 1);
+        if (back.placed.join() !== 'violin' || back.where.violin.x !== -50) problems.push('the second room was lost on reload');
+        back.notes = 9999;
+        while (P.addRoom(back));
+        if (back.rooms.length !== P.ROOMS.length) problems.push(`rooms stop at ${back.rooms.length}, not ${P.ROOMS.length}`);
+        log.push(`rooms: ${back.rooms.length} rooms, each kept apart`);
+      }
+
 
       document.getElementById('report').textContent = problems.length
         ? `PET FAILED\n${problems.join('\n')}\n\n${log.join('\n')}`

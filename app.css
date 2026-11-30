@@ -11767,3 +11767,59 @@ select,
     animation: none;
   }
 }
+
+/* ── More rooms (Nov 2026) ── */
+.room-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  margin: 2px 0 10px;
+  padding: 6px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.room-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  font: 600 13.5px var(--sans);
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.room-chip::before {
+  content: '';
+  width: 13px;
+  height: 12px;
+  background: currentColor;
+  opacity: 0.75;
+  clip-path: polygon(50% 0, 100% 45%, 86% 45%, 86% 100%, 14% 100%, 14% 45%, 0 45%);
+}
+.room-chip[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  box-shadow: 0 1px 3px rgba(40, 30, 20, 0.12);
+}
+.room-chip.is-new {
+  border: 1px dashed var(--line-strong);
+  color: var(--ink-soft);
+}
+.room-chip.is-new::before {
+  display: none;
+}
+.room-chip.is-new[aria-expanded='true'] {
+  border-style: solid;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.room-bar + .pet-confirm {
+  margin-bottom: 10px;
+}
