@@ -339,8 +339,15 @@ export function stageById(id) {
   return STAGE_BY_ID.get(id) || STAGES[0];
 }
 
-export function unlockedStages(stats) {
-  return STAGES.map((s, i) => i === 0 || (stats.cleared || []).includes(STAGES[i - 1].id));
+/**
+ * Which rungs can be chosen: all of them. (They used to open one at a time, each
+ * needing the one before; a teacher would rather pick the rung that fits the
+ * student, and a student who already reads dotted rhythms should not have to
+ * clear quarter notes first. Clearing a rung is still marked, and "next" still
+ * walks up the ladder.)
+ */
+export function unlockedStages() {
+  return STAGES.map(() => true);
 }
 
 export function nextStageId(stats) {

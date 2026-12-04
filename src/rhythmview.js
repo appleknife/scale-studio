@@ -13,8 +13,8 @@
 // the rhythm away from the instrument. Both are stamped on the audio clock, so
 // the judge never sees two different clocks.
 
-import * as Rhythm from './rhythm.js?v=202612041900';
-import { t } from './i18n.js?v=202612041900';
+import * as Rhythm from './rhythm.js?v=202612041925';
+import { t } from './i18n.js?v=202612041925';
 
 const STRINGS = [
   { id: 'G3', name: 'G', freq: 196 },
@@ -1049,10 +1049,13 @@ export function createRhythmView(deps) {
     if (answered >= 4) deps.onFinish?.({ passed: false });
   }
 
+  /** Home, from anywhere — mid-run too: the run stops, its clicks with it. */
   function goBack() {
     if (panel === 'play') {
-      endSession();
-      return;
+      const answered = session?.answers || 0;
+      stop();
+      panel = 'ladder';
+      if (answered >= 4) deps.onFinish?.({ passed: false });
     }
     stop();
     deps.onBack?.();
@@ -1060,7 +1063,10 @@ export function createRhythmView(deps) {
 
   /* ── Public API ──────────────────────────────────────────────────────── */
 
-  body.addEventListener('click', onClick);
+  // On the whole screen, not only its body: the Home button sits above the body
+  // (it moved there in a polish pass) and, listened for only on the body, it was
+  // dead — on the ladder and mid-run alike.
+  root.addEventListener('click', onClick);
   body.addEventListener('change', onChange);
   window.addEventListener('keydown', onKey);
 

@@ -131,9 +131,9 @@
       const offset = R.calibrationOffset(clicks, taps);
       check(offset != null && Math.abs(offset - 0.05) < 0.005, `calibration median ${offset}`);
 
-      /* 8. Levels: every rung after the first needs the one before. */
-      check(R.unlockedStages({ cleared: ['pulse'] })[1], 'second rung locked after the first');
-      check(!R.unlockedStages({ cleared: [] })[1], 'second rung open from the start');
+      /* 8. Levels: every rung can be chosen from the start; "next" walks up. */
+      check(R.unlockedStages({ cleared: [] }).every(Boolean), 'a rung was locked');
+      check(R.nextStageId({ stage: R.RHYTHM_STAGES[0].id, cleared: [] }) === R.RHYTHM_STAGES[1].id, 'next did not go up one rung');
 
       log.push(`checked ${checked} generated bars across ${R.RHYTHM_STAGES.length} rungs`);
       log.push(`${problems.length ? problems.length + ' problems' : 'no problems'}`);
