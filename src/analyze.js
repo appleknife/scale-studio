@@ -4,8 +4,8 @@
 // This module is deliberately free of DOM and audio code so it can be tested
 // in isolation (see tests/dsp.test.html).
 
-import { median } from './pitch.js?v=202612041925';
-import { getLang, t } from './i18n.js?v=202612041925';
+import { median } from './pitch.js?v=202612042000';
+import { getLang, t } from './i18n.js?v=202612042000';
 
 export const DEFAULTS = {
   minClarity: 0.5,
@@ -159,6 +159,15 @@ export function segmentNotes(frames, options = {}) {
         }
       }
       continue;
+    }
+    // A hole in the frames themselves ends a run too, whatever the pitch: no
+    // frames for a quarter of a second is a stretch nothing was heard in (the
+    // iPad stalls its microphone now and then and sends nothing). Without this,
+    // the same note played either side of the hole — a student who stops on an
+    // F and starts again from an F — was glued into one long note.
+    if (run && frames[i].t - frames[run.idx[run.idx.length - 1]].t > 0.25) {
+      runs.push(run);
+      run = null;
     }
     if (!run) run = { idx: [i], values: [v], gap: 0 };
     else {
@@ -422,7 +431,11 @@ export function analyzeTake(frames, expectedScale, options = {}) {
   const joined = [];
   for (const n of segmented.notes) {
     const prev = joined[joined.length - 1];
-    if (prev && prev.midi === n.midi && n.t0 - prev.t1 < 0.6 && quietIn(prev.t1, n.t0) < 0.12) {
+    // (Silence under 75 ms: a bow change's dip is a frame or two; a lift to
+    // play the note again is three frames and more of real quiet. At 120 ms a
+    // deliberate repeat with a short lift was glued into one note, and was no
+    // longer pointed out.)
+    if (prev && prev.midi === n.midi && n.t0 - prev.t1 < 0.6 && quietIn(prev.t1, n.t0) < 0.075) {
       const frames_ = prev.frames + n.frames;
       prev.pitch = (prev.pitch * prev.frames + n.pitch * n.frames) / frames_;
       prev.cents = (prev.pitch - prev.midi) * 100;
