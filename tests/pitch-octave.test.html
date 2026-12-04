@@ -7,7 +7,7 @@
   // harmonics must not be read an octave up (Nov 2026: a C on the G string read
   // as the C on the A string in Note Sprint), and real higher notes must not be
   // pulled an octave down by the check that fixes it.
-  import { PitchDetector, freqToMidi } from '../src/pitch.js?v=202612041815';
+  import { PitchDetector, freqToMidi } from '../src/pitch.js?v=202612041830';
   const sr = 48000, n = 2048;
   const det = new PitchDetector({ sampleRate: sr, bufferSize: n, minFreq: 150, maxFreq: 1800 });
   let seed = 11;

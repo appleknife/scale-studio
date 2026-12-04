@@ -13,8 +13,8 @@
 // the rhythm away from the instrument. Both are stamped on the audio clock, so
 // the judge never sees two different clocks.
 
-import * as Rhythm from './rhythm.js?v=202612041815';
-import { t } from './i18n.js?v=202612041815';
+import * as Rhythm from './rhythm.js?v=202612041830';
+import { t } from './i18n.js?v=202612041830';
 
 const STRINGS = [
   { id: 'G3', name: 'G', freq: 196 },
@@ -186,35 +186,48 @@ export function createRhythmView(deps) {
   // Pixels per tick for the bar on screen: as wide as the lane allows (so the
   // bar fills it, on a phone or a tablet), never cramped, never sprawling.
   let col = 22;
+  const HEAD = 10; // a note's head, in from the left of its box
   function fitCol(per) {
     const lane = root.querySelector('.rhythm-lane');
     const room = lane ? lane.clientWidth - 22 : 0;
-    col = room > 0 ? Math.max(14, Math.min(64, (room - 8) / per)) : 22;
+    col = room > 0 ? Math.max(14, Math.min(64, (room - 8 - HEAD) / per)) : 22;
     return col;
   }
 
   /** Where tick `ticks` of the bar sits, in pixels from the lane's left edge. */
+  //
+  // Measured from where the strip is actually drawn. (It used the strip's
+  // offsetLeft, which an <svg> does not have: always 0, so the line ran the
+  // strip's margin — about 10px — to the left of the beat.) A note's moment is
+  // its head, HEAD in from the start of its box, and the beat lines stand there
+  // too: so the line crosses each head just as the note sounds.
   function laneX(ticks) {
     const svgEl = root.querySelector('.rhythm-strip');
-    const scroll = root.querySelector('.rhythm-scroll');
-    const left = (svgEl?.offsetLeft || 0) - (scroll?.scrollLeft || 0);
-    return left + 4 + ticks * col;
+    const line = root.querySelector('.rhythm-playhead');
+    const host = line?.offsetParent || svgEl?.parentElement;
+    if (!svgEl || !host) return 4 + HEAD + ticks * col;
+    const s = svgEl.getBoundingClientRect();
+    const h = host.getBoundingClientRect();
+    const drawn = Number(svgEl.getAttribute('width')) || s.width;
+    const scale = drawn ? s.width / drawn : 1;
+    return s.left - h.left - host.clientLeft + (4 + HEAD + ticks * col) * scale;
   }
 
   function strip(pattern, { reveal = false } = {}) {
     const per = pattern.perBar;
     const COL = col;
-    const width = per * COL + 8;
+    const width = per * COL + 8 + HEAD;
     const height = 138;
     const top = 44;
     const bows = Rhythm.bowPlan(pattern);
     const parts = [];
     const felt = Rhythm.ticksPerBeat(pattern.meter);
     for (let beat = 0; beat < Rhythm.METERS[pattern.meter].beats; beat++) {
-      const at = beat * felt * COL + 4;
+      const at = beat * felt * COL + 4 + HEAD; // on the heads, where the notes sound
       parts.push(`<line class="rhythm-beatline" x1="${at}" y1="18" x2="${at}" y2="116"/>`);
       parts.push(`<text class="rhythm-beatnum" x="${at + 2}" y="134">${beat + 1}</text>`);
     }
+    // the bar ends where the next bar's first head would be
     parts.push(`<line class="rhythm-barline" x1="${width - 4}" y1="18" x2="${width - 4}" y2="116"/>`);
     for (const e of pattern.events) {
       const x = 4 + e.start * COL;
