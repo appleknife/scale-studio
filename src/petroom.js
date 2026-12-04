@@ -15,9 +15,9 @@
 // every browser); the breathing, blinking, wagging and hopping are CSS on the
 // pet's own parts.
 
-import * as Pet from './pet.js?v=202611301945';
-import { currentSeasons } from './season.js?v=202611301945';
-import { avatarMarkup, avatarItemIcon, avatarPortrait, skinFill, hairFill } from './avatarart.js?v=202611301945';
+import * as Pet from './pet.js?v=202612041815';
+import { currentSeasons } from './season.js?v=202612041815';
+import { avatarMarkup, avatarItemIcon, avatarPortrait, skinFill, hairFill } from './avatarart.js?v=202612041815';
 import {
   petMarkup,
   eggMarkup,
@@ -33,8 +33,8 @@ import {
   lookOf,
   STAGE_SCALE,
   HEART,
-} from './petart.js?v=202611301945';
-import { t, getLang } from './i18n.js?v=202611301945';
+} from './petart.js?v=202612041815';
+import { t, getLang } from './i18n.js?v=202612041815';
 
 const NS = 'http://www.w3.org/2000/svg';
 const FLOOR_Y = 268; // where feet stand
@@ -518,6 +518,7 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
             placePet();
           }
           say(t(`pet.say.bite${1 + Math.floor(Math.random() * 3)}`), 2200);
+          voice();
         }, 450);
       }
     }, 700 + 3 * 560 + 200);
@@ -958,6 +959,186 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
       /* no audio here — the room still moves */
     }
   }
+  // ── Pet voices ─────────────────────────────────────────────────────────
+  //
+  // Each animal's own little sound, made on the spot by the same tiny synth (no
+  // recordings to download): a bark, a meow, a squeak, a cluck, bubbles, a bunny
+  // thump, a koala grunt, a penguin honk, a fox yip. A baby sounds higher than a
+  // grown pet. They are kept quiet and never stack up: one voice at a time.
+  function audio() {
+    try {
+      sfx = sfx || new (window.AudioContext || window.webkitAudioContext)();
+      if (sfx.state === 'suspended') sfx.resume().catch(() => {});
+      return sfx;
+    } catch {
+      return null;
+    }
+  }
+  // How loud each animal is, so they come out about the same: a cluck or a yip
+  // is thin and short, a bunny thump or bubbles are big and round.
+  const VOICE_LEVEL = { dog: 1, cat: 1.4, hamster: 0.85, chicken: 2, fish: 0.6, rabbit: 0.6, koala: 0.75, penguin: 1.3, fox: 1.25 };
+  let level = 1;
+  let noiseBuf = null;
+  function noise(ctx, at, dur, { type = 'bandpass', freq = 1200, q = 1, vol = 0.08 } = {}) {
+    vol *= level;
+    if (!noiseBuf || noiseBuf.sampleRate !== ctx.sampleRate) {
+      noiseBuf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.5), ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i += 1) d[i] = Math.random() * 2 - 1;
+    }
+    const t0 = ctx.currentTime + at;
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuf;
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = freq;
+    f.Q.value = q;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(f).connect(g).connect(ctx.destination);
+    src.start(t0);
+    src.stop(t0 + dur + 0.05);
+  }
+  /**
+   * One voiced sound: an oscillator whose pitch follows `glide` ([seconds, Hz]
+   * pairs), shaped by a filter that can sweep too (a meow is its "ee-ow" mouth),
+   * with an optional wobble (vibrato) or growl (a fast tremble in loudness).
+   */
+  function voiced(ctx, at, dur, { type = 'sawtooth', glide, vol = 0.14, filter = null, sweep = null, vibrato = null, growl = 0 }) {
+    vol *= level;
+    const t0 = ctx.currentTime + at;
+    const o = ctx.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(glide[0][1], t0);
+    for (const [t, f] of glide.slice(1)) o.frequency.exponentialRampToValueAtTime(f, t0 + t);
+    let out = o;
+    if (filter) {
+      const f = ctx.createBiquadFilter();
+      f.type = filter.type || 'bandpass';
+      f.Q.value = filter.q || 1.5;
+      f.frequency.setValueAtTime(filter.freq, t0);
+      if (sweep) for (const [t, fr] of sweep) f.frequency.exponentialRampToValueAtTime(fr, t0 + t);
+      out.connect(f);
+      out = f;
+    }
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + Math.min(0.03, dur * 0.2));
+    g.gain.setValueAtTime(vol, t0 + dur * 0.6);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    out.connect(g);
+    let last = g;
+    if (growl) {
+      const am = ctx.createGain();
+      am.gain.value = 0.6;
+      const lfo = ctx.createOscillator();
+      const depth = ctx.createGain();
+      lfo.frequency.value = growl;
+      depth.gain.value = 0.4;
+      lfo.connect(depth).connect(am.gain);
+      g.connect(am);
+      last = am;
+      lfo.start(t0);
+      lfo.stop(t0 + dur + 0.05);
+    }
+    if (vibrato) {
+      const lfo = ctx.createOscillator();
+      const depth = ctx.createGain();
+      lfo.frequency.value = vibrato.rate;
+      depth.gain.value = vibrato.depth;
+      lfo.connect(depth).connect(o.frequency);
+      lfo.start(t0);
+      lfo.stop(t0 + dur + 0.05);
+    }
+    last.connect(ctx.destination);
+    o.start(t0);
+    o.stop(t0 + dur + 0.05);
+  }
+
+  const VOICES = {
+    dog(ctx, k) {
+      for (const at of [0, 0.2]) {
+        voiced(ctx, at, 0.13, { glide: [[0, 560 * k], [0.12, 340 * k]], vol: 0.2, filter: { freq: 950, q: 1.4 } });
+        noise(ctx, at, 0.05, { freq: 1400, q: 0.8, vol: 0.07 });
+      }
+    },
+    cat(ctx, k) {
+      voiced(ctx, 0, 0.62, {
+        glide: [[0, 430 * k], [0.14, 660 * k], [0.4, 540 * k], [0.6, 400 * k]],
+        vol: 0.17,
+        filter: { freq: 700, q: 4 },
+        sweep: [[0.16, 1700], [0.45, 1100], [0.6, 700]],
+        vibrato: { rate: 6, depth: 7 * k },
+      });
+    },
+    hamster(ctx, k) {
+      [0, 0.1, 0.19].forEach((at, i) => voiced(ctx, at, 0.07, { type: 'triangle', glide: [[0, (2500 + i * 180) * k], [0.06, (3200 + i * 150) * k]], vol: 0.08 }));
+    },
+    chicken(ctx, k) {
+      for (const at of [0, 0.15]) voiced(ctx, at, 0.07, { type: 'square', glide: [[0, 400 * k], [0.06, 300 * k]], vol: 0.09, filter: { freq: 850, q: 2 } });
+      voiced(ctx, 0.34, 0.3, { glide: [[0, 430 * k], [0.1, 640 * k], [0.28, 470 * k]], vol: 0.14, filter: { freq: 1050, q: 3 }, sweep: [[0.1, 1500], [0.28, 900]] });
+    },
+    fish(ctx, k) {
+      [0, 0.12, 0.27].forEach((at) => {
+        const f = (240 + Math.random() * 120) * k;
+        voiced(ctx, at, 0.08, { type: 'sine', glide: [[0, f], [0.07, f * 3.4]], vol: 0.16 });
+      });
+    },
+    rabbit(ctx, k) {
+      voiced(ctx, 0, 0.14, { type: 'sine', glide: [[0, 130], [0.12, 55]], vol: 0.3 }); // a happy thump
+      noise(ctx, 0.2, 0.05, { type: 'highpass', freq: 3200, q: 0.7, vol: 0.06 }); // sniff
+      noise(ctx, 0.29, 0.05, { type: 'highpass', freq: 3200, q: 0.7, vol: 0.06 }); // sniff
+      voiced(ctx, 0.42, 0.07, { type: 'sine', glide: [[0, 1700 * k], [0.06, 2100 * k]], vol: 0.05 });
+    },
+    koala(ctx, k) {
+      voiced(ctx, 0, 0.48, { glide: [[0, 120 * k], [0.25, 140 * k], [0.46, 100 * k]], vol: 0.22, filter: { type: 'lowpass', freq: 650, q: 1 }, growl: 26 });
+    },
+    penguin(ctx, k) {
+      voiced(ctx, 0, 0.3, { glide: [[0, 520 * k], [0.08, 720 * k], [0.28, 600 * k]], vol: 0.14, filter: { freq: 1300, q: 2 }, vibrato: { rate: 9, depth: 22 } });
+      voiced(ctx, 0.36, 0.34, { glide: [[0, 560 * k], [0.08, 780 * k], [0.32, 620 * k]], vol: 0.14, filter: { freq: 1400, q: 2 }, vibrato: { rate: 9, depth: 24 } });
+    },
+    fox(ctx, k) {
+      for (const at of [0, 0.2]) voiced(ctx, at, 0.16, { glide: [[0, 820 * k], [0.06, 1500 * k], [0.15, 880 * k]], vol: 0.12, filter: { freq: 1500, q: 3 } });
+    },
+  };
+
+  // for the test pages: every animal's voice, to render offline and measure
+  window.__petVoices = { VOICES, VOICE_LEVEL, setLevel: (v) => (level = v) };
+
+  let lastVoice = 0;
+  /**
+   * The pet says something. `mood` 'sleepy' is a little yawn instead, and
+   * 'munch' a crunch from the bowl. Never more than one voice at a time.
+   */
+  function voice(mood = 'happy') {
+    if (!pet.pet) return;
+    const now = performance.now();
+    if (mood !== 'munch' && now - lastVoice < 700) return;
+    if (mood !== 'munch') lastVoice = now;
+    const ctx = audio();
+    if (!ctx) return;
+    try {
+      level = VOICE_LEVEL[pet.pet.species] || 1;
+      const stage = Pet.stageOf(pet.pet);
+      const k = stage === 'baby' ? 1.3 : stage === 'kid' ? 1.12 : 1;
+      if (mood === 'munch') {
+        noise(ctx, 0, 0.045, { freq: 2600, q: 1.2, vol: 0.06 });
+        noise(ctx, 0.07, 0.04, { freq: 2200, q: 1.2, vol: 0.05 });
+        return;
+      }
+      if (mood === 'sleepy') {
+        if (isFish()) VOICES.fish(ctx, 0.8);
+        else voiced(ctx, 0, 0.75, { type: 'sine', glide: [[0, 520 * k], [0.25, 640 * k], [0.72, 260 * k]], vol: 0.09 });
+        return;
+      }
+      (VOICES[pet.pet.species] || VOICES.cat)(ctx, k);
+    } catch {
+      /* no sound here — the pet still hops */
+    }
+  }
+
   const NOTE_HZ = { C4: 261.6, D4: 293.7, E4: 329.6, F4: 349.2, G4: 392, A4: 440, B4: 493.9, C5: 523.3, D5: 587.3, E5: 659.3, G5: 784 };
   // Short tunes everyone knows, all old enough to belong to everyone.
   const TUNES = [
@@ -1623,6 +1804,7 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
     if (mode === 'sleep') {
       setMode('idle');
       say(t('pet.say.yawn'));
+      voice('sleepy');
       return;
     }
     // A pet that knows tricks shows one off now and then when patted.
@@ -1634,6 +1816,7 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
     setMode('happy');
     hop();
     hearts(3);
+    voice();
     if (isFish()) bubbles();
     say(t(pick(SOUNDS[lookOf(pet.pet.species, Pet.stageOf(pet.pet))])));
     later(() => mode === 'happy' && setMode('idle'), 1500);
@@ -1651,6 +1834,7 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
     later(() => {
       g.classList.remove(`trick-${id}`);
       hearts(3);
+      voice();
       sparkles(pos.x, pos.y - (isFish() ? 10 : 36), 6);
       later(() => mode === 'happy' && setMode('idle'), 900);
     }, 1150);
@@ -1770,6 +1954,7 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
       later(() => {
         hearts(4);
         hop();
+        voice(); // its very first sound
         // A rare colour is never promised: this is the first anyone hears of it.
         const rare = pet.pet && pet.pet.variant === 'rare';
         if (rare) sparkles(pos.x, pos.y - 40, 16);
@@ -1823,6 +2008,7 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
       later(() => {
         if (food) food.style.transform = `scale(${left})`;
         if (food) food.style.opacity = left ? '1' : '0';
+        if (!isFish()) voice('munch');
       }, 600 + i * 650);
     });
     later(() => {
@@ -1831,6 +2017,7 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
       setMode('happy');
       hop();
       hearts(snack.favourite ? 5 : 3);
+      voice();
       if (snack.learned) {
         // A new trick, learned from its favourite snack: shown off at once.
         say(t('pet.trick.learned', { trick: t(`pet.trick.${snack.learned}`) }), 2400);
