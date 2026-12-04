@@ -1363,7 +1363,7 @@ export const S = {
     '准备好了就开始，应用会在你第一个音时开始。',
   ],
   'sight.playing': ['Listening…', '正在聆听…'],
-  'sight.clicksCut': ['Clicks off so the microphone can hear you — keep playing.', '节拍声先关掉，好让麦克风听见你——继续拉。'],
+  'sight.clicksCut': ['Clicks paused so the microphone can hear you — start playing and they come back.', '节拍声先停一下，好让麦克风听见你——开始拉，它就会回来。'],
   'sight.partNotes': ['Notes right', '音对了'],
   'sight.partTuned': ['In tune', '音准'],
   'sight.partPulse': ['Steady pulse', '节拍稳定'],

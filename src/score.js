@@ -6,11 +6,11 @@
 //
 // It borrows staff.js's geometry and ink so the two screens look like siblings.
 
-import { STAFF_GEOM, accidentalAt } from './staff.js?v=202612041830';
-import { CLEF_PATH } from './clef.js?v=202612041830';
-import { intonationLane, WRONG_R } from './intonation.js?v=202612041830';
+import { STAFF_GEOM, accidentalAt } from './staff.js?v=202612041900';
+import { CLEF_PATH } from './clef.js?v=202612041900';
+import { intonationLane, WRONG_R } from './intonation.js?v=202612041900';
 
-import { beatLength } from './sightreading.js?v=202612041830';
+import { beatLength } from './sightreading.js?v=202612041900';
 
 const { LINE_GAP, STEPS, E4, INK, MUTED, CLEF_BBOX, yForNote, indexOf, stemUp } = STAFF_GEOM;
 

@@ -1,22 +1,22 @@
 // app.js — screen flow, microphone capture and rendering.
 
-import { MAJOR_KEYS, MINOR_KEYS, buildScale, describeKey } from './music.js?v=202612041830';
-import { renderStaff, keySignatureGlyphs, followArrowMarkup } from './staff.js?v=202612041830';
-import { createInk } from './ink.js?v=202612041830';
-import { createFollower } from './follow.js?v=202612041830';
-import { createSparkle } from './sparkle.js?v=202612041830';
-import { createPetRoom } from './petroom.js?v=202612041830';
-import { SPRINT_FULL } from './pet.js?v=202612041830';
-import { createBuddy } from './buddy.js?v=202612041830';
-import { createSprintView } from './sprintview.js?v=202612041830';
-import { createTrillView } from './trillview.js?v=202612041830';
-import { createRhythmView } from './rhythmview.js?v=202612041830';
-import { createListenView } from './listenview.js?v=202612041830';
-import { createSheetView } from './sheetview.js?v=202612041830';
+import { MAJOR_KEYS, MINOR_KEYS, buildScale, describeKey } from './music.js?v=202612041900';
+import { renderStaff, keySignatureGlyphs, followArrowMarkup } from './staff.js?v=202612041900';
+import { createInk } from './ink.js?v=202612041900';
+import { createFollower } from './follow.js?v=202612041900';
+import { createSparkle } from './sparkle.js?v=202612041900';
+import { createPetRoom } from './petroom.js?v=202612041900';
+import { SPRINT_FULL } from './pet.js?v=202612041900';
+import { createBuddy } from './buddy.js?v=202612041900';
+import { createSprintView } from './sprintview.js?v=202612041900';
+import { createTrillView } from './trillview.js?v=202612041900';
+import { createRhythmView } from './rhythmview.js?v=202612041900';
+import { createListenView } from './listenview.js?v=202612041900';
+import { createSheetView } from './sheetview.js?v=202612041900';
 
 // Which version this code is: the page checks it against its own, and an update
 // caught halfway (new page, old code) heals itself. See the end of index.html.
-window.__scaleStudioVersion = '202612041830';
+window.__scaleStudioVersion = '202612041900';
 import {
   PitchDetector,
   midiToFreq,
@@ -24,17 +24,17 @@ import {
   quietLevel,
   hearLevel,
   strongLevel,
-} from './pitch.js?v=202612041830';
-import { analyzeTake, analyzeSightTake, gradeFor } from './analyze.js?v=202612041830';
-import { initLang, setLang, getLang, applyStatic, t } from './i18n.js?v=202612041830';
-import { generatePassage } from './sightreading.js?v=202612041830';
-import { createPlayer, countInPlan, secondsPerQuarter } from './playback.js?v=202612041830';
-import { renderScore } from './score.js?v=202612041830';
-import { summariseIntonation } from './intonation.js?v=202612041830';
-import * as Journal from './journal.js?v=202612041830';
-import { createTitleMusic } from './titlemusic.js?v=202612041830';
-import { canRecord, startRecording, recordStream, play as playRecording } from './recorder.js?v=202612041830';
-import { startOffline, applyUpdate, downloadSamples, samplesStored } from './offline.js?v=202612041830';
+} from './pitch.js?v=202612041900';
+import { analyzeTake, analyzeSightTake, gradeFor } from './analyze.js?v=202612041900';
+import { initLang, setLang, getLang, applyStatic, t } from './i18n.js?v=202612041900';
+import { generatePassage } from './sightreading.js?v=202612041900';
+import { createPlayer, countInPlan, secondsPerQuarter } from './playback.js?v=202612041900';
+import { renderScore } from './score.js?v=202612041900';
+import { summariseIntonation } from './intonation.js?v=202612041900';
+import * as Journal from './journal.js?v=202612041900';
+import { createTitleMusic } from './titlemusic.js?v=202612041900';
+import { canRecord, startRecording, recordStream, play as playRecording } from './recorder.js?v=202612041900';
+import { startOffline, applyUpdate, downloadSamples, samplesStored } from './offline.js?v=202612041900';
 import {
   STRINGS,
   FIFTHS,
@@ -43,7 +43,7 @@ import {
   nearestString,
   foldOctave,
   isInTune,
-} from './tuner.js?v=202612041830';
+} from './tuner.js?v=202612041900';
 
 const LANG = initLang();
 
@@ -1818,6 +1818,7 @@ function startAssistedRun() {
     take.endsAt =
       ((passage.bars.length * passage.perBar) / 4) * (secondsPerQuarter(passage.tempo) / sight.rate);
     el.sightStatus.textContent = t('sight.playing');
+    watchClickClock(ctx);
     runClickTrack(ctx, passage, plan);
     runAssistPlayhead(take, passage);
     // A watchdog: if no frame ever arrives — the microphone is open but silent,
@@ -1842,6 +1843,7 @@ let assistClicks = [];
 let micProbe = null;
 
 function stopAssistAudio() {
+  clickRun = null;
   for (const node of assistClicks) {
     try {
       node.stop();
@@ -1917,18 +1919,76 @@ function clickAt(ctx, when, strength = 0.6, loud = false) {
     src.connect(filter).connect(gain).connect(player.output);
   }
   src.start(when);
+  // test pages watch the schedule (see ?sightplay)
+  if (window.__clickLog) window.__clickLog.push({ when, now: ctx.currentTime, perf: performance.now() });
   assistClicks.push(src);
   // A long session should not accumulate stopped nodes in this list.
   if (assistClicks.length > 200) assistClicks = assistClicks.slice(-40);
 }
 
-/** The clicks under the passage, at the printed tempo, one bar at a time. */
+/**
+ * The clicks under the passage, at the printed tempo, one bar at a time.
+ *
+ * The run keeps its downbeat on the page's own clock (performance.now, the
+ * clock the moving line runs on), not only on the audio clock: so the clicks
+ * can be laid down again from any beat and still land with the line. They are
+ * — after being turned off to let the microphone hear (see ingestSightFrame),
+ * once the violin is heard again; and after the iPad has paused the app's audio
+ * (a notification, a call, the audio system resetting), when the audio clock
+ * stood still while the line moved on and every click left would come late.
+ */
+let clickRun = null;
 function runClickTrack(ctx, passage, plan) {
-  const bars = passage.bars.length;
-  const start = ctx.currentTime + 0.02;
-  for (let i = 0; i < bars * plan.clicks; i++) {
-    clickAt(ctx, start + i * plan.interval, i % plan.clicks === 0 ? 1 : 0.6);
+  clickRun = { ctx, plan, total: passage.bars.length * plan.clicks, perf0: performance.now() + 20 };
+  clicksFrom(performance.now());
+}
+
+/** Lay the run's clicks down again from the next beat after `perfNow`. */
+function clicksFrom(perfNow) {
+  const run = clickRun;
+  if (!run) return;
+  const { ctx, plan } = run;
+  const beatMs = plan.interval * 1000;
+  const first = Math.max(0, Math.ceil((perfNow + 40 - run.perf0) / beatMs));
+  for (let i = first; i < run.total; i++) {
+    const when = ctx.currentTime + (run.perf0 + i * beatMs - performance.now()) / 1000;
+    if (when < ctx.currentTime) continue;
+    clickAt(ctx, when, i % plan.clicks === 0 ? 1 : 0.6);
   }
+}
+
+/** Stop the clicks still to come, without forgetting the run. */
+function silenceClicks() {
+  for (const node of assistClicks) {
+    try {
+      node.stop();
+    } catch {
+      /* already played */
+    }
+  }
+  assistClicks = [];
+}
+
+// The iPad pauses a page's audio now and then ("interrupted"): a notification,
+// a call, its audio system resetting. Clicks scheduled on that clock simply stop
+// coming. When it runs again, the clicks are put back on the beat.
+let clickClockWatched = null;
+function watchClickClock(ctx) {
+  if (clickClockWatched === ctx) return;
+  clickClockWatched = ctx;
+  let wasRunning = ctx.state === 'running';
+  ctx.addEventListener('statechange', () => {
+    const running = ctx.state === 'running';
+    const take = sight.take;
+    // clicks that are meant to be playing: never paused, or paused and back
+    const live = clickRun && take?.assisted && (take.clicksCut == null || take.clicksBack);
+    if (!running && live) ctx.resume().catch(() => {});
+    if (running && !wasRunning && live) {
+      silenceClicks();
+      clicksFrom(performance.now());
+    }
+    wasRunning = running;
+  });
 }
 
 /** The playhead moving at the printed tempo, so the eye has somewhere to be. */
@@ -2090,11 +2150,22 @@ function ingestSightFrame(frame) {
   take.frames.push({ t: elapsed, freq: frame.freq, clarity: frame.clarity, rms: frame.rms });
 
   const voiced = frame.freq > 0 && frame.clarity > 0.5 && frame.rms > hearLevel(state.mic?.floor, frame.clarity);
+  // Any sound with a pitch in it — even one too rough for the tracker to be sure
+  // of — means someone is playing: that is enough to keep the clicks going. (A
+  // pitch, because the clicks themselves reach the microphone as noise.)
+  if (frame.freq > 0 && frame.clarity > 0.35 && frame.rms > hearLevel(state.mic?.floor, frame.clarity)) take.anySound = true;
   if (voiced) {
     take.lastVoiced = elapsed;
     if (!take.voiced) {
       take.onsets += 1;
       sightBuddy?.note();
+      // The clicks went quiet to let the microphone hear; it hears now, so they
+      // come back on the next beat, in time with the line.
+      if (take.clicksCut != null && !take.clicksBack && clickRun) {
+        take.clicksBack = true;
+        clicksFrom(performance.now());
+        el.sightStatus.textContent = t('sight.playing');
+      }
     }
     if (take.live) updateSightLive(take, frame.freq);
   }
@@ -2118,16 +2189,12 @@ function ingestSightFrame(frame) {
   // the clicks go quiet (the moving line carries on): on an iPad the clicks
   // from the speaker can be what is drowning the violin out, and with them
   // gone the microphone comes back. The six seconds then start again.
-  if (take.assisted && take.onsets === 0 && elapsed > 3 && take.clicksCut == null) {
+  // (Only when nothing at all has sounded — a student playing softly, or one the
+  // tracker cannot yet name, keeps the clicks — and they come back with the
+  // first note heard, above.)
+  if (take.assisted && take.onsets === 0 && !take.anySound && elapsed > 3 && take.clicksCut == null) {
     take.clicksCut = elapsed;
-    for (const node of assistClicks) {
-      try {
-        node.stop();
-      } catch {
-        /* already played */
-      }
-    }
-    assistClicks = [];
+    silenceClicks();
     el.sightStatus.textContent = t('sight.clicksCut');
   }
   const neverStarted = take.assisted && take.onsets === 0 && elapsed > (take.clicksCut ?? 0) + 6;
@@ -5988,6 +6055,10 @@ if (params.has('sightplay')) {
   // How many click nodes the run is still holding, so a suite can measure a leak
   // after leaving without an audio device.
   window.__assistClicks = () => assistClicks.length;
+  window.__clickRunCtx = () => clickRun?.ctx || null;
+  window.__routeFrame = (frame) => routeFrame(frame);
+  window.__sightTake = () => sight.take;
+  window.__clickRunInfo = () => clickRun && { perf0: clickRun.perf0, beatMs: clickRun.plan.interval * 1000 };
   // What iOS does to a take when it takes the microphone away — the screen has
   // to hand the buttons back and must not score the silence.
   window.__micStalled = () => onMicStalled();
