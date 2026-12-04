@@ -13,8 +13,8 @@
 // the rhythm away from the instrument. Both are stamped on the audio clock, so
 // the judge never sees two different clocks.
 
-import * as Rhythm from './rhythm.js?v=202612042000';
-import { t } from './i18n.js?v=202612042000';
+import * as Rhythm from './rhythm.js?v=202612042030';
+import { t } from './i18n.js?v=202612042030';
 
 const STRINGS = [
   { id: 'G3', name: 'G', freq: 196 },
@@ -183,14 +183,17 @@ export function createRhythmView(deps) {
 
   /* ── The bar ─────────────────────────────────────────────────────────── */
 
-  // Pixels per tick for the bar on screen: as wide as the lane allows (so the
-  // bar fills it, on a phone or a tablet), never cramped, never sprawling.
-  let col = 22;
+  // Units per tick in the strip's own drawing. The drawing is then scaled as a
+  // whole to the lane's width (see strip()), so on a tablet everything grows —
+  // notes, bow marks, beat numbers — not only the gaps between them, which is
+  // all the old pixels-per-tick fit could do.
+  const col = 22;
   const HEAD = 10; // a note's head, in from the left of its box
-  function fitCol(per) {
-    const lane = root.querySelector('.rhythm-lane');
-    const room = lane ? lane.clientWidth - 22 : 0;
-    col = room > 0 ? Math.max(14, Math.min(64, (room - 8 - HEAD) / per)) : 22;
+  // How far the drawing may be scaled: up to about twice on a big screen; and
+  // on a phone never below 0.8, where a long exercise scrolls instead.
+  const MAX_SCALE = 2.1;
+  const MIN_SCALE = 0.8;
+  function fitCol() {
     return col;
   }
 
@@ -208,7 +211,7 @@ export function createRhythmView(deps) {
     if (!svgEl || !host) return 4 + HEAD + ticks * col;
     const s = svgEl.getBoundingClientRect();
     const h = host.getBoundingClientRect();
-    const drawn = Number(svgEl.getAttribute('width')) || s.width;
+    const drawn = svgEl.viewBox?.baseVal?.width || s.width;
     const scale = drawn ? s.width / drawn : 1;
     return s.left - h.left - host.clientLeft + (4 + HEAD + ticks * col) * scale;
   }
@@ -216,19 +219,26 @@ export function createRhythmView(deps) {
   function strip(pattern, { reveal = false } = {}) {
     const per = pattern.perBar;
     const COL = col;
-    const width = per * COL + 8 + HEAD;
+    // The whole exercise, not one bar of it: the longer rungs are two bars, and
+    // the second used to be drawn past the edge of a one-bar drawing — cut off.
+    const total = Math.max(per, pattern.ticks || per);
+    const bars = Math.ceil(total / per);
+    const width = total * COL + 8 + HEAD;
     const height = 138;
     const top = 44;
     const bows = Rhythm.bowPlan(pattern);
     const parts = [];
     const felt = Rhythm.ticksPerBeat(pattern.meter);
-    for (let beat = 0; beat < Rhythm.METERS[pattern.meter].beats; beat++) {
-      const at = beat * felt * COL + 4 + HEAD; // on the heads, where the notes sound
-      parts.push(`<line class="rhythm-beatline" x1="${at}" y1="18" x2="${at}" y2="116"/>`);
-      parts.push(`<text class="rhythm-beatnum" x="${at + 2}" y="134">${beat + 1}</text>`);
+    for (let bar = 0; bar < bars; bar++) {
+      for (let beat = 0; beat < Rhythm.METERS[pattern.meter].beats; beat++) {
+        const at = (bar * per + beat * felt) * COL + 4 + HEAD; // on the heads, where the notes sound
+        parts.push(`<line class="rhythm-beatline" x1="${at}" y1="18" x2="${at}" y2="116"/>`);
+        parts.push(`<text class="rhythm-beatnum" x="${at + 2}" y="134">${beat + 1}</text>`);
+      }
+      // each bar ends where the next bar's first head would be; the last is the heavy one
+      const end = (bar + 1) * per * COL + 4 + HEAD;
+      parts.push(`<line class="rhythm-barline${bar < bars - 1 ? ' is-mid' : ''}" x1="${end}" y1="18" x2="${end}" y2="116"/>`);
     }
-    // the bar ends where the next bar's first head would be
-    parts.push(`<line class="rhythm-barline" x1="${width - 4}" y1="18" x2="${width - 4}" y2="116"/>`);
     for (const e of pattern.events) {
       const x = 4 + e.start * COL;
       const w = Math.max(3, e.dur * COL - 2);
@@ -245,7 +255,8 @@ export function createRhythmView(deps) {
       const bow = bows.get(e.start);
       if (bow) parts.push(`<path class="rhythm-bow" d="${bow === 'down' ? `M${x + 4} ${top - 11} h11 v6 M${x + 4} ${top - 11} v6 M${x + 15} ${top - 11} v6` : `M${x + 4} ${top - 4} L${x + 9.5} ${top - 13} L${x + 15} ${top - 4}`}"/>`);
     }
-    return `<svg class="rhythm-strip${reveal ? ' is-reveal' : ''}" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${t('rhythm.strip.aria')}">${parts.join('')}</svg>`;
+    const size = `min-width:${Math.round(width * MIN_SCALE)}px;max-width:${Math.round(width * MAX_SCALE)}px`;
+    return `<svg class="rhythm-strip${reveal ? ' is-reveal' : ''}" viewBox="0 0 ${width} ${height}" style="${size}" role="img" aria-label="${t('rhythm.strip.aria')}">${parts.join('')}</svg>`;
   }
 
   function resultMarks(features) {

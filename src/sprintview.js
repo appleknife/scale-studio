@@ -5,12 +5,12 @@
 // the personal best) and the student's own stats. The rules live in sprint.js;
 // this file draws and listens.
 
-import * as Sprint from './sprint.js?v=202612042000';
-import { STAFF_GEOM, accidentalAt, followArrowMarkup } from './staff.js?v=202612042000';
-import { currentSeason } from './season.js?v=202612042000';
-import { CLEF_PATH } from './clef.js?v=202612042000';
-import { hearLevel } from './pitch.js?v=202612042000';
-import { t } from './i18n.js?v=202612042000';
+import * as Sprint from './sprint.js?v=202612042030';
+import { STAFF_GEOM, accidentalAt, followArrowMarkup } from './staff.js?v=202612042030';
+import { currentSeason } from './season.js?v=202612042030';
+import { CLEF_PATH } from './clef.js?v=202612042030';
+import { hearLevel } from './pitch.js?v=202612042030';
+import { t } from './i18n.js?v=202612042030';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const INK = '#221e19';

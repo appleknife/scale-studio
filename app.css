@@ -11432,7 +11432,14 @@ select,
 .rhythm-strip {
   display: block;
   margin: 0 auto;
+  /* scaled as a picture to the lane: bigger on a tablet, scrolling on a phone
+     when a long exercise would otherwise shrink past reading (min/max inline) */
+  width: 100%;
+  height: auto;
   transition: opacity 0.3s ease;
+}
+.rhythm-barline.is-mid {
+  stroke-width: 1.3;
 }
 .rhythm-beatline {
   stroke: var(--line);
