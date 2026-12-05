@@ -1,22 +1,22 @@
 // app.js — screen flow, microphone capture and rendering.
 
-import { MAJOR_KEYS, MINOR_KEYS, buildScale, describeKey } from './music.js?v=202612042030';
-import { renderStaff, keySignatureGlyphs, followArrowMarkup } from './staff.js?v=202612042030';
-import { createInk } from './ink.js?v=202612042030';
-import { createFollower } from './follow.js?v=202612042030';
-import { createSparkle } from './sparkle.js?v=202612042030';
-import { createPetRoom } from './petroom.js?v=202612042030';
-import { SPRINT_FULL } from './pet.js?v=202612042030';
-import { createBuddy } from './buddy.js?v=202612042030';
-import { createSprintView } from './sprintview.js?v=202612042030';
-import { createTrillView } from './trillview.js?v=202612042030';
-import { createRhythmView } from './rhythmview.js?v=202612042030';
-import { createListenView } from './listenview.js?v=202612042030';
-import { createSheetView } from './sheetview.js?v=202612042030';
+import { MAJOR_KEYS, MINOR_KEYS, buildScale, describeKey } from './music.js?v=202612051120';
+import { renderStaff, keySignatureGlyphs, followArrowMarkup } from './staff.js?v=202612051120';
+import { createInk } from './ink.js?v=202612051120';
+import { createFollower } from './follow.js?v=202612051120';
+import { createSparkle } from './sparkle.js?v=202612051120';
+import { createPetRoom } from './petroom.js?v=202612051120';
+import { SPRINT_FULL } from './pet.js?v=202612051120';
+import { createBuddy } from './buddy.js?v=202612051120';
+import { createSprintView } from './sprintview.js?v=202612051120';
+import { createTrillView } from './trillview.js?v=202612051120';
+import { createRhythmView } from './rhythmview.js?v=202612051120';
+import { createListenView } from './listenview.js?v=202612051120';
+import { createSheetView } from './sheetview.js?v=202612051120';
 
 // Which version this code is: the page checks it against its own, and an update
 // caught halfway (new page, old code) heals itself. See the end of index.html.
-window.__scaleStudioVersion = '202612042030';
+window.__scaleStudioVersion = '202612051120';
 import {
   PitchDetector,
   midiToFreq,
@@ -24,17 +24,17 @@ import {
   quietLevel,
   hearLevel,
   strongLevel,
-} from './pitch.js?v=202612042030';
-import { analyzeTake, analyzeSightTake, gradeFor } from './analyze.js?v=202612042030';
-import { initLang, setLang, getLang, applyStatic, t } from './i18n.js?v=202612042030';
-import { generatePassage } from './sightreading.js?v=202612042030';
-import { createPlayer, countInPlan, secondsPerQuarter } from './playback.js?v=202612042030';
-import { renderScore } from './score.js?v=202612042030';
-import { summariseIntonation } from './intonation.js?v=202612042030';
-import * as Journal from './journal.js?v=202612042030';
-import { createTitleMusic } from './titlemusic.js?v=202612042030';
-import { canRecord, startRecording, recordStream, play as playRecording } from './recorder.js?v=202612042030';
-import { startOffline, applyUpdate, downloadSamples, samplesStored } from './offline.js?v=202612042030';
+} from './pitch.js?v=202612051120';
+import { analyzeTake, analyzeSightTake, gradeFor } from './analyze.js?v=202612051120';
+import { initLang, setLang, getLang, applyStatic, t } from './i18n.js?v=202612051120';
+import { generatePassage } from './sightreading.js?v=202612051120';
+import { createPlayer, countInPlan, secondsPerQuarter } from './playback.js?v=202612051120';
+import { renderScore } from './score.js?v=202612051120';
+import { summariseIntonation } from './intonation.js?v=202612051120';
+import * as Journal from './journal.js?v=202612051120';
+import { createTitleMusic } from './titlemusic.js?v=202612051120';
+import { canRecord, startRecording, recordStream, play as playRecording } from './recorder.js?v=202612051120';
+import { startOffline, applyUpdate, downloadSamples, samplesStored } from './offline.js?v=202612051120';
 import {
   STRINGS,
   FIFTHS,
@@ -43,7 +43,7 @@ import {
   nearestString,
   foldOctave,
   isInTune,
-} from './tuner.js?v=202612042030';
+} from './tuner.js?v=202612051120';
 
 const LANG = initLang();
 
@@ -4298,8 +4298,7 @@ function paintFollow(event) {
 }
 
 /** On a phone the staff scrolls: bring a fresh mark into view if it is off-screen. */
-function revealOnStaff(x, svg) {
-  const host = el.staffHost;
+function revealOnStaff(x, svg, host = el.staffHost) {
   if (host.scrollWidth <= host.clientWidth + 2) return;
   const px = (x / svg.viewBox.baseVal.width) * svg.getBoundingClientRect().width;
   const left = host.scrollLeft;
@@ -4930,7 +4929,10 @@ function beginTake() {
     follow: createFollower(state.scale.sequence.map((n) => n.midi), (event) => {
       if (event.type === 'right' || event.type === 'wrong') paintFollow(event);
       armed.sparkle?.event(event);
+      // kept with the recording, so "Hear yourself" can play the sparkle back too
+      armed.trail.push({ t: armed.at || 0, event });
     }),
+    trail: [],
   };
   clearFollowMarks();
   const armed = state.take;
@@ -5030,6 +5032,8 @@ function onFrame(frame) {
         via: take.strong >= 3 ? 'strong' : 'held',
       });
       take.t0 = Math.max(0, frame.t - 0.1);
+      // the same moment on the page's clock, which the recorder started on
+      take.t0Perf = performance.now() - 100;
       setStatus(true, t('status.listeningScale'));
       el.listenHint.textContent = t('hint.allTheWay');
     }
@@ -5038,6 +5042,7 @@ function onFrame(frame) {
 
   const elapsed = Math.max(0, frame.t - take.t0);
   take.frames.push({ t: elapsed, freq: frame.freq, clarity: frame.clarity, rms: frame.rms });
+  take.at = elapsed;
   take.follow?.frame(elapsed, voiced ? 69 + 12 * Math.log2(frame.freq / 440) : null);
 
   if (voiced) {
@@ -5130,9 +5135,13 @@ function finishTake() {
     const rec = take.rec;
     const token = take.recToken;
     take.rec = null;
+    // Where the take's own clock starts in the recording, so the sparkle's
+    // moments can be lined up with the sound when it is played back.
+    const lead = take.t0Perf != null && rec.startedAt != null ? (take.t0Perf - rec.startedAt) / 1000 : null;
+    const trail = lead != null ? take.trail : null;
     rec.stop().then((blob) => {
       if (!blob || token !== scaleReplayToken) return;
-      scaleReplay = { blob };
+      scaleReplay = { blob, trail, lead };
       paintResultReplay();
     });
   }
@@ -5267,7 +5276,46 @@ function stopScaleReplay() {
     scaleReplaying.stop();
     scaleReplaying = null;
   }
+  stopReplaySparkle();
   paintResultReplay();
+}
+
+// The sparkle again, on the result staff, while the take is heard back: the
+// same moments it had live (right, wrong, lost, found), each at the point in the
+// recording where it happened.
+let replaySparkle = null;
+function startReplaySparkle(handle) {
+  stopReplaySparkle();
+  const trail = scaleReplay?.trail;
+  const lead = scaleReplay?.lead;
+  const svg = el.resultStaff.querySelector('svg.staff');
+  if (!trail?.length || lead == null || !svg) return;
+  const host = svg.parentElement;
+  const sparkle = createSparkle(svg, { reveal: (x) => revealOnStaff(x, svg, host) });
+  if (!sparkle) return;
+  const run = { sparkle, raf: 0 };
+  replaySparkle = run;
+  let next = 0;
+  const step = () => {
+    if (replaySparkle !== run) return;
+    const at = handle.position() - lead;
+    while (next < trail.length && trail[next].t <= at) sparkle.event(trail[next++].event);
+    run.raf = requestAnimationFrame(step);
+  };
+  run.raf = requestAnimationFrame(step);
+  handle.ended.then(() => {
+    if (replaySparkle !== run) return;
+    cancelAnimationFrame(run.raf);
+    replaySparkle = null;
+    sparkle.finish();
+  });
+}
+
+function stopReplaySparkle() {
+  if (!replaySparkle) return;
+  cancelAnimationFrame(replaySparkle.raf);
+  replaySparkle.sparkle.remove();
+  replaySparkle = null;
 }
 
 function paintResultReplay() {
@@ -5288,6 +5336,7 @@ async function playScaleReplay() {
     scaleReplaying = handle;
     el.resultReplayStatus.textContent = '';
     paintResultReplay();
+    startReplaySparkle(handle);
     handle.ended.then(() => {
       if (scaleReplaying === handle) {
         scaleReplaying = null;
