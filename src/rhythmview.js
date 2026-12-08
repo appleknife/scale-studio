@@ -13,8 +13,8 @@
 // the rhythm away from the instrument. Both are stamped on the audio clock, so
 // the judge never sees two different clocks.
 
-import * as Rhythm from './rhythm.js?v=202612081700';
-import { t } from './i18n.js?v=202612081700';
+import * as Rhythm from './rhythm.js?v=202612081710';
+import { t } from './i18n.js?v=202612081710';
 
 const STRINGS = [
   { id: 'G3', name: 'G', freq: 196 },
@@ -479,13 +479,26 @@ export function createRhythmView(deps) {
     if (audio?.ctx?.state === 'suspended') audio.ctx.resume().catch(() => {});
     let mic = null;
     if (stats.input !== 'tap') {
+      // An iPad whose audio system has got stuck can leave the request for the
+      // microphone unanswered for ever: the round sat at "Count in…" with no
+      // clicks and no word why. Five seconds, then on with the tap pad for this
+      // round, saying so.
+      let timer = 0;
+      const slow = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Object.assign(new Error('mic-timeout'), { name: 'MicTimeout' })), 5000);
+      });
       try {
-        mic = await deps.openMic();
+        mic = await Promise.race([deps.openMic(), slow]);
       } catch (err) {
         if (mine !== ticket) return;
-        stats.input = 'tap';
-        save();
-        showHint(deps.micError(err));
+        if (err?.name === 'MicTimeout') showHint(t('rhythm.hint.micSlow'));
+        else {
+          stats.input = 'tap';
+          save();
+          showHint(deps.micError(err));
+        }
+      } finally {
+        clearTimeout(timer);
       }
     }
     if (mine !== ticket || !session) return;
@@ -531,6 +544,7 @@ export function createRhythmView(deps) {
       tick(session.exampleAt + event.start * session.secTick, patternKind(event), false);
     }
     session.phase = 'countin';
+    session.clockSeen = { at: ctx.currentTime, wall: performance.now(), warned: false };
     raf = requestAnimationFrame(frameTick);
     if (barSec < 0.4) showHint(t('rhythm.hint.slow'));
   }
@@ -540,6 +554,20 @@ export function createRhythmView(deps) {
     const ctx = deps.audio?.()?.ctx;
     if (!ctx) return;
     const now = ctx.currentTime;
+    // The sound's clock should be moving. If it has stood still for two seconds
+    // the iPad's audio is stuck (it happens; only closing the app fully, or a
+    // restart, frees it): say so instead of sitting silently at "Count in…".
+    const seen = session.clockSeen;
+    if (seen && !seen.warned) {
+      if (now !== seen.at) {
+        seen.at = now;
+        seen.wall = performance.now();
+      } else if (performance.now() - seen.wall > 2000) {
+        seen.warned = true;
+        ctx.resume?.().catch(() => {});
+        showHint(t('rhythm.hint.stuck'));
+      }
+    }
     const phase =
       now < session.exampleAt
         ? 'countin'

@@ -2033,6 +2033,8 @@ export const S = {
   'rhythm.hint.tap': ['The pad and Space work for every bar.', '每一小节都可以用按钮或空格。'],
   'rhythm.hint.mic': ['Bow clearly on the open {s} string. Keep the microphone a metre or two away.', '在空 {s} 弦上清楚地运弓。麦克风离一两米就好。'],
   'rhythm.hint.slow': ['This is quick. If it blurs, take the tempo down.', '有点快。糊了就慢一点。'],
+  'rhythm.hint.micSlow': ['The microphone didn’t answer, so tap this round on the pad. If it keeps happening, close the app fully and open it again.', '麦克风没有回应，这一轮先在板上点。如果一直这样，把应用完全关掉再打开。'],
+  'rhythm.hint.stuck': ['The iPad’s sound hasn’t started. Close the app fully (swipe it away) and open it again — if that doesn’t help, restart the iPad.', 'iPad 的声音没有启动。把应用完全关掉（向上滑走）再打开——还不行就重启 iPad。'],
   'rhythm.done.eyebrow': ['Rung complete', '这一级完成'],
   'rhythm.done.title': ['{stage} is yours', '{stage} 拿下了'],
   'rhythm.done.body': ['Every bar on this rung came back clean at least twice. The next rung adds one new demand, not three.', '这一级的每一条都至少两遍干净。下一级只加一个新要求，不是三个。'],
