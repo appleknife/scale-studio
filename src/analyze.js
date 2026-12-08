@@ -4,8 +4,8 @@
 // This module is deliberately free of DOM and audio code so it can be tested
 // in isolation (see tests/dsp.test.html).
 
-import { median } from './pitch.js?v=202612081710';
-import { getLang, t } from './i18n.js?v=202612081710';
+import { median } from './pitch.js?v=202612081840';
+import { getLang, t } from './i18n.js?v=202612081840';
 
 export const DEFAULTS = {
   minClarity: 0.5,
@@ -684,7 +684,7 @@ export function centsText(cents) {
   const zh = getLang() === 'zh';
   if (v === 0) return zh ? '正好' : 'dead on';
   if (zh) return `${cents > 0 ? '高' : '低'} ${v} 音分`;
-  return `${v}¢ ${cents > 0 ? 'high' : 'low'}`;
+  return `${v}% ${cents > 0 ? 'high' : 'low'}`;
 }
 
 function aside(text) {

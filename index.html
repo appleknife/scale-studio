@@ -31,7 +31,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Scale Studio" />
-    <link rel="stylesheet" href="app.css?v=202612081710" />
+    <link rel="stylesheet" href="app.css?v=202612081840" />
   </head>
   <body>
     <div class="shell">
@@ -277,13 +277,14 @@
               <span class="tune-cents" id="tuneCents">—</span>
             </div>
             <p class="tune-status" id="tuneStatus">Play a string to begin.</p>
-            <!-- The first time most students meet a cent is on this screen, so
-                 the scale is spelled out where the number is. -->
+            <!-- How far off a note is, as a share of a half step (100% = a whole
+                 half step: what musicians call 100 cents). Spelled out here, where
+                 the number is. -->
             <p class="cents-note" data-i18n="cents.note">
-              <strong>What a cent is.</strong> A semitone — one finger, one fret — is
-              100 cents. Within about 10 you are in tune to any ear; 25 is audibly
-              off; 50 is exactly halfway to the next note, and the app starts calling
-              it that note instead.
+              <strong>What the % means.</strong> How far off the note is, out of a
+              whole half step (one finger to the next). Within about 10% you are in
+              tune to any ear; 25% is audibly off; 50% is exactly halfway to the next
+              note, and the app starts calling it that note instead.
             </p>
           </div>
 
@@ -362,7 +363,7 @@
             <h3 class="card-title">Check the fifths — this matters most</h3>
             <p class="guide-intro" data-i18n="guide.fifthsIntro1">
               A violin is tuned in pure fifths, but a tuner is equal-tempered, so the two
-              disagree by a couple of cents on every string. Hold each pair as a double
+              disagree by a hair (a few % of a half step) on every string. Hold each pair as a double
               stop and listen for a clean ring with no slow wobble.
             </p>
             <p class="guide-intro" data-i18n="guide.fifthsIntro2">
@@ -564,8 +565,8 @@
                 the one written, so a missed or an extra note costs only its own place.
               </li>
               <li>
-                <strong>Pitch centre</strong> — reliable on a note you hold. About 15
-                cents either way counts as centred; heavy vibrato and very short notes
+                <strong>Pitch centre</strong> — reliable on a note you hold. About 15%
+                either way counts as centred; heavy vibrato and very short notes
                 blur it.
               </li>
               <li>
@@ -588,8 +589,9 @@
               </li>
 
               <li>
-                <strong>A cent</strong> — a hundredth of a semitone, so 100 of them make the
-                next note. Under 10 is in tune to any ear, 25 is clearly off, 50 is halfway.
+                <strong>The %</strong> — how far off a note is, out of a whole half step:
+                100% would be the next note. Under 10% is in tune to any ear, 25% is clearly
+                off, 50% is halfway.
               </li>
             </ul>
             <p class="hear-ios" data-i18n="hear.ios">
@@ -615,7 +617,7 @@
           <div class="live sight-live" id="sightLive" hidden>
             <div class="live-read">
               <span class="live-note" id="sightLiveNote">—</span>
-              <span class="live-cents" id="sightLiveCents">0¢</span>
+              <span class="live-cents" id="sightLiveCents">0%</span>
             </div>
             <div class="tuner" aria-hidden="true">
               <div class="tuner-zero"></div>
@@ -944,7 +946,7 @@
             <div class="live" id="live" hidden>
               <div class="live-read">
                 <span class="live-note" id="liveNote">—</span>
-                <span class="live-cents" id="liveCents">0¢</span>
+                <span class="live-cents" id="liveCents">0%</span>
               </div>
               <div class="tuner" aria-hidden="true">
                 <div class="tuner-zero"></div>
@@ -971,8 +973,8 @@
                 the one written, so a missed or an extra note costs only its own place.
               </li>
               <li>
-                <strong>Pitch centre</strong> — reliable on a note you hold. About 15
-                cents either way counts as centred; heavy vibrato and very short notes
+                <strong>Pitch centre</strong> — reliable on a note you hold. About 15%
+                either way counts as centred; heavy vibrato and very short notes
                 blur it.
               </li>
               <li>
@@ -995,8 +997,9 @@
               </li>
 
               <li>
-                <strong>A cent</strong> — a hundredth of a semitone, so 100 of them make the
-                next note. Under 10 is in tune to any ear, 25 is clearly off, 50 is halfway.
+                <strong>The %</strong> — how far off a note is, out of a whole half step:
+                100% would be the next note. Under 10% is in tune to any ear, 25% is clearly
+                off, 50% is halfway.
               </li>
             </ul>
             <p class="hear-ios" data-i18n="hear.ios">
@@ -1056,7 +1059,7 @@
             <p class="intonation-sum" id="resultIntonationSum"></p>
             <p class="intonation-legend" data-i18n="intonation.legend">
               The lane under the notes: up is sharp, down is flat, length is the
-              amount. The shaded band is within 15 cents — in tune by any ear — and
+              amount. The shaded band is within 15% — in tune by any ear — and
               a hollow ring is a note the app did not hear. A red badge is a wrong
               note: it came out as a different note, and the number is how many
               half steps away (+2 is a whole step high).
@@ -1160,12 +1163,12 @@
       </p>
       <ul class="score-legend" data-i18n="help.legend">
         <li><strong>Notes</strong><span>56%</span><em>Were the right pitches played, in the right order?</em></li>
-        <li><strong>Intonation</strong><span>20%</span><em>How close to the centre each note sat, in cents.</em></li>
+        <li><strong>Intonation</strong><span>20%</span><em>How close to the centre each note sat, as a % of a half step.</em></li>
         <li><strong>Steadiness</strong><span>12%</span><em>Did the notes keep an even pulse?</em></li>
         <li><strong>Flow</strong><span>12%</span><em>Were there stops long enough to break the phrase?</em></li>
       </ul>
       <p class="help-note" data-i18n="help.generous">
-        The scoring is deliberately forgiving: anything within about 15 cents counts as
+        The scoring is deliberately forgiving: anything within about 15% counts as
         centred, and a slightly uneven tempo costs very little. Obvious stopping, wrong
         notes and missed notes are what move the number.
       </p>
@@ -1212,13 +1215,13 @@
         });
       }
     </script>
-    <script type="module" src="src/app.js?v=202612081710"></script>
+    <script type="module" src="src/app.js?v=202612081840"></script>
     <!-- A page newer than its code heals itself. If this page arrived ahead of
          its own scripts (an update caught halfway, with the old code still
          answering), the waiting version is taken and the page reloads — once. -->
     <script>
       (function () {
-        var V = '202612081710';
+        var V = '202612081840';
         window.addEventListener('load', function () {
           setTimeout(function () {
             if (window.__scaleStudioVersion === V || !('serviceWorker' in navigator)) return;

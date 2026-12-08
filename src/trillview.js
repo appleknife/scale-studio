@@ -13,12 +13,12 @@
 // down too long draws a wave with flat tops. Most of what the result panel says
 // can be seen there first.
 
-import * as Trill from './trill.js?v=202612081710';
-import { TARGET_WIDTH, EVEN_PASS } from './vibrato.js?v=202612081710';
-import * as Vibrato from './vibrato.js?v=202612081710';
-import { bowedVoice } from './playback.js?v=202612081710';
-import { t } from './i18n.js?v=202612081710';
-import { hearLevel } from './pitch.js?v=202612081710';
+import * as Trill from './trill.js?v=202612081840';
+import { TARGET_WIDTH, EVEN_PASS } from './vibrato.js?v=202612081840';
+import * as Vibrato from './vibrato.js?v=202612081840';
+import { bowedVoice } from './playback.js?v=202612081840';
+import { t } from './i18n.js?v=202612081840';
+import { hearLevel } from './pitch.js?v=202612081840';
 
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -764,7 +764,7 @@ export function createTrillView(deps) {
           ${tile(t('vib.m.rate'), oneDp(r.rate), step.per ? t('vib.m.rate.per', { n: step.per * bpm / 60 }) : t('vib.m.rate.sec'))}
           ${tile(t('vib.m.width'), Math.round(r.width), t('vib.m.width.cents', { n: Math.round(r.width) }))}
           ${tile(t('vib.m.even'), `${Math.round(r.even)}%`, t(r.even >= 88 ? 'vib.m.even.very' : r.even >= EVEN_PASS ? 'vib.m.even.ok' : 'vib.m.even.no'), r.even >= EVEN_PASS ? 'good' : 'off')}
-          ${tile(t('vib.m.centre'), `${Math.round(r.centreOffset)}¢`, t('vib.m.centre.cents', { n: Math.round(r.centreOffset) }), Math.abs(r.centreOffset) <= 25 ? 'good' : 'off')}
+          ${tile(t('vib.m.centre'), `${Math.round(r.centreOffset)}%`, t('vib.m.centre.cents', { n: Math.round(r.centreOffset) }), Math.abs(r.centreOffset) <= 25 ? 'good' : 'off')}
         </div>`
       : '';
     const note = last.target ? last.target.name : finger(notes.lowFinger);

@@ -508,17 +508,17 @@ export const S = {
   'listen.inTuneScore': ['{p}% of the right notes were in tune.', '拉对的音里 {p}% 音准是准的。'],
   'listen.leanSharp': ['Overall the notes leaned sharp (high).', '总体来说音偏高。'],
   'listen.leanFlat': ['Overall the notes leaned flat (low).', '总体来说音偏低。'],
-  'listen.noteSharp': ['{note} tends to sit high — about {c} cents ({n} times).', '{note} 往往偏高——大约 {c} 音分（{n} 次）。'],
-  'listen.noteFlat': ['{note} tends to sit low — about {c} cents ({n} times).', '{note} 往往偏低——大约 {c} 音分（{n} 次）。'],
-  'listen.stringSharp': ['On the {s} string, notes ran about {c} cents high.', '{s} 弦上的音大约偏高 {c} 音分。'],
-  'listen.stringFlat': ['On the {s} string, notes ran about {c} cents low.', '{s} 弦上的音大约偏低 {c} 音分。'],
-  'listen.driftUp': ['Over the take the pitch crept up by about {c} cents.', '整段录音中音高慢慢升高了大约 {c} 音分。'],
-  'listen.driftDown': ['Over the take the pitch sank by about {c} cents.', '整段录音中音高慢慢降低了大约 {c} 音分。'],
+  'listen.noteSharp': ['{note} tends to sit high — about {c}% ({n} times).', '{note} 往往偏高——大约 {c}%（{n} 次）。'],
+  'listen.noteFlat': ['{note} tends to sit low — about {c}% ({n} times).', '{note} 往往偏低——大约 {c}%（{n} 次）。'],
+  'listen.stringSharp': ['On the {s} string, notes ran about {c}% high.', '{s} 弦上的音大约偏高 {c}%。'],
+  'listen.stringFlat': ['On the {s} string, notes ran about {c}% low.', '{s} 弦上的音大约偏低 {c}%。'],
+  'listen.driftUp': ['Over the take the pitch crept up by about {c}%.', '整段录音中音高慢慢升高了大约 {c}%。'],
+  'listen.driftDown': ['Over the take the pitch sank by about {c}%.', '整段录音中音高慢慢降低了大约 {c}%。'],
   'listen.cardVibrato': ['Vibrato', '揉弦'],
   'listen.vibNone': ['Not enough long notes to say anything about vibrato.', '长音不够多，没法判断揉弦。'],
   'listen.vibOff': ['No vibrato heard on the {n} long notes.', '{n} 个长音上没有听到揉弦。'],
   'listen.vibShare': ['Vibrato on {p}% of the {n} long notes.', '{n} 个长音中 {p}% 有揉弦。'],
-  'listen.vibHow': ['It was {speed} ({rate} waves a second) and {size} ({width} cents wide).', '速度{speed}（每秒 {rate} 次），幅度{size}（{width} 音分宽）。'],
+  'listen.vibHow': ['It was {speed} ({rate} waves a second) and {size} ({width}% wide).', '速度{speed}（每秒 {rate} 次），幅度{size}（{width}% 宽）。'],
   'listen.speed.slow': ['slow', '慢'],
   'listen.speed.medium': ['medium speed', '中等'],
   'listen.speed.fast': ['fast', '快'],
@@ -629,7 +629,7 @@ export const S = {
   'trill.m.balance.top': ['too long on the upper note', '上音停得太久'],
   'trill.m.balance.bottom': ['too short on the upper note', '上音停得太短'],
   'trill.m.reach': ['Upper note', '上音'],
-  'trill.m.reach.cents': ['{n}¢ low', '低 {n} 音分'],
+  'trill.m.reach.cents': ['{n}% low', '低 {n}%'],
   'trill.m.reach.ok': ['reaches its pitch', '音高到位'],
   'trill.m.reach.near': ['nearly there', '差一点到位'],
   'trill.m.reach.low': ['falls short', '没到位'],
@@ -688,19 +688,19 @@ export const S = {
   'vib.m.rate.per': ['wobbles a second (asked: {n})', '每秒几次（要求：{n}）'],
   'vib.m.rate.sec': ['wobbles a second', '每秒几次'],
   'vib.m.width': ['Width', '宽度'],
-  'vib.m.width.cents': ['{n}¢ peak to peak', '峰到峰 {n} 音分'],
+  'vib.m.width.cents': ['{n}% peak to peak', '峰到峰 {n}%'],
   'vib.m.even': ['Evenness', '均匀'],
   'vib.m.even.very': ['very even', '非常均匀'],
   'vib.m.even.ok': ['even enough', '够均匀'],
   'vib.m.even.no': ['uneven', '不均匀'],
   'vib.m.centre': ['Centre', '中心'],
-  'vib.m.centre.cents': ['{n}¢ off', '偏 {n} 音分'],
+  'vib.m.centre.cents': ['{n}% off', '偏 {n}%'],
   'vib.v.none.title': ['No vibrato heard yet', '还没听到揉弦'],
   'vib.v.none.text': ['Hold the centre note with a long, steady bow, then roll the {finger} gently back and forth. Start as slowly as you like.', '用平稳的长弓拉住中心音，然后让{finger}轻轻来回滚动。多慢都可以。'],
   'vib.v.uneven.title': ['The wave is not even yet', '音波还不够均匀'],
   'vib.v.uneven.text': ['Some rolls are longer than others. Even comes before fast or wide: stay on this step until each wave is the same length.', '有的滚动长，有的短。先均匀，再谈快慢和宽窄：留在这一档，直到每个波都一样长。'],
   'vib.v.offcentre.title': ['The wave sits off the note', '音波偏离了中心音'],
-  'vib.v.offcentre.text': ['The middle of the wave is {cents}¢ from the written note. Keep the finger beside its spot and let the roll happen around it.', '音波的中心离谱上的音有 {cents} 音分。手指留在音位旁，让滚动围绕它发生。'],
+  'vib.v.offcentre.text': ['The middle of the wave is {cents}% off the written note. Keep the finger beside its spot and let the roll happen around it.', '音波的中心离谱上的音偏了 {cents}%。手指留在音位旁，让滚动围绕它发生。'],
   'vib.v.slow.title': ['Even, but behind the click', '很均匀，但比节拍慢'],
   'vib.v.slow.text': ['Nicely even. Now fit all {n} rolls into each click.', '很均匀。现在把 {n} 次滚动都放进每一拍里。'],
   'vib.v.fast.title': ['Even, but ahead of the click', '很均匀，但比节拍快'],
@@ -1240,7 +1240,7 @@ export const S = {
   'component.steadiness': ['Steadiness', '节奏'],
   'component.flow': ['Flow', '连贯'],
   'explain.notes': ['How many of the scale’s notes came out as the right note. A missed note earns nothing, a wrong one almost nothing, the right note in the wrong octave a little; extra notes take a bit off. The biggest part of the score — about half.', '音阶里有多少个音拉对了。漏掉的音不得分，拉错的几乎不得分，对的音但八度错了得一点；多拉的音会扣一点。这是分数里最大的一部分——大约一半。'],
-  'explain.intonation': ['How in tune the right notes were. Within 15 cents of the centre counts as perfectly in tune; the credit fades to nothing by 55 cents (about half a semitone). One fifth of the score.', '拉对的音有多准。离正中 15 音分以内算完全准；到 55 音分（大约半个半音）就不得分了。占分数的五分之一。'],
+  'explain.intonation': ['How in tune the right notes were. Within 15% of a half step counts as perfectly in tune; the credit fades to nothing by 55% (just over halfway to the next note). One fifth of the score.', '拉对的音有多准。偏差在半音的 15% 以内算完全准；到 55%（超过到下一个音的一半）就不得分了。占分数的五分之一。'],
   'explain.timing.title': ['Each note’s length, as heard:', '每个音的长度（听到的）：'],
   'explain.timing.long': ['heard long — {list}', '听起来偏长——{list}'],
   'explain.timing.short': ['heard short — {list}', '听起来偏短——{list}'],
@@ -1249,7 +1249,7 @@ export const S = {
   'explain.steadiness': ['How even the notes were: the same time for each note. Any speed is fine — it measures evenness, not tempo. The held top note doesn’t count, and pauses are scored under Flow instead.', '每个音的时长是否一样平均。快慢都可以——量的是均匀，不是速度。最高音停留多久不算在内，停顿算在“连贯”里。'],
   'explain.flow': ['Whether the scale kept going. Each stop — a gap longer than about a note — takes some off, and stops over a second take more.', '音阶是否一直往下走。每一次停顿（比一个音还长的空隙）都会扣分，超过一秒的停顿扣得更多。'],
   'explain.sightNotes': ['How many of the written notes were played exactly — right letter, right sharp or flat, right octave.', '谱上的音有多少拉得完全对——音名、升降号和八度都对。'],
-  'explain.sightTuned': ['How in tune the right notes were. Within 15 cents of the centre is perfectly in tune; nothing by 55 cents.', '拉对的音有多准。离正中 15 音分以内算完全准；到 55 音分就不得分。'],
+  'explain.sightTuned': ['How in tune the right notes were. Within 15% of a half step is perfectly in tune; nothing by 55%.', '拉对的音有多准。偏差在半音的 15% 以内算完全准；到 55% 就不得分。'],
   'explain.sightPulse': ['Whether the note lengths kept to the written rhythm against your own beat. Any tempo is fine; a note within a quarter of a beat of where it belongs gets full credit.', '音的长短是否按照谱上的节奏，以你自己的拍子为准。快慢都可以；离该在的位置不到四分之一拍就算满分。'],
   'explain.sightStops': ['Places where the playing stopped — a gap of nearly three beats where the music kept going. Each one takes some off.', '演奏停下来的地方——谱上还在继续，却空了将近三拍。每一次都会扣一点分。'],
 
@@ -1327,24 +1327,24 @@ export const S = {
   'update.reload': ['Reload', '刷新'],
   'update.later': ['Later', '稍后'],
   'intonation.sum.clean': [
-    'All {n} notes sat within 15 cents of centre — in tune by any ear.',
-    '{n} 个音全部落在正中 15 音分以内——怎么听都是准的。',
+    'All {n} notes sat within 15% of centre — in tune by any ear.',
+    '{n} 个音全部在 15% 以内——怎么听都是准的。',
   ],
   'intonation.sum.sharp': [
-    '{n} sat high; the rest are within 15 cents.',
-    '有 {n} 个偏高，其余都在 15 音分以内。',
+    '{n} sat high; the rest are within 15%.',
+    '有 {n} 个偏高，其余都在 15% 以内。',
   ],
   'intonation.sum.flat': [
-    '{n} sat low; the rest are within 15 cents.',
-    '有 {n} 个偏低，其余都在 15 音分以内。',
+    '{n} sat low; the rest are within 15%.',
+    '有 {n} 个偏低，其余都在 15% 以内。',
   ],
   'intonation.sum.both': [
     '{sharp} sat high and {flat} sat low; the rest are centred.',
     '{sharp} 个偏高、{flat} 个偏低，其余基本准。',
   ],
   'aria.intonation': [
-    'How far above or below centre each note sat, in cents',
-    '每个音偏高或偏低的音分数',
+    'How far above or below centre each note sat, as a % of a half step',
+    '每个音偏高或偏低多少（占半音的百分比）',
   ],
   'sight.speedAria': ['Playback speed', '回放速度'],
 
@@ -1486,12 +1486,12 @@ export const S = {
   // What the listening noticed, as opposed to what it scored.
   'tip.bias.title': ['The {note} kept sitting off', '{note} 总是偏一点'],
   'tip.bias.high': [
-    '{n} of them sat {cents} cents high — the same finger, or the same string.',
-    '这些音里有 {n} 个偏高了 {cents} 音分——可能是同一个手指，或者同一根弦。',
+    '{n} of them sat {cents}% high — the same finger, or the same string.',
+    '这些音里有 {n} 个偏高了 {cents}%——可能是同一个手指，或者同一根弦。',
   ],
   'tip.bias.low': [
-    '{n} of them sat {cents} cents low — the same finger, or the same string.',
-    '这些音里有 {n} 个偏低了 {cents} 音分——可能是同一个手指，或者同一根弦。',
+    '{n} of them sat {cents}% low — the same finger, or the same string.',
+    '这些音里有 {n} 个偏低了 {cents}%——可能是同一个手指，或者同一根弦。',
   ],
   'tip.drift.faster.title': ['It sped up towards the end', '后半段越拉越快'],
   'tip.drift.faster.text': [
@@ -1584,13 +1584,13 @@ export const S = {
   ],
   'tip.high.title': ['You sat a little high overall', '整体偏高了一点'],
   'tip.high.text': [
-    'Across the scale you averaged {cents}¢ sharp. Check your open strings against a drone before you start — most of the time it is the A string creeping up.',
-    '整条音阶平均高了 {cents} 音分。开始前先用持续音对一下空弦——多数情况是 A 弦慢慢跑高了。',
+    'Across the scale you averaged {cents}% sharp. Check your open strings against a drone before you start — most of the time it is the A string creeping up.',
+    '整条音阶平均高了 {cents}%。开始前先用持续音对一下空弦——多数情况是 A 弦慢慢跑高了。',
   ],
   'tip.low.title': ['You sat a little low overall', '整体偏低了一点'],
   'tip.low.text': [
-    'Across the scale you averaged {cents}¢ flat. That is often a bow-speed or hand-frame thing rather than a listening thing — play the scale again with a fuller, slower bow.',
-    '整条音阶平均低了 {cents} 音分。这常常是运弓速度或手型的问题，不只是听的问题——用更饱满、更慢的弓再拉一遍。',
+    'Across the scale you averaged {cents}% flat. That is often a bow-speed or hand-frame thing rather than a listening thing — play the scale again with a fuller, slower bow.',
+    '整条音阶平均低了 {cents}%。这常常是运弓速度或手型的问题，不只是听的问题——用更饱满、更慢的弓再拉一遍。',
   ],
   'tip.rhythm.title': ['The pulse wandered a little', '节奏有点飘'],
   'tip.rhythm.text': [
@@ -1707,7 +1707,7 @@ export const S = {
 
   'tuner.stringsNote': ['{s} is sitting where you want it.', '{s} 弦正好。'],
   'tuner.close': ['A touch {dir} — ease it {move}.', '稍微{dir}了一点——往{move}松一点。'],
-  'tuner.far': ['{n}¢ {dir} — bring the peg {move}.', '{dir}了 {n} 音分——把弦轴往{move}放。'],
+  'tuner.far': ['{n}% {dir} — bring the peg {move}.', '{dir}了 {n}%——把弦轴往{move}放。'],
   'tuner.dirHigh': ['sharp', '高'],
   'tuner.dirLow': ['flat', '低'],
   'tuner.moveDown': ['down', '下'],
@@ -2153,11 +2153,11 @@ export const STATIC = {
     '每次拉完，都会和屏幕上那条音阶逐个音比较。29 个音一一对应，所以多一个音或漏一个音，只影响它自己那一格，不会把后面的都算错。',
   'help.legend':
     '<li><strong>音符</strong><span>56%</span><em>音高对不对，顺序对不对？</em></li>' +
-    '<li><strong>音准</strong><span>20%</span><em>每个音离正中多远，以音分计。</em></li>' +
+    '<li><strong>音准</strong><span>20%</span><em>每个音离正中多远，用占半音的百分比表示。</em></li>' +
     '<li><strong>节奏</strong><span>12%</span><em>每个音的间隔是否均匀。</em></li>' +
     '<li><strong>连贯</strong><span>12%</span><em>有没有停到把句子断掉。</em></li>',
   'help.generous':
-    '评分是故意宽松的：15 音分以内都算准，节奏略微不匀几乎不扣分。真正影响分数的是明显的停顿、错音和漏音。',
+    '评分是故意宽松的：15% 以内都算准，节奏略微不匀几乎不扣分。真正影响分数的是明显的停顿、错音和漏音。',
   'help.audition':
     '模拟考试永远是三条音阶，一条接一条，中途没有调音器、也不给分数。五至六级由系统抽签；一至四级你自己选准备好的，系统从里面挑。',
   'help.mic':
@@ -2181,7 +2181,7 @@ export const STATIC = {
   'guide.warning':
     '<strong>E 弦最容易断。</strong>最细、张力最高——转得最小，弦轴卡住了也绝不要硬拧。',
   'guide.fifthsIntro1':
-    '小提琴按纯五度定弦，而调音器是十二平均律，两者在每根弦上都差几个音分。把每一对当双音按住，听有没有干净的共鸣、有没有慢悠悠的晃动。',
+    '小提琴按纯五度定弦，而调音器是十二平均律，两者在每根弦上都差一点点（半音的几个百分点）。把每一对当双音按住，听有没有干净的共鸣、有没有慢悠悠的晃动。',
   'guide.fifthsIntro2':
     '<strong>以 A 为基准。</strong>先把 E 对 A，再把 D 对 A，最后把 G 对 D。每对只动后面那根弦——调完再回来看一眼表盘，因为五度比表盘更准。',
   'guide.fifthsIntro3':
@@ -2223,18 +2223,18 @@ export const STATIC = {
   'hear.summary': '它能听出什么，听不出什么',
   'hear.list':
     '<li><strong>音符</strong>——很可靠。每个音都会对上谱上的那一个，所以漏一个或多一个，只影响它自己那一格。</li>' +
-    '<li><strong>音准</strong>——音拉得住的时候可靠。左右 15 音分以内都算准；揉弦很重、音很短的时候会模糊。</li>' +
+    '<li><strong>音准</strong>——音拉得住的时候可靠。左右 15% 以内都算准；揉弦很重、音很短的时候会模糊。</li>' +
     '<li><strong>节奏</strong>——判断得还算准。它不管你快慢，只看间隔是否均匀；四分之一拍以内的偏差算在噪声里。</li>' +
     '<li><strong>停顿</strong>——可靠。停顿超过大约两拍才算一次。</li>' +
     '<li><strong>速度</strong>——不打分。比标记慢一点没关系。</li>' +
     '<li><strong>力度、弓法、音色</strong>——听不出来。一支麦克风分不清渐强和加弓压，也分不清断弓和连弓。</li>' +
     '<li><strong>重复音</strong>——同一个音连着拉，可能会合成一个音；换弓的位置它只能大致听出来。</li>' +
-    '<li><strong>音分</strong>——一个半音的百分之一，100 音分就是下一个音。10 音分以内怎么听都是准的，25 音分已经明显偏了，50 音分正好在两个音中间。</li>',
+    '<li><strong>百分比</strong>——偏了多少，以一个半音为 100%：100% 就是下一个音。10% 以内怎么听都是准的，25% 已经明显偏了，50% 正好在两个音中间。</li>',
   'intonation.title': '偏高还是偏低，差多少',
   'intonation.legend':
-    '向上是偏高、向下是偏低，长短就是差多少；中间那条浅色带是 15 音分以内，怎么听都算准。空心圈表示应用没听到那个音。红色圆标是拉错了音：拉成了别的音，数字是差了几个半音（+2 就是高了一个全音）。',
+    '向上是偏高、向下是偏低，长短就是差多少；中间那条浅色带是 15% 以内，怎么听都算准。空心圈表示应用没听到那个音。红色圆标是拉错了音：拉成了别的音，数字是差了几个半音（+2 就是高了一个全音）。',
   'cents.note':
-    '<strong>音分是什么。</strong>一个半音——一个指位、一个品格——等于 100 音分。相差 10 音分以内，怎么听都是准的；25 音分已经能明显听出偏了；50 音分正好到下一个音的正中间，应用就会开始把它当成那个音。',
+    '<strong>这个百分比是什么。</strong>它表示偏了多少，以一个半音（相邻两个手指位置的距离）为 100%。10% 以内，怎么听都是准的；25% 已经能明显听出偏了；50% 正好到下一个音的正中间，应用就会开始把它当成那个音。',
   'hear.ios':
     '<strong>在 iPhone 或 iPad 上</strong>，Safari 会自己对麦克风做处理——自动增益、降噪，还有一层不在录音里的滤波——网页没法关掉，原生调音器却可以。所以同一个音在这里可能显得更轻。如果有时听不到音，注意别挡住设备底部的麦克风，拉得肯定一点。',
 
