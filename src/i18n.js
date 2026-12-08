@@ -2018,6 +2018,8 @@ export const S = {
   'rhythm.done.streak': ['best streak', '最长连对'],
   'rhythm.phase.listen': ['Listen', '听'],
   'rhythm.phase.play': ['Your turn', '轮到你了'],
+  'rhythm.phase.ready': ['Get ready — your turn in…', '准备——马上轮到你……'],
+  'rhythm.go': ['Go!', '开始！'],
   'rhythm.phase.judge': ['Listening back…', '在听……'],
   'rhythm.verdict.clean': ['In place. Again.', '都在位。再来。'],
   'rhythm.verdict.empty': ['Nothing heard. Pick the bar up again.', '没听到。再来一次。'],

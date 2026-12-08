@@ -13,8 +13,8 @@
 // the rhythm away from the instrument. Both are stamped on the audio clock, so
 // the judge never sees two different clocks.
 
-import * as Rhythm from './rhythm.js?v=202612051120';
-import { t } from './i18n.js?v=202612051120';
+import * as Rhythm from './rhythm.js?v=202612081700';
+import { t } from './i18n.js?v=202612081700';
 
 const STRINGS = [
   { id: 'G3', name: 'G', freq: 196 },
@@ -497,7 +497,11 @@ export function createRhythmView(deps) {
     const countTicks = COUNT_IN_BARS * Rhythm.METERS[session.meter].perBar;
     session.t0 = t0;
     session.exampleAt = t0 + countTicks * session.secTick;
-    session.answerAt = session.exampleAt + session.pattern.ticks * session.secTick;
+    // A bar to get ready between hearing it and playing it back, counted down
+    // big over the strip ("3, 2, 1" — then "Go!"). The answer used to start on
+    // the very next beat after the example, with nothing to say "now".
+    session.readyAt = session.exampleAt + session.pattern.ticks * session.secTick;
+    session.answerAt = session.readyAt + Rhythm.METERS[session.meter].perBar * session.secTick;
     session.answerEnd = session.answerAt + session.pattern.ticks * session.secTick;
     // the last note reaches the microphone a speaker-delay after it is due
     session.judgeAt = session.answerEnd + latency() + 0.2;
@@ -507,6 +511,13 @@ export function createRhythmView(deps) {
       const beats = Rhythm.METERS[session.meter].beats;
       for (let b = 0; b < beats; b++) {
         tick(t0 + (bar * Rhythm.METERS[session.meter].perBar + b * Rhythm.ticksPerBeat(session.meter)) * session.secTick, b === 0 ? 'accent' : 'beat', true);
+      }
+    }
+    // the get-ready bar is always clicked: it is the cue to come in
+    {
+      const beats = Rhythm.METERS[session.meter].beats;
+      for (let b = 0; b < beats; b++) {
+        tick(session.readyAt + b * Rhythm.ticksPerBeat(session.meter) * session.secTick, b === 0 ? 'accent' : 'beat', true);
       }
     }
     if (stats.metronome !== false) {
@@ -529,20 +540,39 @@ export function createRhythmView(deps) {
     const ctx = deps.audio?.()?.ctx;
     if (!ctx) return;
     const now = ctx.currentTime;
-    const phase = now < session.exampleAt ? 'countin' : now < session.answerAt ? 'example' : now < session.answerEnd ? 'answer' : 'verdict';
+    const phase =
+      now < session.exampleAt
+        ? 'countin'
+        : now < session.readyAt
+          ? 'example'
+          : now < session.answerAt
+            ? 'ready'
+            : now < session.answerEnd
+              ? 'answer'
+              : 'verdict';
     if (phase !== session.phase) {
       session.phase = phase;
       root.querySelector('.rhythm-lane')?.setAttribute('data-phase', phase);
       root.querySelectorAll('[data-steps] li').forEach((li) => {
         const order = ['countin', 'example', 'answer', 'verdict'];
-        const at = order.indexOf(phase);
+        // getting ready is the start of your turn
+        const at = order.indexOf(phase === 'ready' ? 'answer' : phase);
         const mine = order.indexOf(li.dataset.step);
         li.classList.toggle('is-now', mine === at);
         li.classList.toggle('is-past', mine < at);
       });
       const status = root.querySelector('[data-status]');
       if (status) {
-        status.textContent = phase === 'countin' ? t('rhythm.phase.countin') : phase === 'example' ? t('rhythm.phase.listen') : phase === 'answer' ? t('rhythm.phase.play') : t('rhythm.phase.judge');
+        status.textContent =
+          phase === 'countin'
+            ? t('rhythm.phase.countin')
+            : phase === 'example'
+              ? t('rhythm.phase.listen')
+              : phase === 'ready'
+                ? t('rhythm.phase.ready')
+                : phase === 'answer'
+                  ? t('rhythm.phase.play')
+                  : t('rhythm.phase.judge');
         status.className = `rhythm-status is-${phase}`;
       }
     }
@@ -550,7 +580,8 @@ export function createRhythmView(deps) {
     const stripEl = root.querySelector('.rhythm-strip');
     const line = root.querySelector('.rhythm-playhead');
     if (line && stripEl) {
-      const at = session.phase === 'answer' || session.phase === 'verdict' ? session.answerAt : session.exampleAt;
+      // waiting at the start of the bar while the countdown runs
+      const at = session.phase === 'ready' || session.phase === 'answer' || session.phase === 'verdict' ? session.answerAt : session.exampleAt;
       const ticks = (now - at) / session.secTick;
       // on the bar's own grid, so it crosses each note as it sounds
       line.style.left = `${laneX(clamp(ticks, -0.5, session.pattern.ticks + 0.5)).toFixed(1)}px`;
@@ -568,7 +599,8 @@ export function createRhythmView(deps) {
     const tpb = Rhythm.ticksPerBeat(session.meter);
     let ticks;
     if (now < session.exampleAt) ticks = (now - session.t0) / session.secTick;
-    else if (now < session.answerAt) ticks = (now - session.exampleAt) / session.secTick;
+    else if (now < session.readyAt) ticks = (now - session.exampleAt) / session.secTick;
+    else if (now < session.answerAt) ticks = (now - session.readyAt) / session.secTick;
     else ticks = (now - session.answerAt) / session.secTick;
     const inBar = ((ticks % meter.perBar) + meter.perBar) % meter.perBar;
     const beat = ticks < 0 || session.phase === 'verdict' ? -1 : Math.floor(inBar / tpb);
@@ -580,13 +612,25 @@ export function createRhythmView(deps) {
       });
       const count = root.querySelector('[data-count]');
       if (count) {
-        // Count-in: the beats of the last bar are counted out loud, big.
-        const show = session.phase === 'countin' && beat >= 0;
-        count.textContent = show ? String(beat + 1) : '';
-        count.classList.remove('is-pop');
-        if (show) {
+        // Count-in: the beats counted out, big. Getting ready: counted *down* to
+        // your turn, and "Go!" on its first beat — so there is no wondering when.
+        let text = '';
+        let kind = '';
+        if (session.phase === 'countin' && beat >= 0) text = String(beat + 1);
+        else if (session.phase === 'ready' && beat >= 0) {
+          text = String(meter.beats - beat);
+          kind = 'is-ready';
+        } else if (session.phase === 'answer' && ticks < tpb && ticks >= 0) {
+          text = t('rhythm.go');
+          kind = 'is-go';
+        }
+        count.textContent = text;
+        count.style.setProperty('--beat-ms', `${Math.round(tpb * session.secTick * 1000)}ms`);
+        count.classList.remove('is-pop', 'is-ready', 'is-go');
+        if (text) {
           void count.offsetWidth;
           count.classList.add('is-pop');
+          if (kind) count.classList.add(kind);
         }
       }
     }

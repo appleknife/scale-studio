@@ -9,7 +9,7 @@
 //
 // Nothing here touches the DOM, so `tests/capture.test.html` can weigh it.
 
-import { makeNote } from './music.js?v=202612051120';
+import { makeNote } from './music.js?v=202612081700';
 
 /* ── What to record ───────────────────────────────────────────────────── */
 
