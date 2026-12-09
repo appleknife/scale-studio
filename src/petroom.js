@@ -15,9 +15,9 @@
 // every browser); the breathing, blinking, wagging and hopping are CSS on the
 // pet's own parts.
 
-import * as Pet from './pet.js?v=202612081845';
-import { currentSeasons } from './season.js?v=202612081845';
-import { avatarMarkup, avatarItemIcon, avatarPortrait, skinFill, hairFill } from './avatarart.js?v=202612081845';
+import * as Pet from './pet.js?v=202612091810';
+import { currentSeasons } from './season.js?v=202612091810';
+import { avatarMarkup, avatarItemIcon, avatarPortrait, skinFill, hairFill } from './avatarart.js?v=202612091810';
 import {
   petMarkup,
   eggMarkup,
@@ -33,8 +33,8 @@ import {
   lookOf,
   STAGE_SCALE,
   HEART,
-} from './petart.js?v=202612081845';
-import { t, getLang } from './i18n.js?v=202612081845';
+} from './petart.js?v=202612091810';
+import { t, getLang } from './i18n.js?v=202612091810';
 
 const NS = 'http://www.w3.org/2000/svg';
 const FLOOR_Y = 268; // where feet stand
@@ -608,7 +608,7 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
   function placePet() {
     if (!layers.petPos) return;
     // Smaller while it is young; the feet (or the fish's middle) stay put.
-    const s = (isFish() ? FISH_SCALE : PET_SCALE) * (STAGE_SCALE[Pet.stageOf(pet.pet)] || 1);
+    const s = (isFish() ? FISH_SCALE : PET_SCALE) * (STAGE_SCALE[Pet.stageOf(pet.pet)] || 1) * hideScale;
     // The box's feet are at (50, 96); the fish's middle at (50, 50).
     const ax = 50 * s;
     const ay = (isFish() ? 50 : 96) * s;
@@ -1472,6 +1472,125 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
   // peeks out now and then, and gives up hiding after half a minute.
 
   const hideSpots = () => Object.keys(HIDE).filter((id) => pet.placed.includes(id));
+
+  // ── Fitting the pet behind a piece ─────────────────────────────────────
+  //
+  // Hiding places used to be fixed points, tuned by eye for a small pet and the
+  // piece's first position: a grown koala stood beside the piano, its ears over
+  // the pet bed, its feet under the cello. Now the piece's own solid shape is
+  // traced (drawn alone, off screen: legs and gaps between them don't count),
+  // and the pet is placed where its whole outline is covered — curled up
+  // smaller if it must, and a piece too small to hide it is not used at all.
+  let hideScale = 1;
+  const MIN_HIDE = 0.45; // any smaller and it is not the pet any more
+
+  /** The piece's solid shape as a grid over the room, one cell per unit: 1 = covered. */
+  function coverMask(itemEl) {
+    return new Promise((resolve) => {
+      try {
+        const markup = new XMLSerializer().serializeToString(itemEl);
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">${markup}</svg>`;
+        const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          c.width = 400;
+          c.height = 300;
+          const g = c.getContext('2d', { willReadFrequently: true });
+          g.drawImage(img, 0, 0, 400, 300);
+          URL.revokeObjectURL(url);
+          const data = g.getImageData(0, 0, 400, 300).data;
+          // a summed-area table of solid cells (the shadow on the floor is see-through: not solid)
+          const sat = new Uint32Array(401 * 301);
+          for (let y = 0; y < 300; y++) {
+            let row = 0;
+            for (let x = 0; x < 400; x++) {
+              row += data[(y * 400 + x) * 4 + 3] > 150 ? 1 : 0;
+              sat[(y + 1) * 401 + x + 1] = sat[y * 401 + x + 1] + row;
+            }
+          }
+          resolve(sat);
+        };
+        img.onerror = () => resolve(null);
+        img.src = url;
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+  const solidIn = (sat, x0, y0, x1, y1) => {
+    x0 = Math.max(0, Math.floor(x0));
+    y0 = Math.max(0, Math.floor(y0));
+    x1 = Math.min(400, Math.ceil(x1));
+    y1 = Math.min(300, Math.ceil(y1));
+    if (x1 <= x0 || y1 <= y0) return 0;
+    const sum = sat[y1 * 401 + x1] - sat[y0 * 401 + x1] - sat[y1 * 401 + x0] + sat[y0 * 401 + x0];
+    return sum / ((x1 - x0) * (y1 - y0));
+  };
+
+  /**
+   * Where the pet fits wholly behind `id`, and how small it must curl: the
+   * biggest size first, then the place lowest down (on the floor behind it),
+   * nearest the middle. Null when nothing fits.
+   */
+  async function fitBehind(id) {
+    const itemEl = layers.room?.querySelector(`.room-item[data-item="${id}"]`);
+    const inner = layers.pet?.querySelector('.pet-scale');
+    if (!itemEl || !inner) return null;
+    const sat = await coverMask(itemEl);
+    if (!sat) return null;
+    const box = inner.getBBox(); // the pet's outline in its own 100-unit box
+    const base = PET_SCALE * (STAGE_SCALE[Pet.stageOf(pet.pet)] || 1);
+    const crouch = HIDE[id]?.crouch;
+    const [cx, cy] = crouch ? [1.06, 0.58] : [1, 1];
+    const b = itemEl.getBBox();
+    const o = Pet.itemAt(pet, id);
+    const left = b.x + o.x;
+    const right = b.x + b.width + o.x;
+    const top = b.y + o.y;
+    const bottom = b.y + b.height + o.y;
+    const PAD = 2; // a little of the piece all round the pet
+    for (let k = 1; k >= MIN_HIDE - 1e-9; k -= 0.05) {
+      const sc = base * k;
+      const w = box.width * sc * cx + PAD * 2;
+      const h = box.height * sc * cy + PAD * 2;
+      if (w > right - left || h > bottom - top) continue;
+      let best = null;
+      for (let by = Math.floor(bottom); by - h >= top; by -= 1) {
+        for (let x0 = Math.floor(left); x0 + w <= right; x0 += 1) {
+          if (solidIn(sat, x0, by - h, x0 + w, by) < 0.985) continue;
+          const mid = x0 + w / 2;
+          const off = Math.abs(mid - (left + right) / 2);
+          if (!best || off < best.off) best = { off, mid, by };
+        }
+        if (best) break; // the lowest row that fits
+      }
+      if (!best) continue;
+      // From the outline's place back to the pet's feet (its anchor) at this size.
+      const feetY = best.by - PAD - (box.y + box.height - 96) * sc;
+      const centre = box.x + box.width / 2 - 50; // outline's middle, from the anchor, unflipped
+      // how far to slide out for a peek: past the nearer edge of the piece, and a little more
+      const toLeft = best.mid - left;
+      const toRight = right - best.mid;
+      return { k, feetY, mid: best.mid, centre, sc, peekL: toLeft + w * 0.18, peekR: toRight + w * 0.18 };
+    }
+    return null;
+  }
+  // for the test pages: hide behind any spot, and come back out
+  window.__petHide = {
+    hide: async (id) => {
+      const fit = await fitBehind(id);
+      busy = true; // stays put, as in a real game
+      cancelAnimationFrame(raf);
+      hidePet(id, fit);
+      return fit && { k: +fit.k.toFixed(2) };
+    },
+    unhide: () => {
+      unhidePet();
+      busy = false;
+      placePet();
+    },
+  };
   let lastSpot = null;
 
   function paintPlay() {
@@ -1483,9 +1602,19 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
     b.classList.toggle('is-seeking', Boolean(seek));
   }
 
-  function startSeek() {
-    if (!pet.pet || isFish() || busy || held || choosing || seek) return;
-    const spots = hideSpots();
+  let seekFitting = false;
+  async function startSeek() {
+    if (!pet.pet || isFish() || busy || held || choosing || seek || seekFitting) return;
+    // Only the pieces this pet fits behind, at this size.
+    seekFitting = true;
+    const fits = {};
+    for (const id of hideSpots()) {
+      const fit = await fitBehind(id).catch(() => null);
+      if (fit) fits[id] = fit;
+    }
+    seekFitting = false;
+    if (!pet.pet || busy || held || choosing || seek) return;
+    const spots = Object.keys(fits);
     if (!spots.length) {
       say(t('pet.seek.nowhere'), 3600);
       return;
@@ -1498,7 +1627,7 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
     const spot = pick(choices);
     lastSpot = spot;
     busy = true;
-    seek = { spot, tries: 0, misses: 0, hidden: false };
+    seek = { spot, tries: 0, misses: 0, hidden: false, fit: fits[spot] };
     paintPlay();
     say(t('pet.seek.ready'), 1300);
 
@@ -1522,7 +1651,7 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
       tone(n === 1 ? 784 : 587, 0, 0.25, { type: 'sine', vol: 0.12 });
     };
     later(() => seek && count(3), 1000);
-    later(() => seek && hidePet(spot), 1300);
+    later(() => seek && hidePet(spot, seek.fit), 1300);
     later(() => seek && count(2), 1850);
     later(() => seek && count(1), 2700);
     later(() => {
@@ -1544,11 +1673,17 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
   }
 
   /** Behind the piece: drawn before it in the picture, so the furniture covers it. */
-  function hidePet(id) {
+  function hidePet(id, fit = null) {
     const h = HIDE[id];
     const o = Pet.itemAt(pet, id);
-    pos = { x: h.x + o.x, y: h.y + o.y };
     facing = pick([1, -1]);
+    if (fit) {
+      // curled to fit, its whole outline behind the piece
+      hideScale = fit.k;
+      pos = { x: fit.mid - fit.centre * fit.sc * facing, y: fit.feetY };
+    } else {
+      pos = { x: h.x + o.x, y: h.y + o.y };
+    }
     setMode('idle');
     if (els.bubble) els.bubble.hidden = true;
     placePet();
@@ -1561,6 +1696,7 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
   }
 
   function unhidePet() {
+    hideScale = 1;
     if (!layers.petPos) return;
     layers.pet.classList.remove('is-crouch', 'is-peek');
     if (layers.shade) layers.shade.style.display = '';
@@ -1577,9 +1713,13 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
     const h = HIDE[seek.spot];
     const roll = Math.random();
     if (roll < 0.45) {
-      const s = PET_SCALE * (STAGE_SCALE[Pet.stageOf(pet.pet)] || 1);
+      const s = PET_SCALE * (STAGE_SCALE[Pet.stageOf(pet.pet)] || 1) * hideScale;
       const g = layers.pet;
-      g.style.setProperty('--peek', `${((h.peek / s) * pick([1, -1]) * facing).toFixed(1)}px`);
+      const fit = seek.fit;
+      // out past the edge of the piece, whichever way it goes
+      const way = pick([1, -1]);
+      const dist = fit ? (way > 0 ? fit.peekR : fit.peekL) : h.peek;
+      g.style.setProperty('--peek', `${((dist / s) * way * facing).toFixed(1)}px`);
       g.classList.remove('is-peek');
       void g.getBoundingClientRect();
       g.classList.add('is-peek');
