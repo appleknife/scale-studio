@@ -13,12 +13,13 @@
 // down too long draws a wave with flat tops. Most of what the result panel says
 // can be seen there first.
 
-import * as Trill from './trill.js?v=202612091810';
-import { TARGET_WIDTH, EVEN_PASS } from './vibrato.js?v=202612091810';
-import * as Vibrato from './vibrato.js?v=202612091810';
-import { bowedVoice } from './playback.js?v=202612091810';
-import { t } from './i18n.js?v=202612091810';
-import { hearLevel } from './pitch.js?v=202612091810';
+import * as Trill from './trill.js?v=202612171225';
+import { TARGET_WIDTH, EVEN_PASS } from './vibrato.js?v=202612171225';
+import * as Vibrato from './vibrato.js?v=202612171225';
+import { bowedVoice } from './playback.js?v=202612171225';
+import { t } from './i18n.js?v=202612171225';
+import { dayKey } from './journal.js?v=202612171225';
+import { hearLevel } from './pitch.js?v=202612171225';
 
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -665,7 +666,8 @@ export function createTrillView(deps) {
     cancelAnimationFrame(raf);
     silenceTicks();
     // The microphone stays open for Again; leaving the screen closes it.
-    const day = new Date().toISOString().slice(0, 10);
+    // The log's day is the local calendar day, as the journal writes it.
+    const day = dayKey();
     let result;
     let filed;
     if (mode === 'vibrato') {

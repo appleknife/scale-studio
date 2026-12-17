@@ -84,8 +84,8 @@
         log.push(`mid-take: note ${note} · ${cents} · needle ${marker}`);
 
         if (!noteName.test(note)) problems.push(`live note name looks wrong: ${note}`);
-        if (!/^[+-]?\d+¢$/.test(cents)) problems.push(`live cents look wrong: ${cents}`);
-        if (Math.abs(Number(cents.replace('¢', ''))) < 20) {
+        if (!/^[+-]?\d+%$/.test(cents)) problems.push(`live cents look wrong: ${cents}`);
+        if (Math.abs(Number(cents.replace('%', ''))) < 20) {
           problems.push(`the detuned note did not read as detuned: ${cents}`);
         }
         if (!marker || marker === '50%') problems.push(`needle did not move: ${marker}`);

@@ -92,6 +92,19 @@
         const extra = files.filter((f) => f.startsWith('src/') && ![...needed].includes(f) && f !== 'src/app.js');
         check(!extra.length, `the shell list caches modules nothing imports: ${extra.join(', ')}`);
 
+        // Every local asset the page itself loads has to be in the shell too:
+        // the logo and the iOS icon used to be left out, so the first offline
+        // launch drew a broken mark and lost its home-screen icon.
+        const pageAssets = new Set();
+        for (const [, ref] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
+          const clean = ref.split('?')[0].split('#')[0];
+          if (/^(https?:|mailto:|data:|javascript:|#)/.test(clean) || clean.endsWith('.html')) continue;
+          if (/\.(css|js|png|svg|webmanifest|woff2?)$/.test(clean)) pageAssets.add(clean);
+        }
+        const uncachedAssets = [...pageAssets].filter((file) => !shellFiles.has(file));
+        log.push(`page assets: ${pageAssets.size}`);
+        check(!uncachedAssets.length, `the page loads assets not in the shell list: ${uncachedAssets.join(', ')}`);
+
         /* ── the worker is real code ───────────────────────────────── */
 
         // Parse it without running it: a syntax error would leave the app with no

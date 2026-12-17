@@ -414,6 +414,13 @@
         if (Math.abs(foldOctave(392) - 196) > 0.5) problems.push('an octave-high G was not folded');
         if (Math.abs(foldOctave(196) - 196) > 0.5) problems.push('a correct G was folded when it should not be');
         if (Math.abs(foldOctave(440) - 440) > 0.5) problems.push('the A string was folded when it should not be');
+        // Folding the harmonic must keep the string's tuning error, not hide it:
+        // a G 30% sharp read an octave high has to come back 30% sharp.
+        const sharpG = 196 * 2 ** (30 / 1200);
+        const foldedSharp = foldOctave(sharpG * 2);
+        if (Math.abs(foldedSharp - sharpG) > 0.1) {
+          problems.push(`a sharp G folded to ${foldedSharp.toFixed(2)} Hz, not ${sharpG.toFixed(2)} — the tuner would read it in tune`);
+        }
       }
       {
         // ---- The detector in a noisy room, and at the top of the fingerboard ----

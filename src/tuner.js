@@ -41,7 +41,10 @@ export function centsFrom(freq, target) {
 export function foldOctave(freq, strings = STRINGS) {
   if (!Number.isFinite(freq) || freq <= 0) return freq;
   for (const s of strings) {
-    if (Math.abs(centsFrom(freq, s.freq * 2)) <= 100) return s.freq;
+    // Halve it rather than snapping to the nominal pitch: a reading of the
+    // harmonic carries the string's tuning error doubled, and halving keeps
+    // that error (a harmonic read of a sharp G must still read sharp).
+    if (Math.abs(centsFrom(freq, s.freq * 2)) <= 100) return freq / 2;
   }
   return freq;
 }

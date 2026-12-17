@@ -70,7 +70,7 @@ tablet suspends audio and ends the take.
 | What | Weight | How it is judged |
 | --- | --- | --- |
 | Notes | 56% | Every expected note is matched one-by-one against what was heard. |
-| Intonation | 20% | Cents away from the centre of each note (±15¢ counts as centred). |
+| Intonation | 20% | Percentage of a semitone away from the centre of each note (±15% counts as centred). |
 | Steadiness | 12% | Spread of the gaps between note onsets — an even pulse scores well. |
 | Flow | 12% | Silences long enough to break the phrase. |
 
