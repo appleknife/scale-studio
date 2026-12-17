@@ -4,8 +4,8 @@
 // This module is deliberately free of DOM and audio code so it can be tested
 // in isolation (see tests/dsp.test.html).
 
-import { median } from './pitch.js?v=202612171225';
-import { getLang, t } from './i18n.js?v=202612171225';
+import { median } from './pitch.js?v=202612171248';
+import { getLang, t } from './i18n.js?v=202612171248';
 
 export const DEFAULTS = {
   minClarity: 0.5,
@@ -117,6 +117,11 @@ function percentile(sorted, p) {
 export function segmentNotes(frames, options = {}) {
   const o = { ...DEFAULTS, ...options };
   if (!frames.length) return { notes: [], gate: o.minRms };
+  // The distance between frames, so a short note is measured against the time
+  // it actually covers rather than the gap from its first sample to its last.
+  const frameStep = frames.length > 1
+    ? median(frames.slice(1).map((f, i) => f.t - frames[i].t))
+    : 0;
 
   // The gate follows the room, and it is bounded from *both* sides. Never below
   // `minRms`, so silence is not a note; and never above a third of the loudest
@@ -204,7 +209,11 @@ export function segmentNotes(frames, options = {}) {
       const idx = r.idx.slice(a, b);
       const t0 = frames[idx[0]].t;
       const t1 = frames[idx[idx.length - 1]].t;
-      if (t1 - t0 < o.minNoteSeconds) continue;
+      // A steady sixteenth at 120 bpm covers three 30 ms frames while sounding
+      // for about 100 ms, but spans only 60 ms from the first frame to the last.
+      // Count the frame after the last sample too, or a real short note is
+      // dropped and the notes around it lose their place in the alignment.
+      if (t1 - t0 + frameStep < o.minNoteSeconds) continue;
 
       // Ignore the attack and release when measuring the pitch.
       const vals = r.values.slice(a, b);
@@ -1000,26 +1009,33 @@ export function analyzeSightTake(frames, passage, options = {}) {
   // Seconds per written unit, one ratio per matched pair of notes. If the
   // student is steady, every ratio is the same number however slow they were.
   const ratios = [];
+  const spans = [];
   for (let k = 1; k < pairs.length; k++) {
     if (pairs[k].e !== pairs[k - 1].e + 1) continue;
     const units = events[pairs[k].e].abs - events[pairs[k - 1].e].abs;
     if (units <= 0) continue;
-    ratios.push((notes[pairs[k].d].t0 - notes[pairs[k - 1].d].t0) / units);
+    const r = (notes[pairs[k].d].t0 - notes[pairs[k - 1].d].t0) / units;
+    ratios.push(r);
+    spans.push({ r, units });
   }
   const unit = ratios.length ? median(ratios) : 0;
   // What this take says about the player, beyond what it scores.
   const habits = listenNotes(results, ratios);
+  const beatSeconds = (passage.beat || 4) * unit;
   let rhythm = 0.6;
   let stops = 0;
   if (ratios.length >= 4 && unit > 0) {
     let sum = 0;
-    for (const r of ratios) {
-      const err = Math.abs(r - unit) / unit;
-      // A quarter of the pulse is within the noise: at 30 ms per frame, a note
-      // shorter than a third of a second already jitters by 10%. Full credit to
-      // 25%, nothing by 75%.
-      sum += clamp(1 - (err - 0.25) / 0.5);
-      if (err > 1.6) stops++; // near three times the pulse is a stop, not a wobble
+    for (const { r, units } of spans) {
+      // The timing error in beats, not as a fraction of this interval's own
+      // length. A delay of a tenth of a beat is the same mistake after a
+      // sixteenth as after a quarter; scaling it by the written gap made a run
+      // of sixteenths four times stricter than the same playing on quarters,
+      // and counted a 30 ms frame as most of the allowance.
+      const errBeats = beatSeconds > 0 ? (Math.abs(r - unit) * units) / beatSeconds : 0;
+      // Full credit within a quarter of a beat, nothing by three quarters.
+      sum += clamp(1 - (errBeats - 0.25) / 0.5);
+      if (errBeats > 1.6) stops++; // more than a beat and a half late is a stop
     }
     rhythm = sum / ratios.length;
   } else if (ratios.length) {

@@ -314,6 +314,53 @@
         }
       }
 
+      /* ── 6b. A steady, detached read is not called uneven or stopped ── */
+      //
+      // Every note on the beat at 100 bpm, touched lightly apart (a normal
+      // détaché bow change), sampled on the app's 30 ms frame clock. A sixteenth
+      // covers three frames while sounding for ~100 ms and spans only 60 ms from
+      // its first sample to its last. The old scoring compared each interval's
+      // error with its own length — four times stricter on sixteenths than on
+      // quarters — and dropped three-frame notes, so this exact, steady take
+      // reported a stop and a wandering pulse. It must read as steady now.
+      {
+        const { analyzeSightTake } = await import('../src/analyze.js');
+        const { generatePassage, flatten } = await import('../src/sightreading.js');
+        const passage = generatePassage({ level: 5, seed: 17 });
+        const events = flatten(passage)
+          .filter((e) => !e.rest && e.note)
+          .map((e) => ({ ...e, abs: (e.bar - 1) * passage.perBar + e.start }));
+        const unit = 60 / 100 / 4;
+        const phase = 0.002;
+        const sounding = events.map((e) => {
+          const start = e.abs * unit + phase;
+          const end = start + Math.max(0.03, e.dur * unit * 0.88 - 0.02);
+          return { midi: e.note.midi, start, end };
+        });
+        const frames = [];
+        const total = events[events.length - 1].abs * unit + 1;
+        for (let n = 0; n * 0.03 < total; n++) {
+          const t = n * 0.03;
+          const hit = sounding.find((s) => t >= s.start && t < s.end);
+          if (hit) frames.push({ t, freq: 440 * 2 ** ((hit.midi - 69) / 12), clarity: 0.95, rms: 0.06 });
+          else frames.push({ t, freq: 0, clarity: 0, rms: 0.0005 });
+        }
+        const result = analyzeSightTake(frames, passage);
+        log.push(
+          `steady detached: rhythm ${Math.round(result.rhythm * 100)}% · ${result.stops} stops · ` +
+            `${result.missed.length} missed of ${result.expected} · score ${result.score}%`,
+        );
+        if (result.rhythm < 0.999) {
+          problems.push(`a steady detached take was called uneven: rhythm ${Math.round(result.rhythm * 100)}%`);
+        }
+        if (result.stops !== 0) {
+          problems.push(`a steady detached take was said to stop ${result.stops} time(s)`);
+        }
+        if (result.exact !== result.expected) {
+          problems.push(`a steady detached take lost ${result.expected - result.exact} notes`);
+        }
+      }
+
       /* ── 7. A held note that stops early ───────────────────────────── */
       //
       // The one reading the app only ever guesses at, because a note's end is

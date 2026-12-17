@@ -1251,7 +1251,7 @@ export const S = {
   'explain.sightNotes': ['How many of the written notes were played exactly — right letter, right sharp or flat, right octave.', '谱上的音有多少拉得完全对——音名、升降号和八度都对。'],
   'explain.sightTuned': ['How in tune the right notes were. Within 15% of a half step is perfectly in tune; nothing by 55%.', '拉对的音有多准。偏差在半音的 15% 以内算完全准；到 55% 就不得分。'],
   'explain.sightPulse': ['Whether the note lengths kept to the written rhythm against your own beat. Any tempo is fine; a note within a quarter of a beat of where it belongs gets full credit.', '音的长短是否按照谱上的节奏，以你自己的拍子为准。快慢都可以；离该在的位置不到四分之一拍就算满分。'],
-  'explain.sightStops': ['Places where the playing stopped — a gap of nearly three beats where the music kept going. Each one takes some off.', '演奏停下来的地方——谱上还在继续，却空了将近三拍。每一次都会扣一点分。'],
+  'explain.sightStops': ['Places where the playing stopped — the next note came more than a beat and a half after its place, while the music went on. Each one takes some off.', '演奏停下来的地方——下一个音比应在的位置晚了一拍半以上，谱上却还在继续。每一次都会扣一点分。'],
 
   'grade.96.label': ['Exceptional', '非常出色'],
   'grade.96.note': ['That is adjudication-ready.', '这个水平可以直接上考场了。'],
