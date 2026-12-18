@@ -485,6 +485,7 @@ export function makePattern({ stageId, seed, weak = {}, previous = [] }) {
   for (let b = 0; b < bars; b++) {
     const bar = buildBar(stage, meter, rng, weak, lastFigure);
     if (!bar) return null;
+    if (!stage.mayOpenRest && bar[0].rest) return null;
     lastFigure = bar.filter((e) => !e.rest).map((e) => e.figure).pop() || lastFigure;
     for (const e of bar) events.push({ ...e, start: e.start + b * perBar });
   }
@@ -493,9 +494,6 @@ export function makePattern({ stageId, seed, weak = {}, previous = [] }) {
   const ticks = lastEvent.start + lastEvent.dur;
   const attacks = events.filter((e) => !e.rest);
   if (!attacks.length) return null;
-  // A bar normally opens on its downbeat. The offbeat and syncopation stages
-  // are the two that must be allowed to open with silence.
-  if (!stage.mayOpenRest && events[0].rest) return null;
   return {
     id: seed,
     stageId: stage.id,
@@ -707,6 +705,7 @@ export function emptyStats() {
     tempo: {},
     levels: {},
     pools: {},
+    poolWeak: {},
     weak: {},
     runs: [],
     streak: 0,
@@ -733,6 +732,7 @@ export function loadStats(profileId, store = localStorage) {
       tempo: saved.tempo || {},
       levels: saved.levels || {},
       pools: saved.pools || {},
+      poolWeak: saved.poolWeak || {},
       weak: saved.weak || {},
       runs: Array.isArray(saved.runs) ? saved.runs : [],
       accuracy: ACCURACY_BY_ID.has(saved.accuracy) ? saved.accuracy : 'normal',

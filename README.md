@@ -1370,6 +1370,7 @@ docs/rhythm-ladder.md why the rungs go in this order, and what the judge keeps
 tests/rhythm.test.html  every rung over 200 seeds, the judge's windows and gaps,
                       mastery, tempo bounds, bowings and calibration
 tests/rhythm-ui.test.html  the rhythm screen walks: ladder, start, pad, end, calibrate
+tests/rhythm-view.test.html  tempo restart, input switch, mic stall and calibration cleanup
 src/intonation.js     the note-by-note picture of intonation: the axis, the bands,
                       and the stems that say which way a note was off
 tests/intonation.test.html  that picture's geometry: symmetry, clamping, which

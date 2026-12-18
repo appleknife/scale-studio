@@ -13,8 +13,8 @@
 // the rhythm away from the instrument. Both are stamped on the audio clock, so
 // the judge never sees two different clocks.
 
-import * as Rhythm from './rhythm.js?v=202612181548';
-import { t } from './i18n.js?v=202612181548';
+import * as Rhythm from './rhythm.js?v=202612181635';
+import { t } from './i18n.js?v=202612181635';
 
 const STRINGS = [
   { id: 'G3', name: 'G', freq: 196 },
@@ -51,6 +51,7 @@ export function createRhythmView(deps) {
   let source = null;
   let listening = false;
   let lastResult = null;
+  let doneRun = null;
   let calib = null;
 
   root.innerHTML = `
@@ -85,9 +86,13 @@ export function createRhythmView(deps) {
 
   function poolFor(stageId, fresh = false) {
     const stageNow = Rhythm.stageById(stageId);
-    const seed = fresh || !stats.pools[stageId] ? Math.floor(Math.random() * 2 ** 31) : stats.pools[stageId];
+    const savedSeed = stats.pools[stageId];
+    const reuseSeed = !fresh && savedSeed != null;
+    const seed = reuseSeed ? savedSeed : Math.floor(Math.random() * 2 ** 31);
     stats.pools[stageId] = seed;
-    const weak = stats.focus ? stats.weak[stageId] || {} : {};
+    const savedWeak = stats.poolWeak?.[stageId];
+    const weak = reuseSeed && savedWeak ? savedWeak : stats.focus ? stats.weak[stageId] || {} : {};
+    if (!reuseSeed || !savedWeak) (stats.poolWeak ||= {})[stageId] = { ...weak };
     const built = Rhythm.makePool(stageId, seed, weak);
     const levels = (stats.levels[stageId] = stats.levels[stageId] || {});
     for (const p of built) if (levels[p.sig] == null) levels[p.sig] = 0;
@@ -114,7 +119,13 @@ export function createRhythmView(deps) {
     const cleared = new Set(stats.cleared || []);
     const dotsFor = (id) => {
       const lv = levelsFor(id);
-      return (stats.pools[id] ? Rhythm.makePool(id, stats.pools[id], {}) : []).map((p) => {
+      const deck =
+        id === stage.id && pool
+          ? pool
+          : stats.pools[id] != null
+            ? Rhythm.makePool(id, stats.pools[id], stats.poolWeak?.[id] || {})
+            : [];
+      return deck.map((p) => {
         const level = lv[p.sig] || 0;
         return `<span class="rhythm-dot${level >= 2 ? ' is-mastered' : level === 1 ? ' is-half' : level < 0 ? ' is-weak' : ''}"></span>`;
       }).join('');
@@ -272,7 +283,7 @@ export function createRhythmView(deps) {
   function beatName(meter, ticks) {
     const per = Rhythm.METERS[meter].perBar / Rhythm.METERS[meter].beats;
     const beat = Math.floor(ticks / per) + 1;
-    const part = Math.round(((ticks % per) / per) * 4);
+    const part = Math.min(3, Math.max(0, Math.round(((ticks % per) / per) * 4)));
     return part === 0 ? String(beat) : t('rhythm.beat.and', { n: beat, p: ['', 'e', '&', 'a'][part] || part });
   }
 
@@ -300,6 +311,8 @@ export function createRhythmView(deps) {
     osc.connect(gain);
     osc.start(at);
     osc.stop(at + 0.1);
+    const nodes = session?.nodes || calib?.nodes;
+    nodes?.push(osc);
     if (!metronome) {
       const noise = ctx.createBufferSource();
       const len = Math.max(1, Math.floor(ctx.sampleRate * 0.03));
@@ -311,15 +324,17 @@ export function createRhythmView(deps) {
       noise.buffer = buf;
       noise.connect(ng).connect(gain);
       noise.start(at);
+      nodes?.push(noise);
     }
-    session?.nodes?.push(osc);
     return osc;
   }
 
   function patternKind(event) {
-    const at = event.start % session.pattern.perBar;
-    if (at === 0 || (session.pattern.perBar === 16 && at === 8)) return 'accent';
-    if (at % 4 === 0) return 'beat';
+    const per = session.pattern.perBar;
+    const at = event.start % per;
+    const felt = Rhythm.ticksPerBeat(session.meter);
+    if (at === 0 || (per === 16 && at === 8)) return 'accent';
+    if (at % felt === 0) return 'beat';
     return 'soft';
   }
 
@@ -388,7 +403,9 @@ export function createRhythmView(deps) {
       // click leaving and the student's note reaching the microphone.
       const heard = toPlayer(now);
       const late = latency();
-      const inAnswer = heard > session.answerAt + late - 0.08 && heard < session.answerEnd + late + 0.12;
+      const beatSec = session.secTick * Rhythm.ticksPerBeat(session.meter);
+      const early = Math.max(0.08, (accuracy().coeff / 6) * beatSec) + 0.03;
+      const inAnswer = heard > session.answerAt + late - early && heard < session.answerEnd + late + 0.12;
       if (inAnswer && rms > gate && flux > 1.5 && now - lastBlock > 0.065) {
         lastBlock = now;
         pending = { at: now, time: now - n / ctx.sampleRate / 2 };
@@ -434,6 +451,24 @@ export function createRhythmView(deps) {
     }
     source = null;
     analyser = null;
+  }
+
+  function stopNodes(nodes) {
+    for (const node of nodes || []) {
+      try {
+        node.stop();
+      } catch {
+        /* not started, or done */
+      }
+    }
+  }
+
+  function stopCalib() {
+    if (!calib) return;
+    clearTimeout(calib.timer);
+    cancelAnimationFrame(calib.raf || 0);
+    stopNodes(calib.nodes);
+    calib = null;
   }
 
   /* ── Play ────────────────────────────────────────────────────────────── */
@@ -492,9 +527,10 @@ export function createRhythmView(deps) {
       } catch (err) {
         if (mine !== ticket) return;
         if (err?.name === 'MicTimeout') showHint(t('rhythm.hint.micSlow'));
-        else {
+        else if (err?.name !== 'Superseded') {
           stats.input = 'tap';
           save();
+          paintInputCopy();
           showHint(deps.micError(err));
         }
       } finally {
@@ -543,7 +579,7 @@ export function createRhythmView(deps) {
       if (event.rest) continue;
       tick(session.exampleAt + event.start * session.secTick, patternKind(event), false);
     }
-    session.phase = 'countin';
+    session.phase = 'wait';
     session.clockSeen = { at: ctx.currentTime, wall: performance.now(), warned: false };
     raf = requestAnimationFrame(frameTick);
     if (barSec < 0.4) showHint(t('rhythm.hint.slow'));
@@ -680,7 +716,8 @@ export function createRhythmView(deps) {
     if (!session || session.judged) return;
     const start = session.answerAt;
     const ticks = (time - start) / session.secTick - latency() / session.secTick;
-    if (ticks < -1 || ticks > session.pattern.ticks + 1) return;
+    const margin = Rhythm.ticksPerBeat(session.meter) * 0.25;
+    if (ticks < -margin || ticks > session.pattern.ticks + margin) return;
     session.onsets.push(ticks);
     const dot = document.createElement('span');
     dot.className = 'rhythm-onset';
@@ -824,11 +861,29 @@ export function createRhythmView(deps) {
     begin((ticket += 1)).catch(() => {});
   }
 
+  function restartRound() {
+    if (!session) return;
+    cancelAnimationFrame(raf);
+    clearTimeout(session.timer);
+    stopNodes(session.nodes);
+    session.nodes = [];
+    session.onsets = [];
+    session.phase = 'wait';
+    session.judged = false;
+    session.timer = 0;
+    session.beatShown = undefined;
+    session.litShown = undefined;
+    session.secTick = 60 / session.bpm / Rhythm.ticksPerBeat(session.meter);
+    paintPlay();
+    begin((ticket += 1)).catch(() => {});
+  }
+
   function stageClear() {
     if (!(stats.cleared || []).includes(stage.id)) stats.cleared = [...(stats.cleared || []), stage.id];
     stats.stage = stage.id;
     save();
     const finished = session;
+    doneRun = { answers: finished?.answers || 0, clean: finished?.passes || 0 };
     stopSession();
     stopAnalyser();
     if (stats.input !== 'tap') deps.closeMic?.();
@@ -843,13 +898,7 @@ export function createRhythmView(deps) {
     listening = false;
     cancelAnimationFrame(raf);
     clearTimeout(session?.timer);
-    for (const node of session?.nodes || []) {
-      try {
-        node.stop();
-      } catch {
-        /* not started, or done */
-      }
-    }
+    stopNodes(session?.nodes);
     session = null;
   }
 
@@ -899,14 +948,24 @@ export function createRhythmView(deps) {
     if (scroll) scroll.innerHTML = strip(pattern, { reveal: true });
   }
 
+  function paintInputCopy() {
+    if (panel !== 'play') return;
+    const toggle = root.querySelector('[data-act="input"]');
+    if (toggle) toggle.textContent = stats.input === 'tap' ? t('rhythm.useMic') : t('rhythm.useTap');
+    const pad = root.querySelector('.rhythm-pad');
+    const padLabel = pad?.querySelector('span:last-child');
+    if (padLabel) padLabel.textContent = stats.input === 'tap' ? t('rhythm.tap.pad') : t('rhythm.tap.play');
+    const hint = root.querySelector('[data-hint]');
+    if (hint) hint.textContent = stats.input === 'tap' ? t('rhythm.hint.tap') : t('rhythm.hint.mic', { s: stringNow().name });
+  }
+
   function showHint(text) {
     const hint = root.querySelector('[data-hint]');
     if (hint) hint.textContent = text;
   }
 
   function paintDone() {
-    const answers = stats.runs.filter((r) => r.stage === stage.id);
-    const clean = answers.filter((r) => r.clean).length;
+    const clean = doneRun?.clean ?? 0;
     const tempo = Rhythm.tempoFor(stats, stage);
     body.innerHTML = `
       <section class="rhythm-card rhythm-finish">
@@ -930,8 +989,9 @@ export function createRhythmView(deps) {
   /* ── Calibration ─────────────────────────────────────────────────────── */
 
   function openCalibrate() {
+    stopCalib();
     panel = 'calibrate';
-    calib = { clicks: [], taps: [], done: false };
+    calib = { clicks: [], taps: [], nodes: [], done: false };
     const audio = deps.audio?.();
     if (audio?.ctx?.state === 'suspended') audio.ctx.resume().catch(() => {});
     const ctx = audio?.ctx;
@@ -954,9 +1014,9 @@ export function createRhythmView(deps) {
         el.classList.toggle('is-on', k === i && now - (calib.t0 + k * 0.6) < 0.18);
         el.classList.toggle('is-past', k < i);
       });
-      requestAnimationFrame(light);
+      calib.raf = requestAnimationFrame(light);
     };
-    requestAnimationFrame(light);
+    calib.raf = requestAnimationFrame(light);
   }
 
   function paintCalibrate() {
@@ -975,6 +1035,8 @@ export function createRhythmView(deps) {
     if (!calib) return;
     const offset = Rhythm.calibrationOffset(calib.clicks, calib.taps);
     calib.done = true;
+    cancelAnimationFrame(calib.raf || 0);
+    calib.raf = 0;
     const value = offset == null ? Math.round(defaultLatency() * 1000) : Math.round(offset * 1000);
     body.innerHTML = `
       <section class="rhythm-card rhythm-calibrate">
@@ -1013,8 +1075,7 @@ export function createRhythmView(deps) {
       session.bpm = clamp(session.bpm + Number(target.dataset.playTempo), 40, stage.cap);
       stats.tempo[stage.id] = session.bpm;
       save();
-      session.secTick = 60 / session.bpm / Rhythm.ticksPerBeat(session.meter);
-      paintPlay();
+      restartRound();
       return;
     }
     if (target.dataset.accuracy) {
@@ -1045,30 +1106,32 @@ export function createRhythmView(deps) {
       case 'save-calib':
         stats.latency = Number(target.dataset.value);
         save();
+        stopCalib();
         panel = 'ladder';
         paintLadder();
         break;
       case 'input':
         stats.input = stats.input === 'tap' ? 'violin' : 'tap';
         save();
-        if (session) {
-          stopAnalyser();
-          if (stats.input === 'violin') {
-            deps.openMic().then(ensureAnalyser).catch((err) => {
-              stats.input = 'tap';
-              save();
-              showHint(deps.micError(err));
-            });
-          }
-          paintPlay();
+        stopAnalyser();
+        if (stats.input === 'tap') {
+          deps.closeMic?.();
+        } else if (session) {
+          deps.openMic().then(ensureAnalyser).catch((err) => {
+            if (err?.name === 'Superseded') return;
+            stats.input = 'tap';
+            save();
+            paintInputCopy();
+            showHint(deps.micError(err));
+          });
         }
+        paintInputCopy();
         break;
       case 'end':
         endSession();
         break;
       case 'ladder':
-        clearTimeout(calib?.timer);
-        calib = null;
+        stopCalib();
         panel = 'ladder';
         paintLadder();
         break;
@@ -1092,8 +1155,7 @@ export function createRhythmView(deps) {
   function onKey(event) {
     if (panel !== 'play' || !session) {
       if (event.key === 'Escape' && panel !== 'ladder') {
-        clearTimeout(calib?.timer);
-        calib = null;
+        stopCalib();
         panel = 'ladder';
         paintLadder();
       }
@@ -1129,18 +1191,18 @@ export function createRhythmView(deps) {
     if (stats.input !== 'tap') deps.closeMic?.();
     panel = 'ladder';
     paintLadder();
-    if (answered >= 4) deps.onFinish?.({ passed: false });
+    if (answered >= 4) deps.onFinish?.({ passed: false, answers: answered });
   }
 
   /** Home, from anywhere — mid-run too: the run stops, its clicks with it. */
   function goBack() {
-    if (panel === 'play') {
-      const answered = session?.answers || 0;
-      stop();
-      panel = 'ladder';
-      if (answered >= 4) deps.onFinish?.({ passed: false });
-    }
+    const wasPlay = panel === 'play';
+    const answered = session?.answers || 0;
     stop();
+    if (wasPlay) {
+      panel = 'ladder';
+      if (answered >= 4) deps.onFinish?.({ passed: false, answers: answered });
+    }
     deps.onBack?.();
   }
 
@@ -1167,8 +1229,7 @@ export function createRhythmView(deps) {
   function stop() {
     stopSession();
     stopAnalyser();
-    clearTimeout(calib?.timer);
-    calib = null;
+    stopCalib();
     listening = false;
     if (stats.input !== 'tap') deps.closeMic?.();
   }
@@ -1185,6 +1246,8 @@ export function createRhythmView(deps) {
   function micStalled() {
     if (!session) return;
     stopSession();
+    stopAnalyser();
+    if (stats.input !== 'tap') deps.closeMic?.();
     panel = 'ladder';
     paintLadder();
   }
@@ -1209,7 +1272,7 @@ export function createRhythmView(deps) {
     },
     /** Test hook: the answer in progress and what was heard. */
     get __session() {
-      return session && { onsets: [...session.onsets], answerAt: session.answerAt, secTick: session.secTick, phase: session.phase, ticks: session.pattern.ticks, attacks: session.pattern.attacks.map((e) => e.start) };
+      return session && { onsets: [...session.onsets], answerAt: session.answerAt, bpm: session.bpm, secTick: session.secTick, phase: session.phase, ticks: session.pattern.ticks, attacks: session.pattern.attacks.map((e) => e.start) };
     },
     get __last() {
       return lastResult;

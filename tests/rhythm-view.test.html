@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Rhythm screen: tempo, input switch, stall and calibration cleanup</title>
+    <style>
+      body { font: 14px/1.5 -apple-system, "Segoe UI", system-ui, sans-serif; margin: 20px; background: #faf7f1; color: #221e19; }
+      pre { background: #fffdfa; border: 1px solid #e8dfd1; padding: 12px; }
+      .ok { color: #0a7a3d; font-weight: 700; }
+      .bad { color: #a3231c; font-weight: 700; }
+      #view-rhythm { max-width: 760px; }
+    </style>
+  </head>
+  <body>
+    <pre id="report">running…</pre>
+    <section id="view-rhythm"></section>
+    <script>
+      window.addEventListener('error', (e) => {
+        fetch('/result', { method: 'POST', body: JSON.stringify({ stage: 'error', message: e.message, stack: e.error && e.error.stack }) });
+      });
+    </script>
+    <script type="module">
+      import { createRhythmView } from '../src/rhythmview.js';
+      import * as Rhythm from '../src/rhythm.js';
+
+      const problems = [];
+      const check = (ok, msg) => { if (!ok) problems.push(msg); };
+      const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
+      const oscs = [];
+      const analysers = [];
+      const ctx = {
+        currentTime: 0,
+        state: 'running',
+        sampleRate: 48000,
+        resume: async () => {},
+        createGain() {
+          return {
+            gain: { value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+            connect(dest) { return dest; },
+          };
+        },
+        createOscillator() {
+          const osc = {
+            type: '',
+            frequency: { value: 0 },
+            connect(dest) { return dest; },
+            start(at) { this.startedAt = at; },
+            stopCalls: [],
+            stop(at) { this.stopCalls.push(at ?? ctx.currentTime); },
+          };
+          oscs.push(osc);
+          return osc;
+        },
+        createBufferSource() {
+          return {
+            buffer: null,
+            connect(dest) { return dest; },
+            start(at) { this.startedAt = at; },
+            stopCalls: [],
+            stop(at) { this.stopCalls.push(at ?? ctx.currentTime); },
+          };
+        },
+        createBuffer(_ch, len) { return { getChannelData: () => new Float32Array(len) }; },
+        createMediaStreamSource() { return { connect(dest) { return dest; }, disconnect() {} }; },
+        createAnalyser() {
+          const a = { fftSize: 1024, smoothingTimeConstant: 0, connect(dest) { return dest; }, getFloatTimeDomainData() {} };
+          analysers.push(a);
+          return a;
+        },
+      };
+      const audio = () => ({ ctx, out: {} });
+
+      const key = Rhythm.storageKey('view-test');
+      localStorage.setItem(key, JSON.stringify({ stage: 'pulse', input: 'tap', tempo: { pulse: 60 } }));
+
+      let micNow = null;
+      let micOpens = 0;
+      let micCloses = 0;
+      const openMic = async () => {
+        micOpens += 1;
+        micNow = { ctx, stream: {}, close() {} };
+        return micNow;
+      };
+      const closeMic = () => {
+        if (micNow) micCloses += 1;
+        micNow = null;
+      };
+
+      const root = document.getElementById('view-rhythm');
+      const view = createRhythmView({
+        root,
+        profileId: () => 'view-test',
+        openMic,
+        closeMic,
+        getMic: () => micNow,
+        micError: () => 'no microphone',
+        audio,
+        onFinish: () => {},
+        onBack: () => {},
+      });
+
+      const click = (el) => el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      const pointer = (el) => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+      const lanePhase = () => root.querySelector('.rhythm-lane')?.dataset.phase;
+      const status = () => root.querySelector('[data-status]');
+
+      view.open();
+      click(root.querySelector('[data-act="start"]'));
+      await pause(30);
+
+      let s = view.__session;
+      check(s && s.phase === 'countin', 'tap start did not enter count-in');
+      const beatSec = s.secTick * Rhythm.ticksPerBeat('4/4');
+      ctx.currentTime = s.answerAt + Math.min(0.1, beatSec * 0.2);
+      await pause(50);
+      s = view.__session;
+      check(lanePhase() === 'answer', `lane did not reach answer (${lanePhase()})`);
+      check(status()?.classList.contains('is-answer'), 'status did not reach answer');
+
+      const before = view.__session;
+      click(root.querySelector('[data-play-tempo="4"]'));
+      await pause(50);
+      const after = view.__session;
+      check(after && after.bpm === before.bpm + 4, 'play tempo did not change');
+      check(after && after.secTick < before.secTick, 'play tempo did not shorten the tick');
+      check(after && after.answerAt > ctx.currentTime, 'play tempo left the old answer time in the past');
+      check(lanePhase() === 'countin', `tempo change left the lane in ${lanePhase()}`);
+      check(status()?.classList.contains('is-countin'), 'tempo change left the wrong status');
+
+      ctx.currentTime = after.answerAt + Math.min(0.1, after.secTick * Rhythm.ticksPerBeat('4/4') * 0.2);
+      await pause(50);
+      check(lanePhase() === 'answer', 'did not re-enter answer after tempo restart');
+      click(root.querySelector('[data-act="input"]'));
+      await pause(50);
+      check(view.__session?.phase === 'answer', 'input switch left the answer phase');
+      check(lanePhase() === 'answer', `input switch repainted the lane as ${lanePhase()}`);
+      check(status()?.classList.contains('is-answer'), 'input switch repainted the status');
+      check(micOpens === 1 && micNow, 'input switch to microphone did not open it');
+
+      click(root.querySelector('[data-act="input"]'));
+      await pause(20);
+      check(micNow == null && micCloses === 1, 'input switch to pad left the microphone open');
+
+      click(root.querySelector('[data-act="input"]'));
+      await pause(40);
+      const openedAnalysers = analysers.length;
+      check(openedAnalysers >= 2, 'microphone analyser did not open');
+      view.micStalled();
+      check(root.querySelector('[data-act="start"]'), 'mic stall did not return to the ladder');
+      click(root.querySelector('[data-act="start"]'));
+      await pause(60);
+      check(analysers.length === openedAnalysers + 1, 'restart after mic stall reused the stale analyser');
+
+      click(root.querySelector('[data-act="end"]'));
+      check(root.querySelector('[data-act="calibrate"]'), 'end did not return to the ladder');
+      const firstCalibOsc = oscs.length;
+      click(root.querySelector('[data-act="calibrate"]'));
+      const calibOscs = oscs.slice(firstCalibOsc);
+      check(calibOscs.length === 8, `calibration scheduled ${calibOscs.length} clicks`);
+      click(root.querySelector('[data-act="ladder"]'));
+      check(
+        calibOscs.every((osc) => osc.stopCalls.some((at) => at <= ctx.currentTime + 0.001)),
+        'cancel calibration left clicks scheduled in the future',
+      );
+
+      view.stop();
+      const report = document.getElementById('report');
+      report.innerHTML = problems.length
+        ? `<span class="bad">FAIL</span>\n${problems.join('\n')}`
+        : '<span class="ok">PASS</span>\nrhythm view checks passed';
+      fetch('/result', { method: 'POST', body: JSON.stringify({ stage: 'rhythm-view', problems, log: problems.join('\n') }) });
+    </script>
+  </body>
+</html>

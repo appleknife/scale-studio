@@ -42,10 +42,11 @@
           check(one.bars === (stage.bars || 1), `${id}: ${one.bars} bars`);
           const per = R.METERS[one.meter].perBar;
           for (let b = 0; b < one.bars; b++) {
-            const sum = one.events.filter((e) => e.start >= b * per && e.start < (b + 1) * per).reduce((a, e) => a + e.dur, 0);
+            const inBar = one.events.filter((e) => e.start >= b * per && e.start < (b + 1) * per);
+            const sum = inBar.reduce((a, e) => a + e.dur, 0);
             check(Math.abs(sum - per) < 1e-6, `${id}: bar ${b + 1} adds to ${sum}, not ${per}`);
+            if (!stage.mayOpenRest) check(inBar[0] && !inBar[0].rest, `${id}: bar ${b + 1} opens on a rest`);
           }
-          if (!stage.mayOpenRest) check(!one.events[0].rest, `${id}: opens on a rest`);
           check(one.attacks.length > 0, `${id}: no attacks`);
           check(Math.abs(one.ticks - per * one.bars) < 1e-6, `${id}: ticks ${one.ticks}`);
           for (const e of one.events) {
