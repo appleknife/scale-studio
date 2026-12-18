@@ -31,7 +31,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Scale Studio" />
-    <link rel="stylesheet" href="app.css?v=202612181635" />
+    <link rel="stylesheet" href="app.css?v=202612181656" />
   </head>
   <body>
     <div class="shell">
@@ -537,6 +537,16 @@
               headphones keep one out of the other. Test runs are kept in your stats
               under their own heading.
             </p>
+            <div class="played-opt" id="sightPlayedOpt">
+              <label class="assist-toggle">
+                <input type="checkbox" id="sightShowPlayed" />
+                <span data-i18n="scale.played">Show what I'm playing</span>
+              </label>
+              <p class="assist-note" data-i18n="scale.played.note">
+                A dot beside the notes follows your playing, like a tuner — it turns green
+                when it lines up with the note you are on. Practice only.
+              </p>
+            </div>
             <p class="sight-status" id="sightStatus" role="status" aria-live="polite"></p>
             <!-- Whether the microphone is actually hearing anything is not
                  obvious on a phone, where the bottom of the device is doing the
@@ -1225,13 +1235,13 @@
         });
       }
     </script>
-    <script type="module" src="src/app.js?v=202612181635"></script>
+    <script type="module" src="src/app.js?v=202612181656"></script>
     <!-- A page newer than its code heals itself. If this page arrived ahead of
          its own scripts (an update caught halfway, with the old code still
          answering), the waiting version is taken and the page reloads — once. -->
     <script>
       (function () {
-        var V = '202612181635';
+        var V = '202612181656';
         window.addEventListener('load', function () {
           setTimeout(function () {
             if (window.__scaleStudioVersion === V || !('serviceWorker' in navigator)) return;

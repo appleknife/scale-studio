@@ -54,30 +54,9 @@ export function pitchY(points, midi) {
  * @param {{midi:number}[]} notes the scale's sequence
  * @param {number} rows how many lines the staff was drawn on (1 or 2)
  */
-export function createPlayDot(svg, notes, rows = 1) {
-  if (!svg || !notes || !notes.length) return null;
+function createDot(svg, targets) {
+  if (!svg || !targets || !targets.length) return null;
   svg.querySelector('g.staff-play-dot')?.remove();
-
-  const two = rows >= 2 && notes.length >= 12;
-  const split = Math.ceil(notes.length / 2);
-  const rowOf = (i) => (two && i >= split ? 1 : 0);
-  const rowCount = two ? 2 : 1;
-  const maps = Array.from({ length: rowCount }, () => new Map());
-  for (const head of svg.querySelectorAll('ellipse.staff-head')) {
-    const i = Number(head.dataset.i);
-    const note = notes[i];
-    if (!note) continue;
-    const map = maps[rowOf(i)];
-    if (!map.has(note.midi)) map.set(note.midi, Number(head.getAttribute('cy')));
-  }
-  const lines = maps.map((map) => [...map.entries()].sort((a, b) => a[0] - b[0]));
-
-  // renderStaff's line height: 196 on one line, and the second of two lines
-  // starts at lineHeight - 22 (see staff.js).
-  const vb = svg.viewBox?.baseVal;
-  const vbH = vb && vb.height ? vb.height : 196;
-  const lineHeight = two ? (vbH + 22) / 2 : vbH;
-  const rowTop = (r) => r * (lineHeight - (two ? 22 : 0));
 
   const lane = svgEl('line', { class: 'play-dot-lane' });
   const marker = svgEl('g', { class: 'play-dot-marker' });
@@ -101,46 +80,34 @@ export function createPlayDot(svg, notes, rows = 1) {
 
   function paint() {
     if (gone) return;
-    const head = svg.querySelector(`ellipse.staff-head[data-i="${target}"]`);
-    if (!head || ghost == null) {
+    const at = targets[target];
+    if (!at || at.x == null || ghost == null) {
       root.style.display = 'none';
       return;
     }
-    const row = rowOf(target);
-    const yRaw = pitchY(lines[row], ghost);
+    const yRaw = pitchY(at.points, ghost);
     if (yRaw == null) {
       root.style.display = 'none';
       return;
     }
-    const top = rowTop(row) + LANE_INSET;
-    const bottom = rowTop(row) + lineHeight - 28;
-    const y = Math.max(top, Math.min(bottom, yRaw));
-    const x = Number(head.getAttribute('cx')) + LANE_OFFSET;
+    const y = Math.max(at.top, Math.min(at.bottom, yRaw));
+    const x = at.x + LANE_OFFSET;
     lane.setAttribute('x1', x.toFixed(2));
     lane.setAttribute('x2', x.toFixed(2));
-    lane.setAttribute('y1', top.toFixed(2));
-    lane.setAttribute('y2', bottom.toFixed(2));
+    lane.setAttribute('y1', at.top.toFixed(2));
+    lane.setAttribute('y2', at.bottom.toFixed(2));
     marker.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)})`);
-    root.classList.toggle(
-      'is-on',
-      Math.abs(ghost - notes[target].midi) < ON_SEMITONES,
-    );
+    root.classList.toggle('is-on', Math.abs(ghost - at.midi) < ON_SEMITONES);
     root.style.display = '';
   }
 
-  /** Point the lane at a note of the scale (the one the follower is on). */
   function setTarget(index) {
-    const i = Math.max(0, Math.min(notes.length - 1, Math.round(index) || 0));
+    const i = Math.max(0, Math.min(targets.length - 1, Math.round(index) || 0));
     if (i === target) return;
     target = i;
     paint();
   }
 
-  /**
-   * One frame from the microphone. `midi` is the fractional midi being played,
-   * or null for a frame with no clear pitch. Smoothed the same way Note Sprint's
-   * dot is: a little within a note, hardly at all across a jump to a new one.
-   */
   function frame(time, midi) {
     if (gone) return;
     if (midi == null) {
@@ -170,4 +137,70 @@ export function createPlayDot(svg, notes, rows = 1) {
   }
 
   return { setTarget, frame, hide, remove };
+}
+
+export function createPlayDot(svg, notes, rows = 1) {
+  if (!svg || !notes || !notes.length) return null;
+  const two = rows >= 2 && notes.length >= 12;
+  const split = Math.ceil(notes.length / 2);
+  const rowOf = (i) => (two && i >= split ? 1 : 0);
+  const rowCount = two ? 2 : 1;
+  const maps = Array.from({ length: rowCount }, () => new Map());
+  for (const head of svg.querySelectorAll('ellipse.staff-head')) {
+    const i = Number(head.dataset.i);
+    const note = notes[i];
+    if (!note) continue;
+    const map = maps[rowOf(i)];
+    if (!map.has(note.midi)) map.set(note.midi, Number(head.getAttribute('cy')));
+  }
+  const lines = maps.map((map) => [...map.entries()].sort((a, b) => a[0] - b[0]));
+
+  const vb = svg.viewBox?.baseVal;
+  const vbH = vb && vb.height ? vb.height : 196;
+  const lineHeight = two ? (vbH + 22) / 2 : vbH;
+  const rowTop = (r) => r * (lineHeight - (two ? 22 : 0));
+
+  const targets = notes.map((note, i) => {
+    const head = svg.querySelector(`ellipse.staff-head[data-i="${i}"]`);
+    if (!head) return null;
+    const row = rowOf(i);
+    return {
+      midi: note.midi,
+      x: Number(head.getAttribute('cx')),
+      top: rowTop(row) + LANE_INSET,
+      bottom: rowTop(row) + lineHeight - 28,
+      points: lines[row],
+    };
+  });
+  return createDot(svg, targets);
+}
+
+export function createScorePlayDot(svg, notes) {
+  if (!svg || !notes || !notes.length) return null;
+  const groups = new Map();
+  for (const note of notes) {
+    const key = `${note.top}:${note.bottom}`;
+    let group = groups.get(key);
+    if (!group) {
+      group = { ys: new Map(), top: Infinity, bottom: -Infinity };
+      groups.set(key, group);
+    }
+    if (!group.ys.has(note.midi)) group.ys.set(note.midi, note.y);
+    group.top = Math.min(group.top, note.top, note.y);
+    group.bottom = Math.max(group.bottom, note.bottom, note.y);
+  }
+  for (const group of groups.values()) {
+    group.points = [...group.ys.entries()].sort((a, b) => a[0] - b[0]);
+  }
+  const targets = notes.map((note) => {
+    const group = groups.get(`${note.top}:${note.bottom}`);
+    return {
+      midi: note.midi,
+      x: note.x,
+      top: group.top - 7,
+      bottom: group.bottom + 7,
+      points: group.points,
+    };
+  });
+  return createDot(svg, targets);
 }

@@ -15,9 +15,9 @@
 // every browser); the breathing, blinking, wagging and hopping are CSS on the
 // pet's own parts.
 
-import * as Pet from './pet.js?v=202612181635';
-import { currentSeasons } from './season.js?v=202612181635';
-import { avatarMarkup, avatarItemIcon, avatarPortrait, skinFill, hairFill } from './avatarart.js?v=202612181635';
+import * as Pet from './pet.js?v=202612181656';
+import { currentSeasons } from './season.js?v=202612181656';
+import { avatarMarkup, avatarItemIcon, avatarPortrait, skinFill, hairFill } from './avatarart.js?v=202612181656';
 import {
   petMarkup,
   eggMarkup,
@@ -33,8 +33,8 @@ import {
   lookOf,
   STAGE_SCALE,
   HEART,
-} from './petart.js?v=202612181635';
-import { t, getLang } from './i18n.js?v=202612181635';
+} from './petart.js?v=202612181656';
+import { t, getLang } from './i18n.js?v=202612181656';
 
 const NS = 'http://www.w3.org/2000/svg';
 const FLOOR_Y = 268; // where feet stand

@@ -261,7 +261,9 @@ turns green when it lines up with that written note, so a student can see whethe
 they are sharp, flat, or on the wrong degree while they play. It is off by default
 and remembered on the device; like Note Sprint's helper, it is a rehearsal aid and
 changes nothing in the score. It is hidden with the notation, and in a mock audition
-where the star and live tuner are hidden too.
+where the star and live tuner are hidden too. The sight-reading screen has the same
+switch for assisted runs: the dot follows your place across the passage's systems,
+and both the switch and dot are out of the way in Test mode.
 
 ---
 
@@ -1345,7 +1347,7 @@ src/pitch.js          YIN pitch detector
 src/analyze.js        note segmentation, alignment, scoring, feedback
 src/tuner.js          open-string targets and the fifth checklist
 src/staff.js          treble-staff renderer (SVG)
-src/playdot.js        the scale screen's "show what I'm playing" dot
+src/playdot.js        the scales and sight-reading "show what I'm playing" dot
 src/score.js          eight bars of notation: beams, rests, dots, marks
 src/sightreading.js   level table and seeded passage generator
 src/onsets.js         bow-change detection (built, not wired in yet)
@@ -1377,6 +1379,8 @@ tests/intonation.test.html  that picture's geometry: symmetry, clamping, which
                       notes count as heard, and nothing drawn outside the drawing
 tests/dsp.test.html   synthesised-audio tests for the detector and scoring
 tests/sightreading.test.html  720 generated passages against the level rules
+tests/sight-dot.test.html  the sight-reading live dot: follows notes, turns green on
+                      pitch, shares the switch, and stays out of Test mode
 tests/onset-probe.html  can a bow change be heard? (parameter sweep)
 tests/rhythm-probe.html why repeated notes merge today
 tests/ui.test.html    click-through smoke test, including the mock-audition draw

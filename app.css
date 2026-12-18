@@ -892,6 +892,15 @@ h3 {
   text-align: center;
 }
 
+.sight-listen > .played-opt {
+  flex-basis: 100%;
+  align-items: flex-start;
+}
+
+.sight-listen > .played-opt .assist-note {
+  text-align: left;
+}
+
 /* The count-in, read from a music stand's distance: one big numeral, the metre
    under it, over a wash so it cannot be missed while the student is setting up. */
 .count-in {

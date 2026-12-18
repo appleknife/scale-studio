@@ -1,23 +1,23 @@
 // app.js — screen flow, microphone capture and rendering.
 
-import { MAJOR_KEYS, MINOR_KEYS, buildScale, describeKey } from './music.js?v=202612181635';
-import { renderStaff, keySignatureGlyphs, followArrowMarkup } from './staff.js?v=202612181635';
-import { createInk } from './ink.js?v=202612181635';
-import { createFollower } from './follow.js?v=202612181635';
-import { createSparkle } from './sparkle.js?v=202612181635';
-import { createPlayDot } from './playdot.js?v=202612181635';
-import { createPetRoom } from './petroom.js?v=202612181635';
-import { SPRINT_FULL } from './pet.js?v=202612181635';
-import { createBuddy } from './buddy.js?v=202612181635';
-import { createSprintView } from './sprintview.js?v=202612181635';
-import { createTrillView } from './trillview.js?v=202612181635';
-import { createRhythmView } from './rhythmview.js?v=202612181635';
-import { createListenView } from './listenview.js?v=202612181635';
-import { createSheetView } from './sheetview.js?v=202612181635';
+import { MAJOR_KEYS, MINOR_KEYS, buildScale, describeKey } from './music.js?v=202612181656';
+import { renderStaff, keySignatureGlyphs, followArrowMarkup } from './staff.js?v=202612181656';
+import { createInk } from './ink.js?v=202612181656';
+import { createFollower } from './follow.js?v=202612181656';
+import { createSparkle } from './sparkle.js?v=202612181656';
+import { createPlayDot, createScorePlayDot } from './playdot.js?v=202612181656';
+import { createPetRoom } from './petroom.js?v=202612181656';
+import { SPRINT_FULL } from './pet.js?v=202612181656';
+import { createBuddy } from './buddy.js?v=202612181656';
+import { createSprintView } from './sprintview.js?v=202612181656';
+import { createTrillView } from './trillview.js?v=202612181656';
+import { createRhythmView } from './rhythmview.js?v=202612181656';
+import { createListenView } from './listenview.js?v=202612181656';
+import { createSheetView } from './sheetview.js?v=202612181656';
 
 // Which version this code is: the page checks it against its own, and an update
 // caught halfway (new page, old code) heals itself. See the end of index.html.
-window.__scaleStudioVersion = '202612181635';
+window.__scaleStudioVersion = '202612181656';
 import {
   PitchDetector,
   midiToFreq,
@@ -25,17 +25,17 @@ import {
   quietLevel,
   hearLevel,
   strongLevel,
-} from './pitch.js?v=202612181635';
-import { analyzeTake, analyzeSightTake, gradeFor } from './analyze.js?v=202612181635';
-import { initLang, setLang, getLang, applyStatic, t } from './i18n.js?v=202612181635';
-import { generatePassage } from './sightreading.js?v=202612181635';
-import { createPlayer, countInPlan, secondsPerQuarter } from './playback.js?v=202612181635';
-import { renderScore } from './score.js?v=202612181635';
-import { summariseIntonation } from './intonation.js?v=202612181635';
-import * as Journal from './journal.js?v=202612181635';
-import { createTitleMusic } from './titlemusic.js?v=202612181635';
-import { canRecord, startRecording, recordStream, play as playRecording } from './recorder.js?v=202612181635';
-import { startOffline, applyUpdate, downloadSamples, samplesStored } from './offline.js?v=202612181635';
+} from './pitch.js?v=202612181656';
+import { analyzeTake, analyzeSightTake, gradeFor } from './analyze.js?v=202612181656';
+import { initLang, setLang, getLang, applyStatic, t } from './i18n.js?v=202612181656';
+import { generatePassage } from './sightreading.js?v=202612181656';
+import { createPlayer, countInPlan, secondsPerQuarter } from './playback.js?v=202612181656';
+import { renderScore } from './score.js?v=202612181656';
+import { summariseIntonation } from './intonation.js?v=202612181656';
+import * as Journal from './journal.js?v=202612181656';
+import { createTitleMusic } from './titlemusic.js?v=202612181656';
+import { canRecord, startRecording, recordStream, play as playRecording } from './recorder.js?v=202612181656';
+import { startOffline, applyUpdate, downloadSamples, samplesStored } from './offline.js?v=202612181656';
 import {
   STRINGS,
   FIFTHS,
@@ -44,7 +44,7 @@ import {
   nearestString,
   foldOctave,
   isInTune,
-} from './tuner.js?v=202612181635';
+} from './tuner.js?v=202612181656';
 
 const LANG = initLang();
 
@@ -91,6 +91,8 @@ const el = {
   sightStaff: $('sightStaff'),
   sightStart: $('sightStart'),
   sightStop: $('sightStop'),
+  sightShowPlayed: $('sightShowPlayed'),
+  sightPlayedOpt: $('sightPlayedOpt'),
   sightStatus: $('sightStatus'),
   sightResult: $('sightResult'),
   sightPct: $('sightPct'),
@@ -1330,6 +1332,23 @@ function sightAnchors(passage, svg) {
   return anchors;
 }
 
+function sightPlayTargets(passage, svg) {
+  const anchors = sightAnchors(passage, svg);
+  const out = [];
+  let a = 0;
+  for (const bar of passage.bars) {
+    for (const event of bar) {
+      const anchor = anchors[a++];
+      if (!anchor) continue;
+      if (event.rest || !event.note) continue;
+      const midi = event.note.midi ?? passage.sequence[out.length]?.midi;
+      if (!Number.isFinite(midi)) continue;
+      out.push({ midi, x: anchor.x, y: anchor.y, top: anchor.top, bottom: anchor.bottom });
+    }
+  }
+  return out;
+}
+
 let playhead = null;
 
 /** Adds the playhead to the drawing, hidden, and returns its handle. */
@@ -1653,9 +1672,15 @@ function renderSight() {
   );
   // The boxes are new elements after every redraw, so the mark has to be re-laid.
   paintPickedBar();
+  if (sight.take?.playDot) {
+    sight.take.playDot.remove();
+    sight.take.playDot = null;
+    syncSightPlayDot();
+  }
   // And the recorded violin starts loading the moment there is a passage to
   // hear, which is a second or two before anyone presses the button.
   readyViolin();
+  paintSightPlayedOpt();
 }
 
 /** Below this width the passage is drawn two bars to a system. */
@@ -2039,10 +2064,35 @@ function runAssistPlayhead(take, passage) {
  * student's first note. A mock audition will arm with { live: false } so the
  * needle gives nothing away while it is being judged.
  */
+function showSightPlayedOn() {
+  return Boolean(el.sightShowPlayed?.checked) && assistOn();
+}
+
+function paintSightPlayedOpt() {
+  if (el.sightPlayedOpt) el.sightPlayedOpt.hidden = !assistOn();
+}
+
+function syncSightPlayDot() {
+  const take = sight.take;
+  if (!take) return;
+  if (showSightPlayedOn()) {
+    if (!take.playDot && sight.passage) {
+      const svg = el.sightStaff.querySelector('svg');
+      take.playDot = createScorePlayDot(svg, sightPlayTargets(sight.passage, svg));
+      take.playDot?.setTarget(take.followTarget || 0);
+    }
+  } else if (take.playDot) {
+    take.playDot.remove();
+    take.playDot = null;
+  }
+}
+
 function armSightTake(options = {}) {
   sight.phase = 'armed';
   sightBuddy?.listen(true);
-  sight.take = {
+  const passage = sight.passage;
+  const sequence = passage?.sequence || [];
+  const take = {
     frames: [],
     started: false,
     t0: 0,
@@ -2063,7 +2113,29 @@ function armSightTake(options = {}) {
     live: options.live !== false,
     liveMidi: null,
     liveCents: null,
+    followTarget: 0,
+    playDot: null,
   };
+  take.follow = createFollower(
+    sequence.map((note) => note.midi),
+    (event) => {
+      if (sight.take !== take) return;
+      if (event.type === 'right' || event.type === 'found') {
+        take.followTarget = Math.min(event.index + 1, Math.max(0, sequence.length - 1));
+      } else if (event.type === 'wrong') {
+        take.followTarget = Math.max(0, Math.min(sequence.length - 1, event.index));
+      } else {
+        return;
+      }
+      take.playDot?.setTarget(take.followTarget);
+    },
+  );
+  sight.take = take;
+  if (showSightPlayedOn() && passage) {
+    const svg = el.sightStaff.querySelector('svg');
+    take.playDot = createScorePlayDot(svg, sightPlayTargets(passage, svg));
+  }
+  paintSightPlayedOpt();
   el.sightLive.hidden = true;
   if (el.sightLevel) el.sightLevel.hidden = false;
   resetSightLive();
@@ -2161,6 +2233,10 @@ function ingestSightFrame(frame) {
         el.sightLive.hidden = false;
         resetSightLive();
       }
+      const elapsed = Math.max(0, frame.t - take.t0);
+      const midi = heard ? 69 + 12 * Math.log2(frame.freq / 440) : null;
+      take.follow?.frame(elapsed, midi);
+      take.playDot?.frame(elapsed, midi);
     }
     return;
   }
@@ -2169,6 +2245,9 @@ function ingestSightFrame(frame) {
   take.frames.push({ t: elapsed, freq: frame.freq, clarity: frame.clarity, rms: frame.rms });
 
   const voiced = frame.freq > 0 && frame.clarity > 0.5 && frame.rms > hearLevel(state.mic?.floor, frame.clarity);
+  const liveMidi = voiced ? 69 + 12 * Math.log2(frame.freq / 440) : null;
+  take.follow?.frame(elapsed, liveMidi);
+  take.playDot?.frame(elapsed, liveMidi);
   // Any sound with a pitch in it — even one too rough for the tracker to be sure
   // of — means someone is playing: that is enough to keep the clicks going. (A
   // pitch, because the clicks themselves reach the microphone as noise.)
@@ -2232,6 +2311,7 @@ function ingestSightFrame(frame) {
 function stopSightTake(analyse = true) {
   if (sight.phase === 'idle' && !sight.take) return;
   const take = sight.take;
+  take?.playDot?.remove();
   sightBuddy?.listen(false);
   sight.phase = 'idle';
   sight.take = null;
@@ -2579,7 +2659,10 @@ el.sightAssist.addEventListener('change', () => {
   } catch {
     /* private mode */
   }
+  paintSightPlayedOpt();
+  syncSightPlayDot();
 });
+paintSightPlayedOpt();
 el.sightTempoBtn.addEventListener('click', () => {
   if (sight.passage) playTempo(sight.passage);
 });
@@ -5715,14 +5798,16 @@ el.testResultBack.addEventListener('click', goHome);
 el.startBtn.addEventListener('click', startListening);
 el.stopBtn.addEventListener('click', finishTake);
 
+const storedShowPlayed = loadShowPlayed();
 if (el.showPlayed) {
-  el.showPlayed.checked = loadShowPlayed();
+  el.showPlayed.checked = storedShowPlayed;
   el.showPlayed.addEventListener('change', () => {
     try {
       localStorage.setItem(PLAYED_KEY, el.showPlayed.checked ? 'on' : 'off');
     } catch {
       /* private mode — the choice lasts until the page closes */
     }
+    if (el.sightShowPlayed) el.sightShowPlayed.checked = el.showPlayed.checked;
     const take = state.take;
     if (!take) return;
     if (el.showPlayed.checked && !state.test) {
@@ -5738,6 +5823,16 @@ if (el.showPlayed) {
       take.playDot?.remove();
       take.playDot = null;
     }
+  });
+}
+if (el.sightShowPlayed) {
+  el.sightShowPlayed.checked = storedShowPlayed;
+  el.sightShowPlayed.addEventListener('change', () => {
+    try {
+      localStorage.setItem(PLAYED_KEY, el.sightShowPlayed.checked ? 'on' : 'off');
+    } catch {}
+    if (el.showPlayed) el.showPlayed.checked = el.sightShowPlayed.checked;
+    syncSightPlayDot();
   });
 }
 el.inkPen.addEventListener('click', () => ink.toggle('pen'));
@@ -6165,8 +6260,11 @@ if (params.has('sightplay')) {
   // ?sightplay=5&live=0            arm with the needle switched off
   // ?sightplay=5&assist           the same, with the count-in and the clicks
   openSight(Number(params.get('sightplay')) || 5, params.has('seed') ? Number(params.get('seed')) : 7);
-  armSightTake({ live: params.get('live') !== '0' });
   const assisted = params.has('assist');
+  if (assisted) el.sightAssist.checked = false;
+  if (params.has('helper') && el.sightShowPlayed) el.sightShowPlayed.checked = params.get('helper') !== '0';
+  armSightTake({ live: params.get('live') !== '0' });
+  paintSightPlayedOpt();
   // How many click nodes the run is still holding, so a suite can measure a leak
   // after leaving without an audio device.
   window.__assistClicks = () => assistClicks.length;
@@ -6182,7 +6280,6 @@ if (params.has('sightplay')) {
   // what starts the count-in (see startSightTake and ingestSightFrame).
   const warming = assisted && params.has('warm');
   if (assisted) {
-    el.sightAssist.checked = false;
     if (warming) {
       sight.take.awaitWarm = true;
       el.sightStatus.textContent = t('sight.warmingMic');

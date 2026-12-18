@@ -27,7 +27,9 @@
     <script type="module">
       import { MAJOR_KEYS, buildScale } from '../src/music.js';
       import { renderStaff } from '../src/staff.js';
-      import { createPlayDot, pitchY } from '../src/playdot.js';
+      import { createPlayDot, createScorePlayDot, pitchY } from '../src/playdot.js';
+      import { generatePassage } from '../src/sightreading.js';
+      import { renderScore } from '../src/score.js';
 
       const problems = [];
       const log = [];
@@ -131,6 +133,74 @@
         at = place(root);
         check('a low pitch on the lower line reads the lower heads', near(at.y, lowHead.cy, 0.8) && Math.abs(at.y - headOf(svg, 0).cy) > 100, `y ${at.y.toFixed(1)} vs ${lowHead.cy}`);
         dot.remove();
+      }
+
+      {
+        const passage = generatePassage({ level: 5, seed: 7 });
+        const stage = document.getElementById('stage');
+        stage.innerHTML = renderScore(passage, { tempoText: '', barsPerSystem: 4 });
+        const svg = stage.querySelector('svg.score');
+        const nodes = [...svg.querySelectorAll('ellipse, g.score-rest')].filter(
+          (n) => !n.closest('.score-tempo-mark'),
+        );
+        const lines = [...svg.querySelectorAll('g[stroke="#c3b49d"] line')].map((n) =>
+          Number(n.getAttribute('y1')),
+        );
+        const staves = [];
+        for (let i = 0; i + 4 < lines.length; i += 5) {
+          staves.push({ top: lines[i], bottom: lines[i + 4] });
+        }
+        const targets = [];
+        let at = 0;
+        for (const bar of passage.bars) {
+          for (const event of bar) {
+            const node = nodes[at++];
+            if (!node || event.rest || !event.note) continue;
+            const x = Number(node.getAttribute('cx'));
+            const y = Number(node.getAttribute('cy'));
+            const staff = staves.reduce(
+              (best, s) =>
+                Math.abs((s.top + s.bottom) / 2 - y) < Math.abs((best.top + best.bottom) / 2 - y)
+                  ? s
+                  : best,
+              staves[0],
+            );
+            targets.push({ midi: event.note.midi, x, y, top: staff.top, bottom: staff.bottom });
+          }
+        }
+        const dot = createScorePlayDot(svg, targets);
+        const root = svg.querySelector('.staff-play-dot');
+        check('score dot starts hidden', Boolean(root && root.style.display === 'none'));
+        const later = targets.findIndex((t) => t.top !== targets[0].top);
+        check('a later system has a target', later > 0);
+        dot.setTarget(later);
+        dot.frame(1.0, targets[later].midi);
+        let pos = place(root);
+        const lane = root.querySelector('.play-dot-lane');
+        check(
+          'a later-system target sits on its own written note and turns green',
+          pos &&
+            near(pos.x, targets[later].x + 15) &&
+            near(pos.y, targets[later].y) &&
+            root.classList.contains('is-on'),
+          pos ? `dot ${pos.x},${pos.y} vs ${targets[later].x + 15},${targets[later].y}` : '',
+        );
+        check(
+          'the lane stays on that system',
+          Number(lane.getAttribute('y1')) <= targets[later].top &&
+            Number(lane.getAttribute('y2')) >= targets[later].bottom,
+        );
+        dot.frame(1.03, targets[later].midi + 0.9);
+        pos = place(root);
+        check(
+          'a sharp note lifts the score dot and leaves it off',
+          pos && pos.y < targets[later].y - 2 && !root.classList.contains('is-on'),
+        );
+        dot.frame(2.0, null);
+        dot.frame(2.3, null);
+        check('a longer silence hides the score dot', root.style.display === 'none');
+        dot.remove();
+        check('removing takes the score dot out of the staff', !svg.querySelector('.staff-play-dot'));
       }
 
       function td(svg, i) {

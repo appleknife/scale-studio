@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sight-reading live dot integration</title>
+    <style>
+      body {
+        font: 14px/1.5 -apple-system, "Segoe UI", system-ui, sans-serif;
+        margin: 20px;
+        background: #faf7f1;
+        color: #221e19;
+      }
+      pre {
+        background: #fffdfa;
+        border: 1px solid #e8dfd1;
+        padding: 12px;
+        white-space: pre-wrap;
+      }
+      iframe {
+        width: 1100px;
+        height: 900px;
+        border: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <pre id="report">running...</pre>
+    <div id="frames"></div>
+    <script>
+      const problems = [];
+      const log = [];
+      const report = (name, ok, detail = '') => {
+        log.push(`${ok ? 'ok' : 'FAIL'} ${name}${detail ? ' - ' + detail : ''}`);
+        if (!ok) problems.push(name + (detail ? ': ' + detail : ''));
+      };
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const until = async (check, budget = 12000) => {
+        const t0 = performance.now();
+        while (performance.now() - t0 < budget) {
+          if (check()) return true;
+          await wait(30);
+        }
+        return false;
+      };
+      const load = (url) =>
+        new Promise((resolve, reject) => {
+          const frame = document.createElement('iframe');
+          frame.src = url;
+          frame.addEventListener('load', () => resolve(frame), { once: true });
+          frame.addEventListener('error', () => reject(new Error(`cannot load ${url}`)), { once: true });
+          document.getElementById('frames').appendChild(frame);
+        });
+      const noteName = (svg, passage) => {
+        const nodes = [...svg.querySelectorAll('ellipse, g.score-rest')].filter(
+          (n) => !n.closest('.score-tempo-mark'),
+        );
+        const out = [];
+        let at = 0;
+        for (const bar of passage.bars) {
+          for (const event of bar) {
+            const node = nodes[at++];
+            if (!node) continue;
+            if (event.rest || !event.note) continue;
+            out.push({
+              x: Number(node.getAttribute('cx')),
+              y: Number(node.getAttribute('cy')),
+              midi: event.note.midi,
+            });
+          }
+        }
+        return out;
+      };
+      const place = (root) => {
+        const m = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(
+          root.querySelector('.play-dot-marker').getAttribute('transform') || '',
+        );
+        return m ? { x: Number(m[1]), y: Number(m[2]) } : null;
+      };
+      const laneX = (root) => Number(root.querySelector('.play-dot-lane').getAttribute('x1'));
+      const freq = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+      (async () => {
+        try {
+          localStorage.removeItem('scaleStudio.testRun');
+          localStorage.removeItem('scaleStudio.showPlayed');
+
+          const frame = await load('../index.html?lang=en&sightplay=1&seed=7&assist&helper=1&hold=90');
+          const w = frame.contentWindow;
+          const d = frame.contentDocument;
+          const ready = await until(
+            () => {
+              const take = w.__sightTake && w.__sightTake();
+              return Boolean(take && take.started && take.frames.length >= 4);
+            },
+            15000,
+          );
+          report('the assisted take starts and its frames arrive', ready);
+
+          const take = w.__sightTake();
+          const passage = w.__sightPassage();
+          const svg = d.querySelector('#sightStaff svg');
+          const root = svg && svg.querySelector('.staff-play-dot');
+          const toggle = d.getElementById('sightShowPlayed');
+          const opt = d.getElementById('sightPlayedOpt');
+          const heads = noteName(svg, passage);
+          const seq = passage.sequence.map((n) => n.midi);
+
+          report(
+            'the show-what-I-play switch is present and on for the helper run',
+            Boolean(toggle && opt && toggle.checked && !opt.hidden),
+          );
+          report('the take carries a sight-reading dot', Boolean(take && take.playDot && root));
+          report('the dot starts up and green on the first written note', Boolean(
+            root &&
+              root.style.display !== 'none' &&
+              root.classList.contains('is-on'),
+          ));
+
+          let at = place(root);
+          report(
+            'the lane sits beside the first written note at its height',
+            Boolean(
+              at &&
+                heads[0] &&
+                Math.abs(laneX(root) - (heads[0].x + 15)) < 0.1 &&
+                Math.abs(at.x - (heads[0].x + 15)) < 0.1 &&
+                Math.abs(at.y - heads[0].y) < 0.1,
+            ),
+            at && heads[0] ? `dot ${at.x.toFixed(1)},${at.y.toFixed(1)} vs head ${(heads[0].x + 15).toFixed(1)},${heads[0].y.toFixed(1)}` : '',
+          );
+
+          let time = take.frames[take.frames.length - 1].t;
+          const feed = (midi, frames = 1, clarity = 0.95, rms = 0.06) => {
+            for (let i = 0; i < frames; i++) {
+              time += 0.03;
+              w.__routeFrame({ t: time, freq: midi == null ? 0 : freq(midi), clarity, rms });
+            }
+          };
+
+          feed(seq[0], 1);
+          report(
+            'holding the first note moves the lane to the second written note',
+            Boolean(
+              take.followTarget === 1 &&
+                heads[1] &&
+                Math.abs(laneX(root) - (heads[1].x + 15)) < 0.1,
+            ),
+            `target ${take.followTarget}, lane ${laneX(root)}`,
+          );
+
+          feed(seq[1], 1);
+          at = place(root);
+          report(
+            'the next written note turns the dot green at its height',
+            Boolean(
+              at &&
+                heads[1] &&
+                Math.abs(at.x - (heads[1].x + 15)) < 0.1 &&
+                Math.abs(at.y - heads[1].y) < 0.1 &&
+                root.classList.contains('is-on'),
+            ),
+          );
+
+          feed(seq[1] + 0.8, 1);
+          at = place(root);
+          report(
+            'a sharp note lifts the dot off the note and leaves it off',
+            Boolean(
+              at &&
+                heads[1] &&
+                at.y < heads[1].y - 0.1 &&
+                !root.classList.contains('is-on'),
+            ),
+            at && heads[1] ? `y ${at.y.toFixed(2)} vs ${heads[1].y.toFixed(2)}` : '',
+          );
+
+          toggle.checked = false;
+          toggle.dispatchEvent(new Event('change', { bubbles: true }));
+          report(
+            'turning the switch off removes the dot and remembers the choice',
+            Boolean(
+              !svg.querySelector('.staff-play-dot') &&
+                localStorage.getItem('scaleStudio.showPlayed') === 'off' &&
+                d.getElementById('showPlayed').checked === false,
+            ),
+          );
+          toggle.checked = true;
+          toggle.dispatchEvent(new Event('change', { bubbles: true }));
+          const back = svg.querySelector('.staff-play-dot');
+          feed(seq[1], 1);
+          at = back ? place(back) : null;
+          report(
+            'turning it back on reattaches the dot on the same target',
+            Boolean(
+              back &&
+                at &&
+                heads[1] &&
+                Math.abs(at.x - (heads[1].x + 15)) < 0.1 &&
+                Math.abs(at.y - heads[1].y) < 0.1,
+            ),
+          );
+
+          d.getElementById('sightStop').click();
+          await wait(40);
+          report(
+            'finishing the take removes the dot from the score',
+            !d.querySelector('#sightStaff svg .staff-play-dot'),
+          );
+
+          localStorage.setItem('scaleStudio.testRun', 'on');
+          localStorage.removeItem('scaleStudio.showPlayed');
+          const modeFrame = await load('../index.html?lang=en&sightplay=1&seed=7&helper=1&hold=200');
+          const mw = modeFrame.contentWindow;
+          const md = modeFrame.contentDocument;
+          const modeReady = await until(
+            () => {
+              const m = mw.__sightTake && mw.__sightTake();
+              return Boolean(m && m.started && m.frames.length >= 2);
+            },
+            8000,
+          );
+          const modeTake = mw.__sightTake();
+          const modeSvg = md.querySelector('#sightStaff svg');
+          report('the test-mode take runs', modeReady);
+          report(
+            'test mode hides the show-what-I-play switch and adds no dot',
+            Boolean(
+              md.getElementById('sightAssist').checked &&
+                md.getElementById('sightShowPlayed').checked &&
+                md.getElementById('sightPlayedOpt').hidden &&
+                modeTake &&
+                modeTake.playDot == null &&
+                !md.querySelector('#sightStaff svg .staff-play-dot'),
+            ),
+            modeTake && modeTake.playDot ? 'a dot was attached' : '',
+          );
+          report('the test-mode score still has its notes', modeSvg && modeSvg.querySelectorAll('ellipse').length > 3);
+          localStorage.removeItem('scaleStudio.testRun');
+          localStorage.removeItem('scaleStudio.showPlayed');
+        } catch (err) {
+          report('no exception', false, err.message + ' @ ' + (err.stack || '').split('\n')[1]);
+        }
+        const ok = !problems.length;
+        document.getElementById('report').textContent = `${ok ? 'SIGHT DOT OK' : 'SIGHT DOT FAILED'}\n${log.join('\n')}`;
+        document.title = ok ? 'SIGHT DOT OK' : 'SIGHT DOT FAILED';
+        fetch('/result', {
+          method: 'POST',
+          body: JSON.stringify({ stage: 'sight-dot', problems, log: log.join('\n') }, null, 2),
+        });
+      })();
+    </script>
+  </body>
+</html>
