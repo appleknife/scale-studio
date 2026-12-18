@@ -2313,6 +2313,10 @@ export const STATIC = {
   'after dinner': '晚饭以后',
   'before bed': '睡觉之前',
 
+  'scale.played': '显示我正在拉的音',
+  'scale.played.note':
+    '五线谱上的小圆点跟着你拉的音移动，像调音器一样——对上正在拉的音就变绿。只在练习时显示。',
+
   /* the rest of the static sheet */
   'eyebrow.test': '模拟考试 · 三条音阶',
   'You can breathe between scales — the app waits for your first note each time.':

@@ -64,6 +64,20 @@
           if (d.querySelectorAll('#staffHost ellipse').length !== 29)
             problems.push('minor staff does not show 29 notes');
 
+          // The "show what I'm playing" switch lives with the notation.
+          const playedToggle = d.getElementById('showPlayed');
+          const playedOpt = d.getElementById('playedOpt');
+          if (!playedToggle || !playedOpt) problems.push('show-what-I-play switch missing');
+          else {
+            const wasOn = playedToggle.checked;
+            if (playedOpt.hidden) problems.push('the switch should show with the notation');
+            d.getElementById('notationBtn').click();
+            if (!playedOpt.hidden) problems.push('the switch stayed up with the notation hidden');
+            d.getElementById('notationBtn').click();
+            if (playedOpt.hidden) problems.push('the switch did not come back with the notation');
+            if (playedToggle.checked !== wasOn) problems.push('hiding the notation changed the switch');
+          }
+
           /* ── spelling switch on an enharmonic major scale ────────── */
           d.getElementById('backBtn').click();
           d.querySelector('#modeTabs [data-mode="major"]').click();

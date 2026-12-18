@@ -13,8 +13,8 @@
 // the rhythm away from the instrument. Both are stamped on the audio clock, so
 // the judge never sees two different clocks.
 
-import * as Rhythm from './rhythm.js?v=202612171248';
-import { t } from './i18n.js?v=202612171248';
+import * as Rhythm from './rhythm.js?v=202612181548';
+import { t } from './i18n.js?v=202612181548';
 
 const STRINGS = [
   { id: 'G3', name: 'G', freq: 196 },

@@ -31,7 +31,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Scale Studio" />
-    <link rel="stylesheet" href="app.css?v=202612171248" />
+    <link rel="stylesheet" href="app.css?v=202612181548" />
   </head>
   <body>
     <div class="shell">
@@ -962,6 +962,16 @@
             <p class="hint" id="listenHint">
               No rush — the take begins the moment you play your first note.
             </p>
+            <div class="played-opt" id="playedOpt">
+              <label class="assist-toggle">
+                <input type="checkbox" id="showPlayed" />
+                <span data-i18n="scale.played">Show what I’m playing</span>
+              </label>
+              <p class="assist-note" data-i18n="scale.played.note">
+                A dot beside the notes follows your playing, like a tuner — it turns green
+                when it lines up with the note you are on. Practice only.
+              </p>
+            </div>
           </div>
 
           <!-- The same disclosure as the sight-reading screen, same words. -->
@@ -1215,13 +1225,13 @@
         });
       }
     </script>
-    <script type="module" src="src/app.js?v=202612171248"></script>
+    <script type="module" src="src/app.js?v=202612181548"></script>
     <!-- A page newer than its code heals itself. If this page arrived ahead of
          its own scripts (an update caught halfway, with the old code still
          answering), the waiting version is taken and the page reloads — once. -->
     <script>
       (function () {
-        var V = '202612171248';
+        var V = '202612181548';
         window.addEventListener('load', function () {
           setTimeout(function () {
             if (window.__scaleStudioVersion === V || !('serviceWorker' in navigator)) return;

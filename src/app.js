@@ -1,22 +1,23 @@
 // app.js — screen flow, microphone capture and rendering.
 
-import { MAJOR_KEYS, MINOR_KEYS, buildScale, describeKey } from './music.js?v=202612171248';
-import { renderStaff, keySignatureGlyphs, followArrowMarkup } from './staff.js?v=202612171248';
-import { createInk } from './ink.js?v=202612171248';
-import { createFollower } from './follow.js?v=202612171248';
-import { createSparkle } from './sparkle.js?v=202612171248';
-import { createPetRoom } from './petroom.js?v=202612171248';
-import { SPRINT_FULL } from './pet.js?v=202612171248';
-import { createBuddy } from './buddy.js?v=202612171248';
-import { createSprintView } from './sprintview.js?v=202612171248';
-import { createTrillView } from './trillview.js?v=202612171248';
-import { createRhythmView } from './rhythmview.js?v=202612171248';
-import { createListenView } from './listenview.js?v=202612171248';
-import { createSheetView } from './sheetview.js?v=202612171248';
+import { MAJOR_KEYS, MINOR_KEYS, buildScale, describeKey } from './music.js?v=202612181548';
+import { renderStaff, keySignatureGlyphs, followArrowMarkup } from './staff.js?v=202612181548';
+import { createInk } from './ink.js?v=202612181548';
+import { createFollower } from './follow.js?v=202612181548';
+import { createSparkle } from './sparkle.js?v=202612181548';
+import { createPlayDot } from './playdot.js?v=202612181548';
+import { createPetRoom } from './petroom.js?v=202612181548';
+import { SPRINT_FULL } from './pet.js?v=202612181548';
+import { createBuddy } from './buddy.js?v=202612181548';
+import { createSprintView } from './sprintview.js?v=202612181548';
+import { createTrillView } from './trillview.js?v=202612181548';
+import { createRhythmView } from './rhythmview.js?v=202612181548';
+import { createListenView } from './listenview.js?v=202612181548';
+import { createSheetView } from './sheetview.js?v=202612181548';
 
 // Which version this code is: the page checks it against its own, and an update
 // caught halfway (new page, old code) heals itself. See the end of index.html.
-window.__scaleStudioVersion = '202612171248';
+window.__scaleStudioVersion = '202612181548';
 import {
   PitchDetector,
   midiToFreq,
@@ -24,17 +25,17 @@ import {
   quietLevel,
   hearLevel,
   strongLevel,
-} from './pitch.js?v=202612171248';
-import { analyzeTake, analyzeSightTake, gradeFor } from './analyze.js?v=202612171248';
-import { initLang, setLang, getLang, applyStatic, t } from './i18n.js?v=202612171248';
-import { generatePassage } from './sightreading.js?v=202612171248';
-import { createPlayer, countInPlan, secondsPerQuarter } from './playback.js?v=202612171248';
-import { renderScore } from './score.js?v=202612171248';
-import { summariseIntonation } from './intonation.js?v=202612171248';
-import * as Journal from './journal.js?v=202612171248';
-import { createTitleMusic } from './titlemusic.js?v=202612171248';
-import { canRecord, startRecording, recordStream, play as playRecording } from './recorder.js?v=202612171248';
-import { startOffline, applyUpdate, downloadSamples, samplesStored } from './offline.js?v=202612171248';
+} from './pitch.js?v=202612181548';
+import { analyzeTake, analyzeSightTake, gradeFor } from './analyze.js?v=202612181548';
+import { initLang, setLang, getLang, applyStatic, t } from './i18n.js?v=202612181548';
+import { generatePassage } from './sightreading.js?v=202612181548';
+import { createPlayer, countInPlan, secondsPerQuarter } from './playback.js?v=202612181548';
+import { renderScore } from './score.js?v=202612181548';
+import { summariseIntonation } from './intonation.js?v=202612181548';
+import * as Journal from './journal.js?v=202612181548';
+import { createTitleMusic } from './titlemusic.js?v=202612181548';
+import { canRecord, startRecording, recordStream, play as playRecording } from './recorder.js?v=202612181548';
+import { startOffline, applyUpdate, downloadSamples, samplesStored } from './offline.js?v=202612181548';
 import {
   STRINGS,
   FIFTHS,
@@ -43,7 +44,7 @@ import {
   nearestString,
   foldOctave,
   isInTune,
-} from './tuner.js?v=202612171248';
+} from './tuner.js?v=202612181548';
 
 const LANG = initLang();
 
@@ -240,6 +241,8 @@ const el = {
   liveCents: $('liveCents'),
   tunerMarker: $('tunerMarker'),
   levelBar: $('levelBar'),
+  showPlayed: $('showPlayed'),
+  playedOpt: $('playedOpt'),
   startBtn: $('startBtn'),
   stopBtn: $('stopBtn'),
 
@@ -345,6 +348,22 @@ function saveRegisters() {
     localStorage.setItem(REGISTER_KEY, JSON.stringify(state.registers));
   } catch {
     /* private mode — the choice lasts until the page closes */
+  }
+}
+
+// "Show what I'm playing" on the scale staff: the same opt-in helper Note Sprint
+// has, remembered on this device.
+const PLAYED_KEY = 'scaleStudio.showPlayed';
+
+function showPlayedOn() {
+  return Boolean(el.showPlayed?.checked);
+}
+
+function loadShowPlayed() {
+  try {
+    return localStorage.getItem(PLAYED_KEY) === 'on';
+  } catch {
+    return false;
   }
 }
 
@@ -4218,6 +4237,7 @@ function applyNotationVisibility() {
   const hide = Boolean(state.test) || !state.showNotation;
   el.staffCard.hidden = hide;
   el.memoryCard.hidden = !hide;
+  el.playedOpt.hidden = hide;
   el.notationBtn.hidden = Boolean(state.test);
   el.notationBtn.textContent = state.showNotation ? t('btn.hideNotation') : t('btn.showNotation');
   el.notationBtn.setAttribute('aria-pressed', String(!state.showNotation));
@@ -4246,6 +4266,7 @@ function clearFollowMarks() {
   if (!svg) return;
   followLayer(false)?.remove();
   svg.querySelector('g.staff-sparkle')?.remove();
+  svg.querySelector('g.staff-play-dot')?.remove();
   svg.querySelectorAll('ellipse.staff-head.is-wrong').forEach((head) => {
     head.classList.remove('is-wrong');
     head.setAttribute('fill', head.dataset.fill);
@@ -4677,6 +4698,7 @@ function onMicStalled() {
   }
   if (state.take) {
     state.take.sparkle?.remove();
+    state.take.playDot?.remove();
     state.take = null;
     state.phase = 'idle';
     el.stopBtn.hidden = true;
@@ -4924,11 +4946,21 @@ function beginTake() {
     lastMidi: null,
     done: false,
     peak: 0,
+    // Which note the follower is on: the lane of the live dot points here.
+    followTarget: 0,
+    playDot: null,
     // Keeps place in the scale as it is played, and marks a wrong note on the
     // staff with which way the written one lies.
     follow: createFollower(state.scale.sequence.map((n) => n.midi), (event) => {
       if (event.type === 'right' || event.type === 'wrong') paintFollow(event);
       armed.sparkle?.event(event);
+      const len = state.scale.sequence.length;
+      const next =
+        event.type === 'right' || event.type === 'found'
+          ? Math.min(event.index + 1, len - 1)
+          : event.index;
+      armed.followTarget = Math.max(0, Math.min(len - 1, next));
+      armed.playDot?.setTarget(armed.followTarget);
       // kept with the recording, so "Hear yourself" can play the sparkle back too
       armed.trail.push({ t: armed.at || 0, event });
     }),
@@ -4941,6 +4973,9 @@ function beginTake() {
   if (!state.test) {
     const staffSvg = el.staffHost.querySelector('svg.staff');
     armed.sparkle = createSparkle(staffSvg, { reveal: (x) => revealOnStaff(x, staffSvg) });
+    if (showPlayedOn()) {
+      armed.playDot = createPlayDot(staffSvg, state.scale.sequence, practiceRows);
+    }
   }
 
   // A practice take is recorded from the moment it is armed, so the first note's
@@ -5005,8 +5040,11 @@ function onFrame(frame) {
   // The needle answers the bow from the first frame, not from the first *scored*
   // note. A student watching for the app to hear them was looking at "—" for
   // seconds while the take's own start rule made up its mind; the readout is a
-  // rehearsal aid, so it may as well tell the truth immediately.
-  if (voiced) updateTuner(69 + 12 * Math.log2(frame.freq / 440));
+  // rehearsal aid, so it may as well tell the truth immediately. The staff dot
+  // follows the same frame, and goes quiet with it.
+  const liveMidi = voiced ? 69 + 12 * Math.log2(frame.freq / 440) : null;
+  if (voiced) updateTuner(liveMidi);
+  take.playDot?.frame(frame.t, liveMidi);
 
   if (!take.started) {
     // Two ways to start, and the second one exists because a phone needed it.
@@ -5043,14 +5081,13 @@ function onFrame(frame) {
   const elapsed = Math.max(0, frame.t - take.t0);
   take.frames.push({ t: elapsed, freq: frame.freq, clarity: frame.clarity, rms: frame.rms });
   take.at = elapsed;
-  take.follow?.frame(elapsed, voiced ? 69 + 12 * Math.log2(frame.freq / 440) : null);
+  take.follow?.frame(elapsed, liveMidi);
 
   if (voiced) {
     take.lastVoiced = elapsed;
-    const midiFloat = 69 + 12 * Math.log2(frame.freq / 440);
-    if (take.lastMidi == null || Math.abs(midiFloat - take.lastMidi) > 0.7) {
+    if (take.lastMidi == null || Math.abs(liveMidi - take.lastMidi) > 0.7) {
       take.noteCount += 1;
-      take.lastMidi = midiFloat;
+      take.lastMidi = liveMidi;
       listenBuddy?.note();
     }
   }
@@ -5122,6 +5159,8 @@ function finishTake() {
   if (!take || take.done) return;
   take.done = true;
   take.sparkle?.finish();
+  take.playDot?.remove();
+  take.playDot = null;
   state.phase = 'finishing';
 
   el.stopBtn.hidden = true;
@@ -5675,6 +5714,32 @@ el.testResultBack.addEventListener('click', goHome);
 
 el.startBtn.addEventListener('click', startListening);
 el.stopBtn.addEventListener('click', finishTake);
+
+if (el.showPlayed) {
+  el.showPlayed.checked = loadShowPlayed();
+  el.showPlayed.addEventListener('change', () => {
+    try {
+      localStorage.setItem(PLAYED_KEY, el.showPlayed.checked ? 'on' : 'off');
+    } catch {
+      /* private mode — the choice lasts until the page closes */
+    }
+    const take = state.take;
+    if (!take) return;
+    if (el.showPlayed.checked && !state.test) {
+      if (!take.playDot) {
+        take.playDot = createPlayDot(
+          el.staffHost.querySelector('svg.staff'),
+          state.scale.sequence,
+          practiceRows,
+        );
+      }
+      take.playDot?.setTarget(take.followTarget || 0);
+    } else {
+      take.playDot?.remove();
+      take.playDot = null;
+    }
+  });
+}
 el.inkPen.addEventListener('click', () => ink.toggle('pen'));
 el.inkErase.addEventListener('click', () => ink.toggle('erase'));
 el.inkUndo.addEventListener('click', () => ink.undo());
@@ -5814,6 +5879,7 @@ function cancelListening() {
   }
   state.phase = 'idle';
   state.take?.sparkle?.remove();
+  state.take?.playDot?.remove();
   state.take = null;
   // A sight-reading take has to go with the microphone. Left armed it would
   // keep swallowing frames — and scoring — on a screen nobody is looking at.
@@ -6234,4 +6300,14 @@ if (params.has('live')) {
   el.listenHint.textContent = t('hint.allTheWay');
   el.levelBar.firstElementChild.style.width = '58%';
   updateTuner(79.28);
+}
+if (params.has('scaleplay')) {
+  // Arms a scale take with no microphone, so a suite can play synthetic frames
+  // through routeFrame and read the live dot: ?scaleplay=C&helper=1.
+  if (el.views.practice.hidden) openScale(params.get('scaleplay') || 'C');
+  if (params.has('helper') && el.showPlayed) el.showPlayed.checked = params.get('helper') !== '0';
+  beginTake();
+  window.__routeFrame = (frame) => routeFrame(frame);
+  window.__scaleTake = () => state.take;
+  window.__scaleFinish = () => finishTake();
 }

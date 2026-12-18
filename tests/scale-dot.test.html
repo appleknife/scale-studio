@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Scale live dot integration</title>
+    <style>
+      body {
+        font: 14px/1.5 -apple-system, "Segoe UI", system-ui, sans-serif;
+        margin: 20px;
+        background: #faf7f1;
+        color: #221e19;
+      }
+      pre {
+        background: #fffdfa;
+        border: 1px solid #e8dfd1;
+        padding: 12px;
+        white-space: pre-wrap;
+      }
+      iframe {
+        position: fixed;
+        left: -4000px;
+        top: 0;
+        width: 1100px;
+        height: 900px;
+        border: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <pre id="report">running...</pre>
+    <iframe id="frame" title="scale studio"></iframe>
+    <script>
+      const problems = [];
+      const log = [];
+      const report = (name, ok, detail = '') => {
+        log.push(`${ok ? 'ok' : 'FAIL'} ${name}${detail ? ' - ' + detail : ''}`);
+        if (!ok) problems.push(name + (detail ? ': ' + detail : ''));
+      };
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const f = document.getElementById('frame');
+      f.addEventListener(
+        'load',
+        async () => {
+          try {
+            const w = f.contentWindow;
+            const d = f.contentDocument;
+            const until = async (check, budget = 5000) => {
+              const t0 = performance.now();
+              while (performance.now() - t0 < budget) {
+                if (check()) return true;
+                await wait(30);
+              }
+              return false;
+            };
+            await until(() => w.__scaleStudioReady && w.__scaleTake && w.__scaleTake());
+            const take = w.__scaleTake();
+            const seq = w.__scaleSeq();
+            const svg = d.querySelector('#staffHost svg.staff');
+            const dot = take && take.playDot;
+            const root = svg && svg.querySelector('.staff-play-dot');
+            report('helper take is armed with a dot', Boolean(take && dot && root && seq.length > 2));
+            report('dot starts hidden', Boolean(root && root.style.display === 'none'));
+
+            const head = (i) => {
+              const h = svg.querySelector(`ellipse.staff-head[data-i="${i}"]`);
+              return { cx: Number(h.getAttribute('cx')), cy: Number(h.getAttribute('cy')) };
+            };
+            const place = () => {
+              const m = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(
+                root.querySelector('.play-dot-marker').getAttribute('transform') || '',
+              );
+              return m ? { x: Number(m[1]), y: Number(m[2]) } : null;
+            };
+            const laneX = () => Number(root.querySelector('.play-dot-lane').getAttribute('x1'));
+            const freq = (m) => 440 * Math.pow(2, (m - 69) / 12);
+            let t = 0;
+            const feed = (midi, frames) => {
+              for (let i = 0; i < frames; i++) {
+                w.__routeFrame({ t, freq: freq(midi), clarity: 0.95, rms: 0.06 });
+                t += 0.03;
+              }
+            };
+
+            const h0 = head(0);
+            feed(seq[0], 1);
+            let at = place();
+            report('the first note shows the dot on the first note', root.style.display !== 'none' && Math.abs(at.x - (h0.cx + 15)) < 0.1 && root.classList.contains('is-on'));
+
+            // Hold the first note long enough for the follower to accept it: the
+            // lane should move on to the second written note while the pitch stays
+            // on the first.
+            feed(seq[0], 12);
+            const h1 = head(1);
+            report('after the first note the lane moves to the next note', Math.abs(laneX() - (h1.cx + 15)) < 0.1 && take.followTarget === 1, `lane ${laneX()} vs ${h1.cx + 15}`);
+
+            // Start the second note; before the follower's 100 ms dwell it is the
+            // note being played and is green, sitting at that note's own height.
+            feed(seq[1], 3);
+            at = place();
+            report('the next note lines the dot up and turns it green', Math.abs(at.x - (h1.cx + 15)) < 0.1 && Math.abs(at.y - h1.cy) < 0.2 && root.classList.contains('is-on'));
+
+            w.__scaleFinish();
+            report('finishing removes the dot from the staff', !svg.querySelector('.staff-play-dot'));
+          } catch (err) {
+            report('no exception', false, err.message + ' @ ' + (err.stack || '').split('\n')[1]);
+          }
+          const ok = !problems.length;
+          document.getElementById('report').textContent = `${ok ? 'SCALE DOT OK' : 'SCALE DOT FAILED'}\n${log.join('\n')}`;
+          document.title = ok ? 'SCALE DOT OK' : 'SCALE DOT FAILED';
+          fetch('/result', {
+            method: 'POST',
+            body: JSON.stringify({ stage: 'scale-dot', problems, log: log.join('\n') }, null, 2),
+          });
+        },
+        { once: true },
+      );
+      document.getElementById('frame').src = '../index.html?lang=en&scaleplay=1&helper=1#major/C';
+    </script>
+  </body>
+</html>

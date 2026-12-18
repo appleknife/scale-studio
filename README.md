@@ -255,6 +255,14 @@ If your studio starts a scale in a different octave, change the `octave` value f
 that key in [`src/music.js`](src/music.js) — the staff, the listening target and
 the scoring all follow from it.
 
+**Show what I'm playing** is a switch under the take. With it on, a dot rides in a
+lane beside the note the follower is on and moves with the pitch being played — it
+turns green when it lines up with that written note, so a student can see whether
+they are sharp, flat, or on the wrong degree while they play. It is off by default
+and remembered on the device; like Note Sprint's helper, it is a rehearsal aid and
+changes nothing in the score. It is hidden with the notation, and in a mock audition
+where the star and live tuner are hidden too.
+
 ---
 
 ### Writing on the staff
@@ -1337,6 +1345,7 @@ src/pitch.js          YIN pitch detector
 src/analyze.js        note segmentation, alignment, scoring, feedback
 src/tuner.js          open-string targets and the fifth checklist
 src/staff.js          treble-staff renderer (SVG)
+src/playdot.js        the scale screen's "show what I'm playing" dot
 src/score.js          eight bars of notation: beams, rests, dots, marks
 src/sightreading.js   level table and seeded passage generator
 src/onsets.js         bow-change detection (built, not wired in yet)

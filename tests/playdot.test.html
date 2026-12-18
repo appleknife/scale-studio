@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Live pitch dot</title>
+    <style>
+      body {
+        font: 14px/1.5 -apple-system, "Segoe UI", system-ui, sans-serif;
+        margin: 20px;
+        background: #faf7f1;
+        color: #221e19;
+      }
+      pre {
+        background: #fffdfa;
+        border: 1px solid #e8dfd1;
+        padding: 12px;
+        white-space: pre-wrap;
+      }
+      #stage {
+        width: 900px;
+      }
+    </style>
+  </head>
+  <body>
+    <pre id="report">running...</pre>
+    <div id="stage"></div>
+    <script type="module">
+      import { MAJOR_KEYS, buildScale } from '../src/music.js';
+      import { renderStaff } from '../src/staff.js';
+      import { createPlayDot, pitchY } from '../src/playdot.js';
+
+      const problems = [];
+      const log = [];
+      const check = (name, ok, detail = '') => {
+        log.push(`${ok ? 'ok' : 'FAIL'} ${name}${detail ? ' - ' + detail : ''}`);
+        if (!ok) problems.push(name + (detail ? ': ' + detail : ''));
+      };
+      const near = (a, b, eps = 0.08) => Math.abs(a - b) <= eps;
+      const place = (root) => {
+        const m = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(
+          root.querySelector('.play-dot-marker').getAttribute('transform') || '',
+        );
+        return m ? { x: Number(m[1]), y: Number(m[2]) } : null;
+      };
+      const headOf = (svg, i) => {
+        const h = svg.querySelector(`ellipse.staff-head[data-i="${i}"]`);
+        return { cx: Number(h.getAttribute('cx')), cy: Number(h.getAttribute('cy')) };
+      };
+      const mount = (scale, rows) => {
+        const stage = document.getElementById('stage');
+        stage.innerHTML = renderStaff(scale.sequence, { fifths: scale.fifths, rows });
+        const svg = stage.querySelector('svg.staff');
+        return { svg, dot: createPlayDot(svg, scale.sequence, rows) };
+      };
+
+      // 1. pitchY is linear between notes and symmetric outside them.
+      {
+        const pts = [[60, 118], [62, 107], [64, 96]];
+        check('midpoint between notes', near(pitchY(pts, 61), 112.5));
+        check('on a note', pitchY(pts, 62) === 107);
+        check('above the top', near(pitchY(pts, 65), 90.5));
+        check('below the bottom', near(pitchY(pts, 59), 123.5));
+      }
+
+      const major = (id, octaves) =>
+        buildScale(MAJOR_KEYS.find((c) => c.id === id), 0, 'major', 'melodic', octaves);
+
+      // 2. One line: the dot appears on the target lane, turns green when the
+      // pitch lines up, and moves away (not green) when sharp or flat.
+      {
+        const scale = major('C', 1);
+        const { svg, dot } = mount(scale, 1);
+        const root = svg.querySelector('.staff-play-dot');
+        check('dot starts hidden', root && root.style.display === 'none');
+        check('dot carries one lane and one marker', root.querySelectorAll('.play-dot-lane').length === 1 && root.querySelectorAll('.play-dot-marker').length === 1);
+
+        const k = 4;
+        const head = headOf(svg, k);
+        dot.setTarget(k);
+        dot.frame(1.0, scale.sequence[k].midi);
+        let at = place(root);
+        check('dot shown on a voiced frame', root.style.display !== 'none');
+        check('lane sits right of the target note', near(at.x, head.cx + 15) && near(Number(root.querySelector('.play-dot-lane').getAttribute('x1')), head.cx + 15));
+        check('dot sits on the written note when in tune', near(at.y, head.cy) && root.classList.contains('is-on'));
+
+        dot.frame(1.03, scale.sequence[k].midi + 0.9);
+        at = place(root);
+        check('sharp pitch lifts the dot and leaves it off', near(at.x, head.cx + 15) && at.y < head.cy - 2 && !root.classList.contains('is-on'), `y ${at.y.toFixed(1)} vs ${head.cy}`);
+
+        dot.frame(1.06, scale.sequence[k].midi - 0.9);
+        at = place(root);
+        check('flat pitch lowers the dot and leaves it off', at.y > head.cy + 2 && !root.classList.contains('is-on'), `y ${at.y.toFixed(1)} vs ${head.cy}`);
+
+        /* Silence hides the dot after a moment, but a short gap keeps it. */
+        dot.frame(2.0, null);
+        check('a fresh silence keeps the dot', root.style.display !== 'none');
+        dot.frame(2.3, null);
+        check('a longer silence hides the dot', root.style.display === 'none');
+
+        /* Advancing the target moves the lane to the next written note. */
+        const next = td(svg, k + 1);
+        dot.setTarget(k + 1);
+        dot.frame(3.0, scale.sequence[k + 1].midi);
+        at = place(root);
+        check('next target moves the lane', near(at.x, next.cx + 15) && near(at.y, next.cy) && root.classList.contains('is-on'));
+
+        dot.remove();
+        check('removing takes the dot out of the staff', !svg.querySelector('.staff-play-dot'));
+      }
+
+      // 3. Two lines: a dot on the second line reads that line's own heads, and
+      // does not use the first line's y for the same pitch.
+      {
+        const scale = major('C', 2);
+        const { svg, dot } = mount(scale, 2);
+        const root = svg.querySelector('.staff-play-dot');
+        const split = Math.ceil(scale.sequence.length / 2);
+        const k = split + 1;
+        const head = headOf(svg, k);
+        dot.setTarget(k);
+        dot.frame(1.0, scale.sequence[k].midi);
+        let at = place(root);
+        const lane = root.querySelector('.play-dot-lane');
+        check('two-line target sits on the lower line', near(at.y, head.cy) && Number(lane.getAttribute('y1')) > 150, `y ${at.y.toFixed(1)}, lane ${lane.getAttribute('y1')}`);
+        check('two-line lane is on the target note', near(at.x, head.cx + 15));
+
+        /* A low note while on the lower line: it takes the lower line's own C4. */
+        const low = scale.sequence.length - 1;
+        const lowHead = headOf(svg, low);
+        dot.frame(1.03, scale.sequence[low].midi - 0.1);
+        at = place(root);
+        check('a low pitch on the lower line reads the lower heads', near(at.y, lowHead.cy, 0.8) && Math.abs(at.y - headOf(svg, 0).cy) > 100, `y ${at.y.toFixed(1)} vs ${lowHead.cy}`);
+        dot.remove();
+      }
+
+      function td(svg, i) {
+        return headOf(svg, i);
+      }
+
+      const ok = !problems.length;
+      document.getElementById('report').textContent = `${ok ? 'PLAYDOT OK' : 'PLAYDOT FAILED'}\n${log.join('\n')}`;
+      document.title = ok ? 'PLAYDOT OK' : 'PLAYDOT FAILED';
+      fetch('/result', {
+        method: 'POST',
+        body: JSON.stringify({ stage: 'playdot', problems, log: log.join('\n') }, null, 2),
+      });
+    </script>
+  </body>
+</html>
