@@ -15,9 +15,9 @@
 // every browser); the breathing, blinking, wagging and hopping are CSS on the
 // pet's own parts.
 
-import * as Pet from './pet.js?v=202612181656';
-import { currentSeasons } from './season.js?v=202612181656';
-import { avatarMarkup, avatarItemIcon, avatarPortrait, skinFill, hairFill } from './avatarart.js?v=202612181656';
+import * as Pet from './pet.js?v=202612181802';
+import { currentSeasons } from './season.js?v=202612181802';
+import { avatarMarkup, avatarItemIcon, avatarPortrait, skinFill, hairFill } from './avatarart.js?v=202612181802';
 import {
   petMarkup,
   eggMarkup,
@@ -33,8 +33,8 @@ import {
   lookOf,
   STAGE_SCALE,
   HEART,
-} from './petart.js?v=202612181656';
-import { t, getLang } from './i18n.js?v=202612181656';
+} from './petart.js?v=202612181802';
+import { t, getLang } from './i18n.js?v=202612181802';
 
 const NS = 'http://www.w3.org/2000/svg';
 const FLOOR_Y = 268; // where feet stand
@@ -3131,6 +3131,12 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
     earnPractice,
     earnRecording,
     progressLine,
+    scaleBoost() {
+      const me = Pet.loadPet(profileId());
+      const left = Pet.boostLeft(me);
+      if (!me.pet || !left) return null;
+      return { left, name: me.pet.name || kindOf(me.pet) };
+    },
     /** Whether the pet is a chicken (which grows up into a hen). */
     isChick() {
       return Pet.loadPet(profileId()).pet?.species === 'chicken';

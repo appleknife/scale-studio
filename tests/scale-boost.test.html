@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Scale selection: boosted scales left</title>
+    <style>
+      body { font: 14px/1.5 -apple-system, "Segoe UI", system-ui, sans-serif; margin: 20px; background: #faf7f1; color: #221e19; }
+      pre { background: #fffdfa; border: 1px solid #e8dfd1; padding: 12px; white-space: pre-wrap; }
+      iframe { width: 1000px; height: 780px; border: 1px solid #e8dfd1; }
+    </style>
+  </head>
+  <body>
+    <pre id="report">running...</pre>
+    <iframe id="app" title="the app"></iframe>
+    <script type="module">
+      import * as Pet from '../src/pet.js';
+
+      const problems = [];
+      const log = [];
+      const report = (name, ok, detail = '') => {
+        log.push(`${ok ? 'ok' : 'FAIL'} ${name}${detail ? ' - ' + detail : ''}`);
+        if (!ok) problems.push(name + (detail ? ': ' + detail : ''));
+      };
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const frame = document.getElementById('app');
+      const load = () =>
+        new Promise((done) => {
+          frame.onload = done;
+          frame.src = `../index.html?lang=en&season=off&t=${Date.now()}`;
+        });
+      const clean = () => {
+        for (const key of Object.keys(localStorage)) {
+          if (key === 'scale-studio.journal.v2' || key.startsWith('scaleStudio.pet.v1.')) {
+            localStorage.removeItem(key);
+          }
+        }
+      };
+
+      (async () => {
+        try {
+          clean();
+          await load();
+          await wait(700);
+
+          let doc = frame.contentDocument;
+          doc.getElementById('openScalesBtn').click();
+          await wait(120);
+          let boost = doc.getElementById('scaleBoost');
+          report('without a pet the scale picker has no boost line', Boolean(boost && boost.hidden));
+
+          const profileId = JSON.parse(localStorage.getItem('scale-studio.journal.v2')).current;
+          const pet = Pet.emptyPet();
+          Pet.chooseEgg(pet, 'cat');
+          for (let i = 0; i < Pet.HATCH_TAKES; i += 1) {
+            Pet.earn(pet, { kind: 'scale', id: 'G', dayKey: '2026-11-10' });
+          }
+          Pet.hatch(pet, Date.now(), 0.9);
+          Pet.name(pet, 'Mochi');
+          pet.notes = 20;
+          const fed = Pet.feed(pet, 'berry', Date.now(), Pet.dayKeyOf());
+          Pet.savePet(profileId, pet);
+          report(
+            'a first snack starts the day boost with five scales left',
+            Boolean(fed && fed.boostStarted && Pet.boostLeft(Pet.loadPet(profileId)) === Pet.FED_BOOST),
+          );
+
+          await load();
+          await wait(700);
+          doc = frame.contentDocument;
+          doc.getElementById('openScalesBtn').click();
+          await wait(120);
+          boost = doc.getElementById('scaleBoost');
+          report(
+            'the scale picker shows how many boosted scales remain',
+            Boolean(
+              boost &&
+                !boost.hidden &&
+                boost.offsetWidth > 0 &&
+                boost.textContent.includes('5 boosted scales left today') &&
+                boost.textContent.includes('Mochi'),
+            ),
+            boost ? boost.textContent : 'no scaleBoost',
+          );
+
+          const one = Pet.loadPet(profileId);
+          const earned = Pet.earn(one, { kind: 'scale', id: 'G', dayKey: Pet.dayKeyOf() });
+          Pet.savePet(profileId, one);
+          report(
+            'one scale take uses one of the doubled takes',
+            Boolean(earned.boosted && Pet.boostLeft(one) === Pet.FED_BOOST - 1),
+          );
+
+          doc.getElementById('scalesBack').click();
+          await wait(120);
+          doc.getElementById('openScalesBtn').click();
+          await wait(120);
+          boost = doc.getElementById('scaleBoost');
+          report(
+            'returning to the scale picker updates the count',
+            Boolean(!boost.hidden && boost.textContent.includes('4 boosted scales left today')),
+            boost ? boost.textContent : 'no scaleBoost',
+          );
+
+          frame.style.width = '390px';
+          await wait(120);
+          const phoneRight = boost.getBoundingClientRect().right;
+          report(
+            'on a phone the boost line wraps inside the page',
+            phoneRight <= doc.documentElement.clientWidth + 0.5 &&
+              doc.documentElement.scrollWidth <= doc.documentElement.clientWidth + 1,
+            `right ${phoneRight.toFixed(1)}, page ${doc.documentElement.clientWidth}, scroll ${doc.documentElement.scrollWidth}`,
+          );
+          frame.style.width = '1000px';
+          await wait(80);
+
+          const zhFrame = document.createElement('iframe');
+          zhFrame.style.width = '1000px';
+          zhFrame.style.height = '780px';
+          document.body.appendChild(zhFrame);
+          await new Promise((done) => {
+            zhFrame.onload = done;
+            zhFrame.src = `../index.html?lang=zh&season=off&t=${Date.now()}`;
+          });
+          await wait(700);
+          const zdoc = zhFrame.contentDocument;
+          zdoc.getElementById('openScalesBtn').click();
+          await wait(120);
+          const zboost = zdoc.getElementById('scaleBoost');
+          report(
+            'the Chinese scale picker translates the boost line',
+            Boolean(
+              zboost &&
+                !zboost.hidden &&
+                zboost.textContent.includes('4 条加成音阶') &&
+                zboost.textContent.includes('Mochi'),
+            ),
+            zboost ? zboost.textContent : 'no scaleBoost',
+          );
+          zhFrame.remove();
+
+          for (let i = 0; i < Pet.FED_BOOST - 1; i += 1) {
+            const rest = Pet.loadPet(profileId);
+            Pet.earn(rest, { kind: 'scale', id: 'G', dayKey: Pet.dayKeyOf() });
+            Pet.savePet(profileId, rest);
+          }
+          doc.getElementById('scalesBack').click();
+          await wait(120);
+          doc.getElementById('openScalesBtn').click();
+          await wait(120);
+          boost = doc.getElementById('scaleBoost');
+          report(
+            'after the last boosted scale the line leaves the picker',
+            Boolean(boost.hidden && boost.textContent === ''),
+          );
+        } catch (err) {
+          problems.push(err.message);
+          log.push(`FAIL threw: ${err.message}`);
+        } finally {
+          clean();
+        }
+        document.getElementById('report').textContent = log.join('\n');
+        const ok = problems.length === 0;
+        document.title = ok ? 'SCALE BOOST OK' : 'SCALE BOOST: ' + problems.length + ' problems';
+        document.getElementById('report').textContent = (ok ? 'SCALE BOOST OK\n\n' : `SCALE BOOST: ${problems.length} problems\n\n`) + log.join('\n') + (problems.length ? '\n\n' + problems.join('\n') : '');
+        fetch('/result', { method: 'POST', body: JSON.stringify({ stage: 'scale-boost', problems, log: log.join('\n') }) }).catch(() => {});
+      })();
+    </script>
+  </body>
+</html>

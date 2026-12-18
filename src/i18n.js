@@ -886,6 +886,7 @@ export const S = {
   'pet.feed.note': ['Snacks are treats — {name} never goes hungry, and nothing bad happens if you skip a day.', '点心只是奖励——{name}不会饿着，哪天没喂也不会有坏事。'],
   'pet.boost.offer': ['A snack today and {name}’s next {n} practice takes count double for growing.', '今天喂一次点心，{name}接下来的 {n} 次练习都会算双倍成长。'],
   'pet.boost.left': ['Fed today: {n} more takes count double for {name}', '今天吃饱了：还有 {n} 次练习算双倍成长'],
+  'scale.boost.left': ['Growth boost: {n} boosted scales left today — each counts double for {name}', '成长加成：今天还有 {n} 条加成音阶——每条都给 {name} 双倍成长'],
   'pet.boost.used': ['Fed today — {name} used all of today’s double growth. More tomorrow!', '今天吃饱了——{name}今天的双倍成长用完了，明天还有！'],
   'pet.boost.say': ['I feel big and strong!', '我觉得自己又大又壮！'],
   'pet.trick.progress': ['Favourite snack ({fav}): {done}/{need} until {name} learns a new trick', '最爱的点心（{fav}）：{done}/{need}，{name}就会学会新把戏'],

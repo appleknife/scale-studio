@@ -251,6 +251,10 @@ spelling, so the grid shows twelve cards:
 The **Minor scales** tab is extra (NYSSMA does not ask for them at these levels,
 but a lot of the repertoire is minor) with natural, harmonic and melodic forms.
 
+When a pet has been fed today and is still growing, the scale picker shows a small
+line above the level tabs with how many boosted scales are left today. It updates
+when you come back from a take and goes away once today's boost is used up.
+
 If your studio starts a scale in a different octave, change the `octave` value for
 that key in [`src/music.js`](src/music.js) — the staff, the listening target and
 the scoring all follow from it.
@@ -1381,6 +1385,8 @@ tests/dsp.test.html   synthesised-audio tests for the detector and scoring
 tests/sightreading.test.html  720 generated passages against the level rules
 tests/sight-dot.test.html  the sight-reading live dot: follows notes, turns green on
                       pitch, shares the switch, and stays out of Test mode
+tests/scale-boost.test.html  the scale picker's pet boost line: appears after feeding,
+                      counts down and disappears when today's boost is used up, English and Chinese
 tests/onset-probe.html  can a bow change be heard? (parameter sweep)
 tests/rhythm-probe.html why repeated notes merge today
 tests/ui.test.html    click-through smoke test, including the mock-audition draw
