@@ -348,6 +348,12 @@ fetched only when a PDF is opened, then kept offline like the recorded violin.
   A take that sits entirely around 0.0045 — which is what an iPhone produces with
   gain control on — used to have the gate placed at 0.0068, *above its own notes*,
   and came back as "nothing heard" at the end of a perfectly good scale.
+* **A swell is not a repeated note.** Vibrato swings the loudness of a steady bow,
+  and on a long note that swing can take a couple of frames under the gate while
+  the pitch stays perfectly clear. Those frames used to split the note in two, so
+  the result put ×2 over a note that had only been played once. The analyst now
+  keeps the pieces together when the note's clear pitch carried through the dip;
+  a real lift, with the sound actually gone, is still counted as a repeat.
 * **The intonation lane is drawn under the notes themselves.** Each note gets a
   stem directly below it — up for sharp, down for flat, length for the amount,
   colour for the same three bands the staff uses — so "which notes were off" is a

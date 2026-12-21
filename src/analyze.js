@@ -4,8 +4,8 @@
 // This module is deliberately free of DOM and audio code so it can be tested
 // in isolation (see tests/dsp.test.html).
 
-import { median } from './pitch.js?v=202612211539';
-import { getLang, t } from './i18n.js?v=202612211539';
+import { median } from './pitch.js?v=202612211557';
+import { getLang, t } from './i18n.js?v=202612211557';
 
 export const DEFAULTS = {
   minClarity: 0.5,
@@ -411,15 +411,19 @@ export function analyzeTake(frames, expectedScale, options = {}) {
   for (const n of segmented.notes) for (const f of frames) if (f.t >= n.t0 && f.t <= n.t1) playing.push(f.rms);
   const playLevel = playing.length ? median(playing) : gate;
   const quietBelow = Math.max(gate, playLevel * 0.2);
-  /** The longest run of quiet in (from, to), in seconds. */
-  const quietIn = (from, to) => {
+  /**
+   * The longest run of quiet in (from, to), in seconds. A frame the note is
+   * still clearly carrying (`stillHeld`) does not count: loudness alone can
+   * dip under the gate for two frames in the middle of a held note.
+   */
+  const quietIn = (from, to, stillHeld = null) => {
     let best = 0;
     let runFrom = null;
     let last = from;
     for (const f of frames) {
       if (f.t <= from) continue;
       if (f.t >= to) break;
-      if (f.rms < quietBelow) {
+      if (f.rms < quietBelow && !(stillHeld && stillHeld(f))) {
         if (runFrom == null) runFrom = last;
       } else if (runFrom != null) {
         best = Math.max(best, f.t - runFrom);
@@ -444,7 +448,25 @@ export function analyzeTake(frames, expectedScale, options = {}) {
     // play the note again is three frames and more of real quiet. At 120 ms a
     // deliberate repeat with a short lift was glued into one note, and was no
     // longer pointed out.)
-    if (prev && prev.midi === n.midi && n.t0 - prev.t1 < 0.6 && quietIn(prev.t1, n.t0) < 0.075) {
+    //
+    // A held note is not lifted just because its loudness crossed the gate.
+    // Vibrato swings the level of a steady bow, and on a long note that swing
+    // can put two clear-pitched frames under the gate. The segmenter ends the
+    // note there and picks it up again when the level returns, leaving a ~90 ms
+    // "gap" that is actually the same continuous sound. If those frames still
+    // carry the note's pitch clearly, they are a dip in level, not silence, and
+    // the two pieces are one note — otherwise every loud-to-soft vibrato cycle
+    // reads as an extra bow and puts ×2 over a note played only once.
+    const stillSounding = (f) =>
+      f.freq > 0 &&
+      f.clarity >= o.minClarity &&
+      Math.abs(69 + 12 * Math.log2(f.freq / 440) - prev.pitch) <= o.jumpSemitones;
+    if (
+      prev &&
+      prev.midi === n.midi &&
+      n.t0 - prev.t1 < 0.6 &&
+      quietIn(prev.t1, n.t0, stillSounding) < 0.075
+    ) {
       const frames_ = prev.frames + n.frames;
       prev.pitch = (prev.pitch * prev.frames + n.pitch * n.frames) / frames_;
       prev.cents = (prev.pitch - prev.midi) * 100;

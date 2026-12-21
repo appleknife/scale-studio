@@ -41,13 +41,23 @@
           const frames = [];
           let t = 0;
           const sil = (s) => { for (let i = 0; i < Math.round(s / FR); i++) { frames.push({ t, freq: 0, clarity: 0, rms: 0.0004 }); t += FR; } };
-          const tone = (midi, s) => { for (let i = 0; i < Math.round(s / FR); i++) { frames.push({ t, freq: 440 * 2 ** ((midi - 69) / 12), clarity: 0.95, rms: 0.05 }); t += FR; } };
+          const tone = (midi, s, dips = null) => {
+            const n = Math.round(s / FR);
+            for (let i = 0; i < n; i++) {
+              // A steady bow's vibrato swings its loudness. `dips` puts a couple
+              // of clear-pitched frames just under the analysis gate mid-note.
+              const rms = dips && dips.includes(i) ? 0.0145 : 0.05;
+              frames.push({ t, freq: 440 * 2 ** ((midi - 69) / 12), clarity: 0.98, rms });
+              t += FR;
+            }
+          };
           sil(0.4);
           scale.sequence.forEach((n, i) => {
             const p = plan[i] || { times: 1 };
-            for (let k = 0; k < p.times; k++) {
-              tone(n.midi, p.times > 1 ? 0.33 : 0.6);
-              if (k < p.times - 1) sil(p.pause ? 0.7 : 0.09);
+            const times = p.times || 1;
+            for (let k = 0; k < times; k++) {
+              tone(n.midi, times > 1 ? 0.33 : 0.6, p.dips);
+              if (k < times - 1) sil(p.pause ? 0.7 : 0.09);
             }
             if ((plan.back || []).includes(i) && i > 0) {
               tone(scale.sequence[i - 1].midi, 0.3);
@@ -67,6 +77,17 @@
         }
         const clean = take({});
         eq('a clean scale has no repeats and no comment', [clean.stats.repeats, Boolean(tip(clean))], [0, false]);
+
+        // A long note held on one bow: vibrato makes two frames of each of four
+        // notes dip just below the gate while their pitch is still clear. Those
+        // are dips in loudness, not lifts, so none is a repeat or marked ×2.
+        const held = take({ 1: { dips: [8, 9] }, 3: { dips: [8, 9] }, 5: { dips: [8, 9] }, 10: { dips: [8, 9] } });
+        eq(
+          'a held note dipping under the gate is still one note',
+          [held.stats.repeats, held.stats.heard, held.notes.filter((n) => n.times > 1).length, Boolean(tip(held))],
+          [0, clean.stats.heard, 0, false],
+        );
+        eq('and it still scores as one clean scale', held.score, clean.score);
 
         const one = take({ 2: { times: 2 } });
         eq('one repeated note is found', spots(one), [['F♯4', 2, 'up', false]]);
