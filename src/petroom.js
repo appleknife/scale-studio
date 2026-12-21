@@ -15,9 +15,9 @@
 // every browser); the breathing, blinking, wagging and hopping are CSS on the
 // pet's own parts.
 
-import * as Pet from './pet.js?v=202612211557';
-import { currentSeasons } from './season.js?v=202612211557';
-import { avatarMarkup, avatarItemIcon, avatarPortrait, skinFill, hairFill } from './avatarart.js?v=202612211557';
+import * as Pet from './pet.js?v=202612212230';
+import { currentSeasons } from './season.js?v=202612212230';
+import { avatarMarkup, avatarItemIcon, avatarPortrait, skinFill, hairFill } from './avatarart.js?v=202612212230';
 import {
   petMarkup,
   eggMarkup,
@@ -33,8 +33,8 @@ import {
   lookOf,
   STAGE_SCALE,
   HEART,
-} from './petart.js?v=202612211557';
-import { t, getLang } from './i18n.js?v=202612211557';
+} from './petart.js?v=202612212230';
+import { t, getLang } from './i18n.js?v=202612212230';
 
 const NS = 'http://www.w3.org/2000/svg';
 const FLOOR_Y = 268; // where feet stand
@@ -1487,18 +1487,20 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
   /** The piece's solid shape as a grid over the room, one cell per unit: 1 = covered. */
   function coverMask(itemEl) {
     return new Promise((resolve) => {
+      // An answer always comes: a browser that never loads the picture must not
+      // leave the Hide & seek button waiting for ever.
+      setTimeout(() => resolve(null), 1500);
       try {
         const markup = new XMLSerializer().serializeToString(itemEl);
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">${markup}</svg>`;
-        const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+        const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
         const img = new Image();
-        img.onload = () => {
+        const read = () => {
           const c = document.createElement('canvas');
           c.width = 400;
           c.height = 300;
           const g = c.getContext('2d', { willReadFrequently: true });
           g.drawImage(img, 0, 0, 400, 300);
-          URL.revokeObjectURL(url);
           const data = g.getImageData(0, 0, 400, 300).data;
           // a summed-area table of solid cells (the shadow on the floor is see-through: not solid)
           const sat = new Uint32Array(401 * 301);
@@ -1510,6 +1512,13 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
             }
           }
           resolve(sat);
+        };
+        img.onload = () => {
+          try {
+            read();
+          } catch {
+            resolve(null); // the browser would not let the picture be read
+          }
         };
         img.onerror = () => resolve(null);
         img.src = url;
@@ -1538,7 +1547,7 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
     const inner = layers.pet?.querySelector('.pet-scale');
     if (!itemEl || !inner) return null;
     const sat = await coverMask(itemEl);
-    if (!sat) return null;
+    if (!sat) return { unmeasured: true };
     const box = inner.getBBox(); // the pet's outline in its own 100-unit box
     const base = PET_SCALE * (STAGE_SCALE[Pet.stageOf(pet.pet)] || 1);
     const crouch = HIDE[id]?.crouch;
@@ -1579,7 +1588,8 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
   // for the test pages: hide behind any spot, and come back out
   window.__petHide = {
     hide: async (id) => {
-      const fit = await fitBehind(id);
+      const got = await fitBehind(id);
+      const fit = got?.unmeasured ? null : got;
       busy = true; // stays put, as in a real game
       cancelAnimationFrame(raf);
       hidePet(id, fit);
@@ -1608,12 +1618,13 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
     // Only the pieces this pet fits behind, at this size.
     seekFitting = true;
     const fits = {};
-    for (const id of hideSpots()) {
-      const fit = await fitBehind(id).catch(() => null);
-      if (fit) fits[id] = fit;
-    }
+    const room = pet.room;
+    const found = await Promise.all(hideSpots().map(async (id) => [id, await fitBehind(id).catch(() => ({ unmeasured: true }))]));
+    // a piece that could not be measured is still a hiding place: the old fixed spot
+    for (const [id, fit] of found) if (fit) fits[id] = fit.unmeasured ? null : fit;
     seekFitting = false;
-    if (!pet.pet || busy || held || choosing || seek) return;
+    // the room may have been left, or changed, while the pieces were measured
+    if (!running || pet.room !== room || !pet.pet || busy || held || choosing || seek) return;
     const spots = Object.keys(fits);
     if (!spots.length) {
       say(t('pet.seek.nowhere'), 3600);

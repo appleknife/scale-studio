@@ -29,12 +29,14 @@ export function pitchY(points, midi) {
   const first = points[0];
   const last = points[points.length - 1];
   if (midi <= first[0]) {
-    const next = points[1];
+    // the next note on a different line or space: F and F♯ share one, and a
+    // slope between them is flat, which pinned the dot there
+    const next = points.find((p) => p[1] !== first[1]) || points[1];
     const slope = (next[1] - first[1]) / (next[0] - first[0]);
     return first[1] + (midi - first[0]) * slope;
   }
   if (midi >= last[0]) {
-    const prev = points[points.length - 2];
+    const prev = [...points].reverse().find((p) => p[1] !== last[1]) || points[points.length - 2];
     const slope = (last[1] - prev[1]) / (last[0] - prev[0]);
     return last[1] + (midi - last[0]) * slope;
   }

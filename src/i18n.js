@@ -1791,10 +1791,6 @@ export const S = {
     '还没有视奏记录。去视奏页面读一段试试。',
   ],
   'stats.noneMatching': ['Nothing here yet for the scales in this level.', '这个级别还没有对应的记录。'],
-  'stats.ignored': [
-    '{n} take(s) were set aside as test runs — a tap, a cough, or a take that ended before it began. They are not in any of these numbers.',
-    '有 {n} 次被当作测试录音排除了（点了一下、咳嗽，或者刚开始就结束的）——上面的数字里都没有它们。',
-  ],
   'log.win.totalLabel': ['Ready for the audition', '考试就绪'],
   'stats.ignored': [
     '{n} takes were set aside as test runs — a tap, a cough, or one that ended before it began. None of them are in these numbers.',

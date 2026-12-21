@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Sight reading clicks</title>
+<pre id="report">running</pre>
+<iframe id="app" style="width:820px;height:900px;border:0"></iframe>
+<script type="module">
+  import { pitchY } from '../src/playdot.js';
+  const problems = [];
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  try {
+    // The run's clicks start on its first beat, not its second.
+    const app = document.getElementById('app');
+    app.src = '../index.html?lang=en&season=off&sightplay=5&assist&seed=7&hold=0';
+    for (let i = 0; i < 400 && !app.contentWindow.__clickRunInfo; i++) await wait(20);
+    const w = app.contentWindow;
+    w.__clickLog = [];
+    for (let i = 0; i < 600 && !w.__clickRunInfo?.(); i++) await wait(20);
+    await wait(200);
+    const run = w.__clickRunInfo();
+    const beats = w.__clickLog
+      .map((e) => (e.perf + (e.when - e.now) * 1000 - run.perf0) / run.beatMs)
+      .filter((b) => b > -0.5);
+    [0, 1, 2, 3].forEach((n) => {
+      if (Math.abs(beats[n] - n) > 0.1) problems.push(`click ${n + 1} is on beat ${beats[n]?.toFixed(2)}, not ${n}`);
+    });
+    // Two notes on one line at the top (F5, F#5) must not pin the dot there.
+    const points = [[69, 50], [76, 20], [77, 15], [78, 15]];
+    if (!(pitchY(points, 81) < pitchY(points, 78))) problems.push('the dot stops at the top note');
+    const low = [[67, 60], [68, 60], [71, 45]];
+    if (!(pitchY(low, 64) > pitchY(low, 67))) problems.push('the dot stops at the bottom note');
+  } catch (err) {
+    problems.push(`exception: ${err.message}`);
+  }
+  document.getElementById('report').textContent = problems.length ? `SIGHT CLICKS FAILED\n${problems.join('\n')}` : 'SIGHT CLICKS OK';
+</script>

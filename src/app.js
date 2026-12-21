@@ -1,23 +1,23 @@
 // app.js — screen flow, microphone capture and rendering.
 
-import { MAJOR_KEYS, MINOR_KEYS, buildScale, describeKey } from './music.js?v=202612211557';
-import { renderStaff, keySignatureGlyphs, followArrowMarkup } from './staff.js?v=202612211557';
-import { createInk } from './ink.js?v=202612211557';
-import { createFollower } from './follow.js?v=202612211557';
-import { createSparkle } from './sparkle.js?v=202612211557';
-import { createPlayDot, createScorePlayDot } from './playdot.js?v=202612211557';
-import { createPetRoom } from './petroom.js?v=202612211557';
-import { SPRINT_FULL } from './pet.js?v=202612211557';
-import { createBuddy } from './buddy.js?v=202612211557';
-import { createSprintView } from './sprintview.js?v=202612211557';
-import { createTrillView } from './trillview.js?v=202612211557';
-import { createRhythmView } from './rhythmview.js?v=202612211557';
-import { createListenView } from './listenview.js?v=202612211557';
-import { createSheetView } from './sheetview.js?v=202612211557';
+import { MAJOR_KEYS, MINOR_KEYS, buildScale, describeKey } from './music.js?v=202612212230';
+import { renderStaff, keySignatureGlyphs, followArrowMarkup } from './staff.js?v=202612212230';
+import { createInk } from './ink.js?v=202612212230';
+import { createFollower } from './follow.js?v=202612212230';
+import { createSparkle } from './sparkle.js?v=202612212230';
+import { createPlayDot, createScorePlayDot } from './playdot.js?v=202612212230';
+import { createPetRoom } from './petroom.js?v=202612212230';
+import { SPRINT_FULL } from './pet.js?v=202612212230';
+import { createBuddy } from './buddy.js?v=202612212230';
+import { createSprintView } from './sprintview.js?v=202612212230';
+import { createTrillView } from './trillview.js?v=202612212230';
+import { createRhythmView } from './rhythmview.js?v=202612212230';
+import { createListenView } from './listenview.js?v=202612212230';
+import { createSheetView } from './sheetview.js?v=202612212230';
 
 // Which version this code is: the page checks it against its own, and an update
 // caught halfway (new page, old code) heals itself. See the end of index.html.
-window.__scaleStudioVersion = '202612211557';
+window.__scaleStudioVersion = '202612212230';
 import {
   PitchDetector,
   midiToFreq,
@@ -25,17 +25,17 @@ import {
   quietLevel,
   hearLevel,
   strongLevel,
-} from './pitch.js?v=202612211557';
-import { analyzeTake, analyzeSightTake, gradeFor } from './analyze.js?v=202612211557';
-import { initLang, setLang, getLang, applyStatic, t } from './i18n.js?v=202612211557';
-import { generatePassage } from './sightreading.js?v=202612211557';
-import { createPlayer, countInPlan, secondsPerQuarter } from './playback.js?v=202612211557';
-import { renderScore } from './score.js?v=202612211557';
-import { summariseIntonation } from './intonation.js?v=202612211557';
-import * as Journal from './journal.js?v=202612211557';
-import { createTitleMusic } from './titlemusic.js?v=202612211557';
-import { canRecord, startRecording, recordStream, play as playRecording } from './recorder.js?v=202612211557';
-import { startOffline, applyUpdate, downloadSamples, samplesStored } from './offline.js?v=202612211557';
+} from './pitch.js?v=202612212230';
+import { analyzeTake, analyzeSightTake, gradeFor } from './analyze.js?v=202612212230';
+import { initLang, setLang, getLang, applyStatic, t } from './i18n.js?v=202612212230';
+import { generatePassage } from './sightreading.js?v=202612212230';
+import { createPlayer, countInPlan, secondsPerQuarter } from './playback.js?v=202612212230';
+import { renderScore } from './score.js?v=202612212230';
+import { summariseIntonation } from './intonation.js?v=202612212230';
+import * as Journal from './journal.js?v=202612212230';
+import { createTitleMusic } from './titlemusic.js?v=202612212230';
+import { canRecord, startRecording, recordStream, play as playRecording } from './recorder.js?v=202612212230';
+import { startOffline, applyUpdate, downloadSamples, samplesStored } from './offline.js?v=202612212230';
 import {
   STRINGS,
   FIFTHS,
@@ -44,7 +44,7 @@ import {
   nearestString,
   foldOctave,
   isInTune,
-} from './tuner.js?v=202612211557';
+} from './tuner.js?v=202612212230';
 
 const LANG = initLang();
 
@@ -1986,7 +1986,9 @@ function clickAt(ctx, when, strength = 0.6, loud = false) {
 let clickRun = null;
 function runClickTrack(ctx, passage, plan) {
   clickRun = { ctx, plan, total: passage.bars.length * plan.clicks, perf0: performance.now() + 20 };
-  clicksFrom(performance.now());
+  // From the very first beat. (Asked for "the next beat after now", the 40 ms of
+  // grace in clicksFrom stepped over the downbeat, which is 20 ms away.)
+  clicksFrom(clickRun.perf0 - 1000);
 }
 
 /** Lay the run's clicks down again from the next beat after `perfNow`. */
