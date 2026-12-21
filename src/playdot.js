@@ -1,8 +1,8 @@
 // playdot.js — the "show what I'm playing" dot on a scale staff.
 //
-// The same idea as Note Sprint's helper: a dot in a lane beside the note the
-// follower is on, moving up and down with the pitch being played. It turns
-// green when it lines up with that written note. It decides nothing.
+// The same idea as Note Sprint's helper: a dot in a lane beside the note being
+// played, moving up and down with the pitch being played. It turns green when
+// it lines up with that written note. It decides nothing.
 
 const NS = 'http://www.w3.org/2000/svg';
 const LANE_OFFSET = 15; // right of the note head, clear of the stem and the star

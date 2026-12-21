@@ -87,17 +87,47 @@
             report('the first note shows the dot on the first note', root.style.display !== 'none' && Math.abs(at.x - (h0.cx + 15)) < 0.1 && root.classList.contains('is-on'));
 
             // Hold the first note long enough for the follower to accept it: the
-            // lane should move on to the second written note while the pitch stays
-            // on the first.
+            // dot belongs to the note being played, so the lane must stay on the
+            // first written note, still lined up and green.
             feed(seq[0], 12);
             const h1 = head(1);
-            report('after the first note the lane moves to the next note', Math.abs(laneX() - (h1.cx + 15)) < 0.1 && take.followTarget === 1, `lane ${laneX()} vs ${h1.cx + 15}`);
-
-            // Start the second note; before the follower's 100 ms dwell it is the
-            // note being played and is green, sitting at that note's own height.
-            feed(seq[1], 3);
             at = place();
-            report('the next note lines the dot up and turns it green', Math.abs(at.x - (h1.cx + 15)) < 0.1 && Math.abs(at.y - h1.cy) < 0.2 && root.classList.contains('is-on'));
+            report(
+              'holding the first note keeps the lane on the first note',
+              Math.abs(laneX() - (h0.cx + 15)) < 0.1 &&
+                take.followTarget === 0 &&
+                at &&
+                at.x === laneX() &&
+                Math.abs(at.y - h0.cy) < 0.2 &&
+                root.classList.contains('is-on'),
+              `lane ${laneX()}, target ${take.followTarget}`,
+            );
+
+            // Start the second note and hold it past the follower's 100 ms dwell:
+            // now it is the note being played, and the lane moves on to it.
+            feed(seq[1], 5);
+            at = place();
+            report(
+              'the second note is heard and the lane moves to it, green at its height',
+              Math.abs(laneX() - (h1.cx + 15)) < 0.1 &&
+                Math.abs(at.x - (h1.cx + 15)) < 0.1 &&
+                Math.abs(at.y - h1.cy) < 0.2 &&
+                take.followTarget === 1 &&
+                root.classList.contains('is-on'),
+            );
+
+            // Keep holding the second note: the lane must not run ahead to the
+            // third written note the way it used to.
+            feed(seq[1], 12);
+            at = place();
+            report(
+              'holding the second note keeps the lane on it',
+              Math.abs(laneX() - (h1.cx + 15)) < 0.1 &&
+                take.followTarget === 1 &&
+                Math.abs(at.y - h1.cy) < 0.2 &&
+                root.classList.contains('is-on'),
+              `lane ${laneX()}, target ${take.followTarget}`,
+            );
 
             w.__scaleFinish();
             report('finishing removes the dot from the staff', !svg.querySelector('.staff-play-dot'));

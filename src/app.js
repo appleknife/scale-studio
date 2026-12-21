@@ -1,23 +1,23 @@
 // app.js — screen flow, microphone capture and rendering.
 
-import { MAJOR_KEYS, MINOR_KEYS, buildScale, describeKey } from './music.js?v=202612181802';
-import { renderStaff, keySignatureGlyphs, followArrowMarkup } from './staff.js?v=202612181802';
-import { createInk } from './ink.js?v=202612181802';
-import { createFollower } from './follow.js?v=202612181802';
-import { createSparkle } from './sparkle.js?v=202612181802';
-import { createPlayDot, createScorePlayDot } from './playdot.js?v=202612181802';
-import { createPetRoom } from './petroom.js?v=202612181802';
-import { SPRINT_FULL } from './pet.js?v=202612181802';
-import { createBuddy } from './buddy.js?v=202612181802';
-import { createSprintView } from './sprintview.js?v=202612181802';
-import { createTrillView } from './trillview.js?v=202612181802';
-import { createRhythmView } from './rhythmview.js?v=202612181802';
-import { createListenView } from './listenview.js?v=202612181802';
-import { createSheetView } from './sheetview.js?v=202612181802';
+import { MAJOR_KEYS, MINOR_KEYS, buildScale, describeKey } from './music.js?v=202612211539';
+import { renderStaff, keySignatureGlyphs, followArrowMarkup } from './staff.js?v=202612211539';
+import { createInk } from './ink.js?v=202612211539';
+import { createFollower } from './follow.js?v=202612211539';
+import { createSparkle } from './sparkle.js?v=202612211539';
+import { createPlayDot, createScorePlayDot } from './playdot.js?v=202612211539';
+import { createPetRoom } from './petroom.js?v=202612211539';
+import { SPRINT_FULL } from './pet.js?v=202612211539';
+import { createBuddy } from './buddy.js?v=202612211539';
+import { createSprintView } from './sprintview.js?v=202612211539';
+import { createTrillView } from './trillview.js?v=202612211539';
+import { createRhythmView } from './rhythmview.js?v=202612211539';
+import { createListenView } from './listenview.js?v=202612211539';
+import { createSheetView } from './sheetview.js?v=202612211539';
 
 // Which version this code is: the page checks it against its own, and an update
 // caught halfway (new page, old code) heals itself. See the end of index.html.
-window.__scaleStudioVersion = '202612181802';
+window.__scaleStudioVersion = '202612211539';
 import {
   PitchDetector,
   midiToFreq,
@@ -25,17 +25,17 @@ import {
   quietLevel,
   hearLevel,
   strongLevel,
-} from './pitch.js?v=202612181802';
-import { analyzeTake, analyzeSightTake, gradeFor } from './analyze.js?v=202612181802';
-import { initLang, setLang, getLang, applyStatic, t } from './i18n.js?v=202612181802';
-import { generatePassage } from './sightreading.js?v=202612181802';
-import { createPlayer, countInPlan, secondsPerQuarter } from './playback.js?v=202612181802';
-import { renderScore } from './score.js?v=202612181802';
-import { summariseIntonation } from './intonation.js?v=202612181802';
-import * as Journal from './journal.js?v=202612181802';
-import { createTitleMusic } from './titlemusic.js?v=202612181802';
-import { canRecord, startRecording, recordStream, play as playRecording } from './recorder.js?v=202612181802';
-import { startOffline, applyUpdate, downloadSamples, samplesStored } from './offline.js?v=202612181802';
+} from './pitch.js?v=202612211539';
+import { analyzeTake, analyzeSightTake, gradeFor } from './analyze.js?v=202612211539';
+import { initLang, setLang, getLang, applyStatic, t } from './i18n.js?v=202612211539';
+import { generatePassage } from './sightreading.js?v=202612211539';
+import { createPlayer, countInPlan, secondsPerQuarter } from './playback.js?v=202612211539';
+import { renderScore } from './score.js?v=202612211539';
+import { summariseIntonation } from './intonation.js?v=202612211539';
+import * as Journal from './journal.js?v=202612211539';
+import { createTitleMusic } from './titlemusic.js?v=202612211539';
+import { canRecord, startRecording, recordStream, play as playRecording } from './recorder.js?v=202612211539';
+import { startOffline, applyUpdate, downloadSamples, samplesStored } from './offline.js?v=202612211539';
 import {
   STRINGS,
   FIFTHS,
@@ -44,7 +44,7 @@ import {
   nearestString,
   foldOctave,
   isInTune,
-} from './tuner.js?v=202612181802';
+} from './tuner.js?v=202612211539';
 
 const LANG = initLang();
 
@@ -2122,13 +2122,9 @@ function armSightTake(options = {}) {
     sequence.map((note) => note.midi),
     (event) => {
       if (sight.take !== take) return;
-      if (event.type === 'right' || event.type === 'found') {
-        take.followTarget = Math.min(event.index + 1, Math.max(0, sequence.length - 1));
-      } else if (event.type === 'wrong') {
-        take.followTarget = Math.max(0, Math.min(sequence.length - 1, event.index));
-      } else {
-        return;
-      }
+      // As on the scale staff, the lane marks the note being played now: the
+      // note just heard or, for a wrong note, the written note being tried.
+      take.followTarget = Math.max(0, Math.min(sequence.length - 1, event.index));
       take.playDot?.setTarget(take.followTarget);
     },
   );
@@ -5038,7 +5034,7 @@ function beginTake() {
     lastMidi: null,
     done: false,
     peak: 0,
-    // Which note the follower is on: the lane of the live dot points here.
+    // Which written note is being played now: the live dot's lane points here.
     followTarget: 0,
     playDot: null,
     // Keeps place in the scale as it is played, and marks a wrong note on the
@@ -5047,11 +5043,10 @@ function beginTake() {
       if (event.type === 'right' || event.type === 'wrong') paintFollow(event);
       armed.sparkle?.event(event);
       const len = state.scale.sequence.length;
-      const next =
-        event.type === 'right' || event.type === 'found'
-          ? Math.min(event.index + 1, len - 1)
-          : event.index;
-      armed.followTarget = Math.max(0, Math.min(len - 1, next));
+      // The dot stays on the note being played, not the one after it. A right
+      // or found note is the note just heard; a wrong note is the written note
+      // the student was trying.
+      armed.followTarget = Math.max(0, Math.min(len - 1, event.index));
       armed.playDot?.setTarget(armed.followTarget);
       // kept with the recording, so "Hear yourself" can play the sparkle back too
       armed.trail.push({ t: armed.at || 0, event });

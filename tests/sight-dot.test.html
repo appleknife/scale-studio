@@ -138,27 +138,53 @@
           };
 
           feed(seq[0], 1);
+          at = place(root);
           report(
-            'holding the first note moves the lane to the second written note',
+            'holding the first note keeps the lane on the first written note',
             Boolean(
-              take.followTarget === 1 &&
-                heads[1] &&
-                Math.abs(laneX(root) - (heads[1].x + 15)) < 0.1,
+              take.followTarget === 0 &&
+                heads[0] &&
+                at &&
+                Math.abs(laneX(root) - (heads[0].x + 15)) < 0.1 &&
+                Math.abs(at.x - (heads[0].x + 15)) < 0.1 &&
+                Math.abs(at.y - heads[0].y) < 0.1 &&
+                root.classList.contains('is-on'),
             ),
             `target ${take.followTarget}, lane ${laneX(root)}`,
           );
 
-          feed(seq[1], 1);
+          // Hold the second note past the follower's 100 ms dwell: it is the note
+          // being played now, so the lane moves on to it.
+          feed(seq[1], 5);
           at = place(root);
           report(
-            'the next written note turns the dot green at its height',
+            'the second written note is heard and the lane moves to it, green at its height',
             Boolean(
               at &&
                 heads[1] &&
+                take.followTarget === 1 &&
+                Math.abs(laneX(root) - (heads[1].x + 15)) < 0.1 &&
                 Math.abs(at.x - (heads[1].x + 15)) < 0.1 &&
                 Math.abs(at.y - heads[1].y) < 0.1 &&
                 root.classList.contains('is-on'),
             ),
+            `target ${take.followTarget}, lane ${laneX(root)}`,
+          );
+
+          // Keep holding it: the lane must not run ahead to the third written note.
+          feed(seq[1], 12);
+          at = place(root);
+          report(
+            'holding the second written note keeps the lane on it',
+            Boolean(
+              at &&
+                heads[1] &&
+                take.followTarget === 1 &&
+                Math.abs(laneX(root) - (heads[1].x + 15)) < 0.1 &&
+                Math.abs(at.y - heads[1].y) < 0.1 &&
+                root.classList.contains('is-on'),
+            ),
+            `target ${take.followTarget}, lane ${laneX(root)}`,
           );
 
           feed(seq[1] + 0.8, 1);

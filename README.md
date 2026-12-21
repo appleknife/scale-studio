@@ -260,9 +260,10 @@ that key in [`src/music.js`](src/music.js) — the staff, the listening target a
 the scoring all follow from it.
 
 **Show what I'm playing** is a switch under the take. With it on, a dot rides in a
-lane beside the note the follower is on and moves with the pitch being played — it
-turns green when it lines up with that written note, so a student can see whether
-they are sharp, flat, or on the wrong degree while they play. It is off by default
+lane beside the note being played and moves with the pitch being played — it stays
+on that note while it is held, moves on when the next note is heard, and turns green
+when it lines up with that written note, so a student can see whether they are
+sharp, flat, or on the wrong degree while they play. It is off by default
 and remembered on the device; like Note Sprint's helper, it is a rehearsal aid and
 changes nothing in the score. It is hidden with the notation, and in a mock audition
 where the star and live tuner are hidden too. The sight-reading screen has the same
