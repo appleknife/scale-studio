@@ -454,6 +454,9 @@ percentages above.
 * Let the first note ring for a moment; the take starts on the first sustained
   pitch it hears.
 * Press **Finish early** if you want to stop a take without waiting for silence.
+* Press **Restart** while a scale take is running to throw that attempt away and
+  start again from the first note on the same microphone. A discarded attempt is
+  not scored or logged.
 * If you have several microphones, the browser remembers the choice **per site**.
   Change it in the padlock/aA menu → Site settings → Microphone, then press *Start
   listening* again (a take already running stays on the old input).
@@ -1392,6 +1395,8 @@ tests/dsp.test.html   synthesised-audio tests for the detector and scoring
 tests/sightreading.test.html  720 generated passages against the level rules
 tests/sight-dot.test.html  the sight-reading live dot: follows notes, turns green on
                       pitch, shares the switch, and stays out of Test mode
+tests/scale-restart.test.html  Restart discards the active scale take, clears its
+                      live marks, stays armed, and scores only the fresh attempt
 tests/scale-boost.test.html  the scale picker's pet boost line: appears after feeding,
                       counts down and disappears when today's boost is used up, English and Chinese
 tests/onset-probe.html  can a bow change be heard? (parameter sweep)

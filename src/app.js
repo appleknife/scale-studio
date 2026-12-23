@@ -1,23 +1,23 @@
 // app.js — screen flow, microphone capture and rendering.
 
-import { MAJOR_KEYS, MINOR_KEYS, buildScale, describeKey } from './music.js?v=202612212230';
-import { renderStaff, keySignatureGlyphs, followArrowMarkup } from './staff.js?v=202612212230';
-import { createInk } from './ink.js?v=202612212230';
-import { createFollower } from './follow.js?v=202612212230';
-import { createSparkle } from './sparkle.js?v=202612212230';
-import { createPlayDot, createScorePlayDot } from './playdot.js?v=202612212230';
-import { createPetRoom } from './petroom.js?v=202612212230';
-import { SPRINT_FULL } from './pet.js?v=202612212230';
-import { createBuddy } from './buddy.js?v=202612212230';
-import { createSprintView } from './sprintview.js?v=202612212230';
-import { createTrillView } from './trillview.js?v=202612212230';
-import { createRhythmView } from './rhythmview.js?v=202612212230';
-import { createListenView } from './listenview.js?v=202612212230';
-import { createSheetView } from './sheetview.js?v=202612212230';
+import { MAJOR_KEYS, MINOR_KEYS, buildScale, describeKey } from './music.js?v=202612231650';
+import { renderStaff, keySignatureGlyphs, followArrowMarkup } from './staff.js?v=202612231650';
+import { createInk } from './ink.js?v=202612231650';
+import { createFollower } from './follow.js?v=202612231650';
+import { createSparkle } from './sparkle.js?v=202612231650';
+import { createPlayDot, createScorePlayDot } from './playdot.js?v=202612231650';
+import { createPetRoom } from './petroom.js?v=202612231650';
+import { SPRINT_FULL } from './pet.js?v=202612231650';
+import { createBuddy } from './buddy.js?v=202612231650';
+import { createSprintView } from './sprintview.js?v=202612231650';
+import { createTrillView } from './trillview.js?v=202612231650';
+import { createRhythmView } from './rhythmview.js?v=202612231650';
+import { createListenView } from './listenview.js?v=202612231650';
+import { createSheetView } from './sheetview.js?v=202612231650';
 
 // Which version this code is: the page checks it against its own, and an update
 // caught halfway (new page, old code) heals itself. See the end of index.html.
-window.__scaleStudioVersion = '202612212230';
+window.__scaleStudioVersion = '202612231650';
 import {
   PitchDetector,
   midiToFreq,
@@ -25,17 +25,17 @@ import {
   quietLevel,
   hearLevel,
   strongLevel,
-} from './pitch.js?v=202612212230';
-import { analyzeTake, analyzeSightTake, gradeFor } from './analyze.js?v=202612212230';
-import { initLang, setLang, getLang, applyStatic, t } from './i18n.js?v=202612212230';
-import { generatePassage } from './sightreading.js?v=202612212230';
-import { createPlayer, countInPlan, secondsPerQuarter } from './playback.js?v=202612212230';
-import { renderScore } from './score.js?v=202612212230';
-import { summariseIntonation } from './intonation.js?v=202612212230';
-import * as Journal from './journal.js?v=202612212230';
-import { createTitleMusic } from './titlemusic.js?v=202612212230';
-import { canRecord, startRecording, recordStream, play as playRecording } from './recorder.js?v=202612212230';
-import { startOffline, applyUpdate, downloadSamples, samplesStored } from './offline.js?v=202612212230';
+} from './pitch.js?v=202612231650';
+import { analyzeTake, analyzeSightTake, gradeFor } from './analyze.js?v=202612231650';
+import { initLang, setLang, getLang, applyStatic, t } from './i18n.js?v=202612231650';
+import { generatePassage } from './sightreading.js?v=202612231650';
+import { createPlayer, countInPlan, secondsPerQuarter } from './playback.js?v=202612231650';
+import { renderScore } from './score.js?v=202612231650';
+import { summariseIntonation } from './intonation.js?v=202612231650';
+import * as Journal from './journal.js?v=202612231650';
+import { createTitleMusic } from './titlemusic.js?v=202612231650';
+import { canRecord, startRecording, recordStream, play as playRecording } from './recorder.js?v=202612231650';
+import { startOffline, applyUpdate, downloadSamples, samplesStored } from './offline.js?v=202612231650';
 import {
   STRINGS,
   FIFTHS,
@@ -44,7 +44,7 @@ import {
   nearestString,
   foldOctave,
   isInTune,
-} from './tuner.js?v=202612212230';
+} from './tuner.js?v=202612231650';
 
 const LANG = initLang();
 
@@ -248,6 +248,8 @@ const el = {
   playedOpt: $('playedOpt'),
   startBtn: $('startBtn'),
   stopBtn: $('stopBtn'),
+  takeActions: $('takeActions'),
+  restartBtn: $('restartBtn'),
 
   resultBack: $('resultBack'),
   scoreRing: $('scoreRing'),
@@ -4426,6 +4428,8 @@ function resetListenUI() {
   el.live.hidden = true;
   el.levelBar.hidden = true;
   el.stopBtn.hidden = true;
+  el.restartBtn.hidden = true;
+  el.takeActions.hidden = true;
   el.startBtn.hidden = false;
   el.startBtn.disabled = false;
   el.startBtn.textContent = t('btn.startListening');
@@ -4792,6 +4796,8 @@ function onMicStalled() {
     state.take = null;
     state.phase = 'idle';
     el.stopBtn.hidden = true;
+    el.restartBtn.hidden = true;
+    el.takeActions.hidden = true;
     el.startBtn.hidden = false;
     el.startBtn.disabled = false;
     el.startBtn.textContent = t('btn.startListening');
@@ -5084,7 +5090,9 @@ function beginTake() {
   el.startBtn.hidden = true;
   el.startBtn.disabled = false;
   el.startBtn.textContent = t('btn.startListening');
+  el.takeActions.hidden = false;
   el.stopBtn.hidden = false;
+  el.restartBtn.hidden = false;
   // No tuner during a mock audition: a judge gives nothing away either.
   el.live.hidden = Boolean(state.test);
   el.levelBar.hidden = false;
@@ -5114,6 +5122,35 @@ function beginTake() {
       }
     }, 45000);
   }
+}
+
+/**
+ * Throw away the take in progress and arm a fresh one on the same microphone.
+ * A discarded attempt is neither scored nor logged; Restart stays on the screen
+ * so a stumble does not mean leaving the scale or reopening the microphone.
+ */
+function restartTake() {
+  const take = state.take;
+  if (!take || take.done || (state.phase !== 'armed' && state.phase !== 'taking')) return;
+  take.done = true;
+  take.sparkle?.remove();
+  take.playDot?.remove();
+  take.playDot = null;
+  if (take.rec) {
+    const rec = take.rec;
+    take.rec = null;
+    // Invalidate this recording before stopping it, so its Blob can never
+    // arrive as the replay for the fresh take.
+    scaleReplayToken += 1;
+    rec.stop();
+  }
+  state.take = null;
+  state.phase = 'idle';
+  // Keep the microphone and its audio context open: beginTake arms on the
+  // same stream, so an iPhone does not need another permission prompt.
+  beginTake();
+  levelSmooth = 0;
+  if (el.levelBar.firstElementChild) el.levelBar.firstElementChild.style.width = '0%';
 }
 
 function onFrame(frame) {
@@ -5253,6 +5290,8 @@ function finishTake() {
   state.phase = 'finishing';
 
   el.stopBtn.hidden = true;
+  el.restartBtn.hidden = true;
+  el.takeActions.hidden = true;
   el.live.hidden = true;
   el.levelBar.hidden = true;
 
@@ -5803,6 +5842,7 @@ el.testResultBack.addEventListener('click', goHome);
 
 el.startBtn.addEventListener('click', startListening);
 el.stopBtn.addEventListener('click', finishTake);
+el.restartBtn.addEventListener('click', restartTake);
 
 const storedShowPlayed = loadShowPlayed();
 if (el.showPlayed) {
@@ -6389,14 +6429,18 @@ if (params.has('testbar')) {
   setStatus(true, t('status.listening'));
   el.listenHint.textContent = t('hint.beginTest');
   el.startBtn.hidden = true;
+  el.takeActions.hidden = false;
   el.stopBtn.hidden = false;
+  el.restartBtn.hidden = false;
   el.levelBar.hidden = false;
   el.levelBar.firstElementChild.style.width = '46%';
 }
 if (params.has('live')) {
   // Paints the listening state without a microphone (visual checks only).
   el.startBtn.hidden = true;
+  el.takeActions.hidden = false;
   el.stopBtn.hidden = false;
+  el.restartBtn.hidden = false;
   el.live.hidden = false;
   el.levelBar.hidden = false;
   setStatus(true, t('status.listeningScale'));

@@ -3896,6 +3896,46 @@ dialog .primary-btn {
   transform: scale(0.98);
 }
 
+/* Finish and Restart sit together while a take is running. Restart is the
+   quieter outline button beside the solid Finish: a stumble can be discarded
+   and the first note tried again without leaving the scale. */
+.take-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 12px;
+  width: 100%;
+  max-width: 440px;
+}
+
+.take-actions[hidden] {
+  display: none;
+}
+
+.take-actions .finish-btn {
+  flex: 1 1 170px;
+  width: auto;
+}
+
+.restart-btn {
+  min-height: 56px;
+  padding: 14px 24px;
+  font-size: 15px;
+  font-weight: 500;
+  border-color: var(--line-strong);
+  touch-action: manipulation;
+}
+
+.restart-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.restart-btn:active {
+  transform: scale(0.98);
+}
+
 /* ── Marks on the staff: pen, box eraser, undo ─────────────────────────── */
 
 .ink-tools {

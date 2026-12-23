@@ -2104,6 +2104,7 @@ export const STATIC = {
   '1 oct': '1 个八度',
   '2 oct': '2 个八度',
   'I’m finished': '我拉完了',
+  'Restart': '重新开始',
   Pen: '笔',
   Erase: '擦除',
   Undo: '撤销',
