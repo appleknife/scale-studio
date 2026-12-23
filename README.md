@@ -251,9 +251,11 @@ spelling, so the grid shows twelve cards:
 The **Minor scales** tab is extra (NYSSMA does not ask for them at these levels,
 but a lot of the repertoire is minor) with natural, harmonic and melodic forms.
 
-When a pet has been fed today and is still growing, the scale picker shows a small
-line above the level tabs with how many boosted scales are left today. It updates
-when you come back from a take and goes away once today's boost is used up.
+When a pet has been fed today, the scale picker shows a small line above the level
+tabs with how many boosted scales are left today. It updates when you come back
+from a take and goes away once today's boost is used up. Growing up on a boosted
+take does not wipe out the help that is left: the remaining boosted takes stay
+double and stay counted, in the pet room and on the picker, until they are used.
 
 If your studio starts a scale in a different octave, change the `octave` value for
 that key in [`src/music.js`](src/music.js) — the staff, the listening target and
@@ -458,7 +460,10 @@ percentages above.
   start again from the first note on the same microphone. A discarded attempt is
   not scored or logged. The press answers with a short rewind: the arrow spins
   backwards, the button flares, rings bloom around it and a "Fresh start" badge
-  lifts off while the staff is swept clean.
+  lifts off while the staff is swept clean. Restart does not spend any of the
+  pet's feeding boost: it stays untouched until the fresh take is finished, and
+  then exactly one boosted take counts. When that take uses the boost, the pet's
+  toast says "Double growth" so the doubled help is visible rather than implied.
 * If you have several microphones, the browser remembers the choice **per site**.
   Change it in the padlock/aA menu → Site settings → Microphone, then press *Start
   listening* again (a take already running stays on the old input).
@@ -541,6 +546,14 @@ sight-reading table for that level.
   rather than from the clock, and the listening suite walks it at both layouts —
   eight bars, four rows at phone width and two at full width, visible at every step.
   Putting the old division back fails the suite with "crossed 3 of 8 bars".
+* **The moving line keeps going at the end of a row.** On an iPad the reader saw the
+  bar stall near the end of the first row, as if the exercise had finished halfway.
+  On a row's final note there is no next notehead to glide toward, so the playhead
+  was parked on that head for the whole note and only jumped to the next row when
+  its first note began. It now carries on to the row's closing barline for the
+  length of the final note, then hands over to the first note of the next row.
+  The listening suite walks every row at phone and tablet widths and fails if any
+  sample on a row stops moving forward or stops short of its barline.
 * Every passage has a **seed**, so `?sight=5&seed=4471` always gives the same eight
   bars. A teacher can put one passage on a projector, or send the link to a class.
 * The line sits on the staff, opens on a chord tone, steps more than it leaps,
@@ -1400,6 +1413,8 @@ tests/sight-dot.test.html  the sight-reading live dot: follows notes, turns gree
 tests/scale-restart.test.html  Restart discards the active scale take, clears its
                       live marks, stays armed, plays its rewind animation, cleans
                       up the effect and scores only the fresh attempt
+tests/scale-restart-boost.test.html  Restart spends no pet feeding boost; finishing
+                      the fresh take uses one doubled helping even if it grows the pet up
 tests/scale-boost.test.html  the scale picker's pet boost line: appears after feeding,
                       counts down and disappears when today's boost is used up, English and Chinese
 tests/onset-probe.html  can a bow change be heard? (parameter sweep)

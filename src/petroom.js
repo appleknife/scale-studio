@@ -15,9 +15,9 @@
 // every browser); the breathing, blinking, wagging and hopping are CSS on the
 // pet's own parts.
 
-import * as Pet from './pet.js?v=202612231815';
-import { currentSeasons } from './season.js?v=202612231815';
-import { avatarMarkup, avatarItemIcon, avatarPortrait, skinFill, hairFill } from './avatarart.js?v=202612231815';
+import * as Pet from './pet.js?v=202612231856';
+import { currentSeasons } from './season.js?v=202612231856';
+import { avatarMarkup, avatarItemIcon, avatarPortrait, skinFill, hairFill } from './avatarart.js?v=202612231856';
 import {
   petMarkup,
   eggMarkup,
@@ -33,8 +33,8 @@ import {
   lookOf,
   STAGE_SCALE,
   HEART,
-} from './petart.js?v=202612231815';
-import { t, getLang } from './i18n.js?v=202612231815';
+} from './petart.js?v=202612231856';
+import { t, getLang } from './i18n.js?v=202612231856';
 
 const NS = 'http://www.w3.org/2000/svg';
 const FLOOR_Y = 268; // where feet stand
@@ -2429,13 +2429,15 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
     const stage = Pet.stageOf(a);
     const left = Pet.growthToNext(a);
     const name = esc(a.name);
+    const boost = Pet.boostLeft(pet)
+      ? `<span class="grow-boost">⚡ ${t('pet.boost.left', { n: Pet.boostLeft(pet), name })}</span>`
+      : '';
     let body;
     if (left) {
       const pct = Math.round((left.done / left.need) * 100);
       body = `<div class="grow-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${left.need}" aria-valuenow="${left.done}">
           <span class="grow-fill" style="width:${pct}%"></span></div>
-        <span class="grow-text">${t(left.next === 'kid' ? 'pet.grow.toKid' : 'pet.grow.toGrown', { done: left.done, need: left.need, name })}</span>
-        ${Pet.boostLeft(pet) ? `<span class="grow-boost">⚡ ${t('pet.boost.left', { n: Pet.boostLeft(pet), name })}</span>` : ''}`;
+        <span class="grow-text">${t(left.next === 'kid' ? 'pet.grow.toKid' : 'pet.grow.toGrown', { done: left.done, need: left.need, name })}</span>`;
     } else if (Pet.canChooseNextEgg(pet)) {
       body = `<span class="grow-text is-grown">${t('pet.grown', { name })}</span>
         <button class="primary-btn small" type="button" data-act="choose-next">${t('pet.next.btn')}</button>`;
@@ -2446,7 +2448,7 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
     return `<div class="pet-grow">
         <div class="grow-head"><span class="grow-stage is-${stage}">${t(`pet.stage.${stage}`)}</span>
           <button class="link-btn" type="button" data-act="rename">✎ ${t('pet.rename')}</button></div>
-        ${body}
+        ${body}${boost}
       </div>`;
   }
 
@@ -2520,10 +2522,8 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
     const a = pet.pet;
     const name = esc(a.name);
     const left = Pet.boostLeft(pet);
-    const grown = Pet.stageOf(a) === 'grown';
-    const boost = grown
-      ? ''
-      : a.fedDay === Pet.dayKeyOf()
+    const boost =
+      a.fedDay === Pet.dayKeyOf()
         ? `<li>⚡ ${left ? t('pet.boost.left', { n: left, name }) : t('pet.boost.used', { name })}</li>`
         : `<li>⚡ ${t('pet.boost.offer', { n: Pet.FED_BOOST, name })}</li>`;
     const next = Pet.toNextTrick(a);

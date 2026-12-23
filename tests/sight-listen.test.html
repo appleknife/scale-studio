@@ -532,9 +532,30 @@
           (s) => s.opacity !== '0.85' || !Number.isFinite(s.x) || !Number.isFinite(s.y1) || s.y2 <= s.y1,
         );
         const rows = [...new Set(steps.map((s) => Math.round(s.y1)))].sort((a, b) => a - b);
+        // An iPad reader saw the moving bar freeze near the end of the first row.
+        // On the last note of a row there is no note to its right, so movePlayhead
+        // used to leave it parked on that head for the whole note, until the next
+        // row began. It must keep travelling to that row's closing barline instead:
+        // every consecutive sample on the same row has to move strictly right, and
+        // each row has to carry the line well past its final notehead.
+        const stalls = steps.filter((st, k) => {
+          const prev = steps[k - 1];
+          return prev && Math.abs(st.y1 - prev.y1) < 1 && st.x <= prev.x + 0.01;
+        });
+        const meta = w.__sightWalkMeta;
+        const lastRows = [...new Set(meta.anchors.map((a) => Math.round(a.top)))].map((top) => {
+          const row = meta.anchors.filter((a) => Math.round(a.top) === top);
+          return { top, last: row[row.length - 1] };
+        });
+        const shortRows = lastRows.filter(({ top, last }) => {
+          const onRow = steps.filter((st) => Math.round(st.y1 + 12) === top);
+          const furthest = Math.max(...onRow.map((st) => st.x));
+          return !Number.isFinite(last.rowEnd) || furthest < last.x + (last.rowEnd - last.x) * 0.5;
+        });
         log.push(
           `line at ${width}px: ${steps.length} steps · bars ${seen.join(',')} · ` +
-            `rows ${rows.length} · invisible ${hidden.length}`,
+            `rows ${rows.length} · invisible ${hidden.length} · stalled ${stalls.length} · ` +
+            `stopped-short ${shortRows.length}`,
         );
         if (!walked) problems.push(`the line never walked at ${width}px`);
         if (seen.length !== 8) problems.push(`the line crossed ${seen.length} of 8 bars at ${width}px`);
@@ -549,6 +570,19 @@
         });
         if (jumps.length) {
           problems.push(`the line jumped backwards ${jumps.length} times at ${width}px (seed ${seed})`);
+        }
+        if (stalls.length) {
+          const at = stalls[0];
+          problems.push(
+            `the moving line stalled at the end of a row ${stalls.length} times at ${width}px ` +
+              `(seed ${seed}, bar ${at.bar}, x ${at.x.toFixed(1)})`,
+          );
+        }
+        if (shortRows.length) {
+          problems.push(
+            `the line stopped on the last notehead instead of carrying on to the barline in ` +
+              `${shortRows.length} row(s) at ${width}px (seed ${seed})`,
+          );
         }
         // Two bars to a system is the phone's layout; four is the wide one.
         const systems = width < 560 ? 4 : 2;

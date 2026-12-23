@@ -128,6 +128,26 @@
         eq('a second snack the same day adds no more boost', [P.feed(p, 'cookie', Date.now(), day).boostStarted, P.boostLeft(p, day)], [false, 0]);
         eq('the next day starts unboosted', P.boostLeft(p, '2026-12-03'), 0);
 
+        // Growing up on a boosted take must not erase the help that is left.
+        const adult = P.emptyPet();
+        P.chooseEgg(adult, 'dog');
+        for (let i = 0; i < P.HATCH_TAKES; i += 1) P.earn(adult, { kind: 'scale', id: 'G', dayKey: '2026-12-01' });
+        P.hatch(adult, 0, 0.9);
+        P.name(adult, 'Biscuit');
+        adult.notes = 20;
+        adult.pet.growth = 2 * P.GROW_TAKES - 1;
+        const nextDay = '2026-12-04';
+        eq('a nearly grown pet still starts the feeding boost', P.feed(adult, 'berry', Date.now(), nextDay)?.boostStarted, true);
+        const crossed = P.earn(adult, { kind: 'scale', id: 'G', dayKey: nextDay });
+        eq('the boosted take that grows it up counts double', [P.stageOf(adult.pet), adult.pet.growth], ['grown', 2 * P.GROW_TAKES + 1]);
+        eq('growing up leaves the other boosted takes', [crossed.boosted, P.boostLeft(adult, nextDay)], [true, P.FED_BOOST - 1]);
+        const afterGrown = P.earn(adult, { kind: 'scale', id: 'D', dayKey: nextDay });
+        eq('a grown pet still uses a remaining boosted take and doubles its growth', [afterGrown.boosted, adult.pet.growth, P.boostLeft(adult, nextDay)], [true, 2 * P.GROW_TAKES + 3, P.FED_BOOST - 2]);
+        eq('a second snack that day does not restart or remove it', [P.feed(adult, 'cookie', Date.now(), nextDay).boostStarted, P.boostLeft(adult, nextDay)], [false, P.FED_BOOST - 2]);
+        eq('the next day still starts unboosted', P.boostLeft(adult, '2026-12-05'), 0);
+        const adultSnack = P.feed(adult, 'berry', Date.now(), '2026-12-05');
+        eq('a grown-up pet can start a fresh feeding boost too', [P.stageOf(adult.pet), adultSnack?.boostStarted, P.boostLeft(adult, '2026-12-05')], ['grown', true, P.FED_BOOST]);
+
         const learned = [];
         for (let i = 0; i < P.TRICK_EVERY * P.TRICKS.length + 3; i += 1) {
           const m = P.feed(p, 'treat', Date.now(), day);

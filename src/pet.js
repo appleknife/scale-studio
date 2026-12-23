@@ -874,10 +874,15 @@ export function dayKeyOf(ms = Date.now()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-/** Double-growth takes left today: FED_BOOST on a day it was fed, less those used. */
+/**
+ * Double-growth takes left today: FED_BOOST on a day it was fed, less those used.
+ * Growing up does not cancel the help that is left: reaching adult size on a
+ * boosted take used to hide all the remaining boosted takes from the pet room
+ * and the scale picker. The pet keeps them, and they stay doubled, until used.
+ */
 export function boostLeft(pet, dayKey = dayKeyOf()) {
   const a = pet.pet;
-  if (!a || a.fedDay !== dayKey || stageOf(a) === 'grown') return 0;
+  if (!a || a.fedDay !== dayKey) return 0;
   const used = a.boost && a.boost.day === dayKey ? a.boost.used : 0;
   return Math.max(0, FED_BOOST - used);
 }
@@ -1057,8 +1062,9 @@ export function feed(pet, snackId, now = Date.now(), dayKey = dayKeyOf(now)) {
   pet.pet.fullness = Math.min(100, fullness(pet, now) + snack.fill);
   pet.pet.fedAt = now;
   pet.pet.snacks = (pet.pet.snacks || 0) + 1;
-  // The first snack of the day switches on the growth boost for today.
-  const boostStarted = pet.pet.fedDay !== dayKey && stageOf(pet.pet) !== 'grown';
+  // The first snack of the day switches on the growth boost for today. It is
+  // offered at every age: being grown up must not silently lose a snack's help.
+  const boostStarted = pet.pet.fedDay !== dayKey;
   pet.pet.fedDay = dayKey;
   let learned = null;
   if (snack.favourite) {

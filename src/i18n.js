@@ -880,6 +880,7 @@ export const S = {
   'pet.toast.grew': ['{name} grew a little!', '{name} 长大了一点！'],
   'pet.toast.grewUp': ['{name} is all grown up!', '{name} 完全长大啦！'],
   'pet.toast.grewHen': ['{name} has grown into a hen!', '{name} 长成母鸡啦！'],
+  'pet.toast.boosted': ['Double growth', '双倍成长'],
   'pet.feed': ['Snacks', '点心'],
   'pet.decorate': ['Decorate', '装饰'],
   'pet.fav': ['favourite', '最爱'],

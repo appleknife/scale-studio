@@ -1,23 +1,23 @@
 // app.js — screen flow, microphone capture and rendering.
 
-import { MAJOR_KEYS, MINOR_KEYS, buildScale, describeKey } from './music.js?v=202612231815';
-import { renderStaff, keySignatureGlyphs, followArrowMarkup } from './staff.js?v=202612231815';
-import { createInk } from './ink.js?v=202612231815';
-import { createFollower } from './follow.js?v=202612231815';
-import { createSparkle } from './sparkle.js?v=202612231815';
-import { createPlayDot, createScorePlayDot } from './playdot.js?v=202612231815';
-import { createPetRoom } from './petroom.js?v=202612231815';
-import { SPRINT_FULL } from './pet.js?v=202612231815';
-import { createBuddy } from './buddy.js?v=202612231815';
-import { createSprintView } from './sprintview.js?v=202612231815';
-import { createTrillView } from './trillview.js?v=202612231815';
-import { createRhythmView } from './rhythmview.js?v=202612231815';
-import { createListenView } from './listenview.js?v=202612231815';
-import { createSheetView } from './sheetview.js?v=202612231815';
+import { MAJOR_KEYS, MINOR_KEYS, buildScale, describeKey } from './music.js?v=202612231856';
+import { renderStaff, keySignatureGlyphs, followArrowMarkup } from './staff.js?v=202612231856';
+import { createInk } from './ink.js?v=202612231856';
+import { createFollower } from './follow.js?v=202612231856';
+import { createSparkle } from './sparkle.js?v=202612231856';
+import { createPlayDot, createScorePlayDot } from './playdot.js?v=202612231856';
+import { createPetRoom } from './petroom.js?v=202612231856';
+import { SPRINT_FULL } from './pet.js?v=202612231856';
+import { createBuddy } from './buddy.js?v=202612231856';
+import { createSprintView } from './sprintview.js?v=202612231856';
+import { createTrillView } from './trillview.js?v=202612231856';
+import { createRhythmView } from './rhythmview.js?v=202612231856';
+import { createListenView } from './listenview.js?v=202612231856';
+import { createSheetView } from './sheetview.js?v=202612231856';
 
 // Which version this code is: the page checks it against its own, and an update
 // caught halfway (new page, old code) heals itself. See the end of index.html.
-window.__scaleStudioVersion = '202612231815';
+window.__scaleStudioVersion = '202612231856';
 import {
   PitchDetector,
   midiToFreq,
@@ -25,17 +25,17 @@ import {
   quietLevel,
   hearLevel,
   strongLevel,
-} from './pitch.js?v=202612231815';
-import { analyzeTake, analyzeSightTake, gradeFor } from './analyze.js?v=202612231815';
-import { initLang, setLang, getLang, applyStatic, t } from './i18n.js?v=202612231815';
-import { generatePassage } from './sightreading.js?v=202612231815';
-import { createPlayer, countInPlan, secondsPerQuarter } from './playback.js?v=202612231815';
-import { renderScore } from './score.js?v=202612231815';
-import { summariseIntonation } from './intonation.js?v=202612231815';
-import * as Journal from './journal.js?v=202612231815';
-import { createTitleMusic } from './titlemusic.js?v=202612231815';
-import { canRecord, startRecording, recordStream, play as playRecording } from './recorder.js?v=202612231815';
-import { startOffline, applyUpdate, downloadSamples, samplesStored } from './offline.js?v=202612231815';
+} from './pitch.js?v=202612231856';
+import { analyzeTake, analyzeSightTake, gradeFor } from './analyze.js?v=202612231856';
+import { initLang, setLang, getLang, applyStatic, t } from './i18n.js?v=202612231856';
+import { generatePassage } from './sightreading.js?v=202612231856';
+import { createPlayer, countInPlan, secondsPerQuarter } from './playback.js?v=202612231856';
+import { renderScore } from './score.js?v=202612231856';
+import { summariseIntonation } from './intonation.js?v=202612231856';
+import * as Journal from './journal.js?v=202612231856';
+import { createTitleMusic } from './titlemusic.js?v=202612231856';
+import { canRecord, startRecording, recordStream, play as playRecording } from './recorder.js?v=202612231856';
+import { startOffline, applyUpdate, downloadSamples, samplesStored } from './offline.js?v=202612231856';
 import {
   STRINGS,
   FIFTHS,
@@ -44,7 +44,7 @@ import {
   nearestString,
   foldOctave,
   isInTune,
-} from './tuner.js?v=202612231815';
+} from './tuner.js?v=202612231856';
 
 const LANG = initLang();
 
@@ -1333,6 +1333,20 @@ function sightAnchors(passage, svg) {
       });
     }
   }
+  // Where each row ends, so the moving line can travel to the barline during
+  // a row's final note instead of waiting on that note's head until the next
+  // row starts. The bar boxes are the engraver's own geometry: the right edge
+  // of a row's last box is that row's closing barline.
+  const edges = [];
+  for (const box of svg.querySelectorAll('.score-bar-box')) {
+    const r = box.getBBox();
+    if (!r.width) continue;
+    edges.push({ top: r.y, right: r.x + r.width });
+  }
+  for (const anchor of anchors) {
+    const onRow = edges.filter((edge) => Math.abs(edge.top - anchor.top) < 1);
+    anchor.rowEnd = onRow.length ? Math.max(...onRow.map((edge) => edge.right)) : anchor.x;
+  }
   return anchors;
 }
 
@@ -1395,13 +1409,14 @@ function movePlayhead(sight, at) {
   const here = anchors[i];
   const next = anchors[i + 1];
   const through = Math.min(1, Math.max(0, (at - here.start) / Math.max(0.001, here.dur)));
-  // The last note of a system must not be joined to the first note of the next
-  // one: the line would slide all the way back to the left edge of the page and
-  // then jump down a row. The glide only makes sense between notes on the same
-  // staff, so across a system break the playhead waits at the note that is
-  // sounding and lands on the next row's first note when it starts.
+  // A note glides toward the next note on its own staff. At the end of a row
+  // there is no note to its right, so it carries on to the closing barline for
+  // the length of the final note and hands over to the next row's first note
+  // when that begins. It must keep moving there: waiting on the last head made
+  // the playhead look frozen halfway through the passage on an iPad.
   const sameRow = Boolean(next) && Math.abs(next.top - here.top) < 1;
-  const x = calm || !sameRow ? here.x : here.x + (next.x - here.x) * through;
+  const toX = sameRow ? next.x : Math.max(here.x, here.rowEnd ?? here.x);
+  const x = calm ? here.x : here.x + (toX - here.x) * through;
   const top = Math.min(here.top, here.bottom) - 12;
   const bottom = Math.max(here.top, here.bottom) + 12;
   playhead.line.setAttribute('x1', String(x));
@@ -2891,7 +2906,7 @@ let toastTimer = 0;
  * "+5 ♪" after a counted take: the pet noticed. A scale not yet played today
  * gets more: a bonus line, the total counting up, and a burst of notes.
  */
-function petToast(amount, warmed, bonus = 0, kind = 'scale', grew = null, wished = 0, wishId = '') {
+function petToast(amount, warmed, bonus = 0, kind = 'scale', grew = null, wished = 0, wishId = '', boosted = false) {
   if (!amount || !el.petToast) return;
   const name = petRoom.name();
   const line = grew
@@ -2904,6 +2919,11 @@ function petToast(amount, warmed, bonus = 0, kind = 'scale', grew = null, wished
   // Everything paid on top of the take itself: today's new key, and the key the
   // pet asked for. The take's own notes show at once and the rest counts up.
   const topped = bonus + wished;
+  // The feeding boost is confirmed under the pet's line rather than as another
+  // badge beside the pill, so a phone's toast keeps fitting on screen.
+  const growth = boosted
+    ? `<span class="pet-toast-bonus pet-toast-growth">⚡ ${t('pet.toast.boosted')}</span>`
+    : '';
   const extra = [
     bonus
       ? `<span class="pet-toast-bonus">${t(kind === 'sight' ? 'pet.toast.newSight' : kind === 'sprint' ? 'pet.toast.newSprint' : kind === 'rhythm' ? 'pet.toast.newRhythm' : kind === 'trill' ? 'pet.toast.newTrill' : kind === 'piece' ? 'pet.toast.newPiece' : 'pet.toast.newScale', { n: bonus })}</span>`
@@ -2915,8 +2935,8 @@ function petToast(amount, warmed, bonus = 0, kind = 'scale', grew = null, wished
   el.petToast.innerHTML =
     `${petRoom.portrait()}<span class="pet-toast-text"><span class="pet-toast-top">` +
     `<span class="pet-toast-n">+${topped ? amount - topped : amount} ♪</span>` +
-    `<span class="pet-toast-line">${line}</span></span>${extra}</span>`;
-  el.petToast.classList.toggle('has-bonus', Boolean(topped));
+    `<span class="pet-toast-line">${line}</span></span>${growth}</span>${extra}`;
+  el.petToast.classList.toggle('has-bonus', Boolean(topped || boosted));
   el.petToast.hidden = false;
   el.petToast.classList.remove('is-in');
   void el.petToast.offsetWidth;
@@ -2925,7 +2945,7 @@ function petToast(amount, warmed, bonus = 0, kind = 'scale', grew = null, wished
   toastTimer = setTimeout(() => {
     el.petToast.hidden = true;
     document.querySelectorAll('.note-burst').forEach((n) => n.remove());
-  }, topped ? 4200 + (wished ? 600 : 0) : 3200);
+  }, topped || boosted ? 4200 + (wished ? 600 : 0) : 3200);
 
   if (!topped) return;
   // Once the toast has landed, the total counts up by the bonus and notes burst
@@ -3860,7 +3880,16 @@ function noteTake(tag, cardId = null, score = 0, details = null, { small = false
   if (counted && (tag === 'scales' || tag === 'sight' || tag === 'sprint' || tag === 'trill' || tag === 'vibrato' || tag === 'rhythm' || tag === 'piece')) {
     const kind = tag === 'scales' ? 'scale' : tag;
     const earned = petRoom.earnTake({ kind, id: cardId || '', dayKey: today, octaves: details?.octaves || 1, small });
-    petToast(earned.amount, earned.warmed, earned.bonus, kind, earned.grew, earned.wished, cardId || '');
+    petToast(
+      earned.amount,
+      earned.warmed,
+      earned.bonus,
+      kind,
+      earned.grew,
+      earned.wished,
+      cardId || '',
+      earned.boosted,
+    );
   }
   if (cardId && counted) Journal.noteScale(journal, cardId, today, score);
   // Sight reading is filed per level, not per passage: a level VI page is a
@@ -6257,6 +6286,7 @@ if (params.has('sightwalk')) {
         x: Math.round(a.x),
         y: Math.round(a.y),
         top: Math.round(a.top),
+        rowEnd: Math.round(a.rowEnd ?? a.x),
       })),
     };
     const steps = [];
