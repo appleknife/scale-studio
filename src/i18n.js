@@ -1192,6 +1192,7 @@ export const S = {
   'status.scaleDone': ['Scale {n} done', '第 {n} 条完成'],
   'status.waitingMic': ['Waiting for the microphone', '正在等待麦克风'],
   'status.micUnavailable': ['Microphone unavailable', '麦克风不可用'],
+  'restart.fresh': ['Fresh start', '从头开始'],
 
   'hint.begin': [
     'No rush — the take begins the moment you play your first note.',

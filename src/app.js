@@ -1,23 +1,23 @@
 // app.js — screen flow, microphone capture and rendering.
 
-import { MAJOR_KEYS, MINOR_KEYS, buildScale, describeKey } from './music.js?v=202612231650';
-import { renderStaff, keySignatureGlyphs, followArrowMarkup } from './staff.js?v=202612231650';
-import { createInk } from './ink.js?v=202612231650';
-import { createFollower } from './follow.js?v=202612231650';
-import { createSparkle } from './sparkle.js?v=202612231650';
-import { createPlayDot, createScorePlayDot } from './playdot.js?v=202612231650';
-import { createPetRoom } from './petroom.js?v=202612231650';
-import { SPRINT_FULL } from './pet.js?v=202612231650';
-import { createBuddy } from './buddy.js?v=202612231650';
-import { createSprintView } from './sprintview.js?v=202612231650';
-import { createTrillView } from './trillview.js?v=202612231650';
-import { createRhythmView } from './rhythmview.js?v=202612231650';
-import { createListenView } from './listenview.js?v=202612231650';
-import { createSheetView } from './sheetview.js?v=202612231650';
+import { MAJOR_KEYS, MINOR_KEYS, buildScale, describeKey } from './music.js?v=202612231815';
+import { renderStaff, keySignatureGlyphs, followArrowMarkup } from './staff.js?v=202612231815';
+import { createInk } from './ink.js?v=202612231815';
+import { createFollower } from './follow.js?v=202612231815';
+import { createSparkle } from './sparkle.js?v=202612231815';
+import { createPlayDot, createScorePlayDot } from './playdot.js?v=202612231815';
+import { createPetRoom } from './petroom.js?v=202612231815';
+import { SPRINT_FULL } from './pet.js?v=202612231815';
+import { createBuddy } from './buddy.js?v=202612231815';
+import { createSprintView } from './sprintview.js?v=202612231815';
+import { createTrillView } from './trillview.js?v=202612231815';
+import { createRhythmView } from './rhythmview.js?v=202612231815';
+import { createListenView } from './listenview.js?v=202612231815';
+import { createSheetView } from './sheetview.js?v=202612231815';
 
 // Which version this code is: the page checks it against its own, and an update
 // caught halfway (new page, old code) heals itself. See the end of index.html.
-window.__scaleStudioVersion = '202612231650';
+window.__scaleStudioVersion = '202612231815';
 import {
   PitchDetector,
   midiToFreq,
@@ -25,17 +25,17 @@ import {
   quietLevel,
   hearLevel,
   strongLevel,
-} from './pitch.js?v=202612231650';
-import { analyzeTake, analyzeSightTake, gradeFor } from './analyze.js?v=202612231650';
-import { initLang, setLang, getLang, applyStatic, t } from './i18n.js?v=202612231650';
-import { generatePassage } from './sightreading.js?v=202612231650';
-import { createPlayer, countInPlan, secondsPerQuarter } from './playback.js?v=202612231650';
-import { renderScore } from './score.js?v=202612231650';
-import { summariseIntonation } from './intonation.js?v=202612231650';
-import * as Journal from './journal.js?v=202612231650';
-import { createTitleMusic } from './titlemusic.js?v=202612231650';
-import { canRecord, startRecording, recordStream, play as playRecording } from './recorder.js?v=202612231650';
-import { startOffline, applyUpdate, downloadSamples, samplesStored } from './offline.js?v=202612231650';
+} from './pitch.js?v=202612231815';
+import { analyzeTake, analyzeSightTake, gradeFor } from './analyze.js?v=202612231815';
+import { initLang, setLang, getLang, applyStatic, t } from './i18n.js?v=202612231815';
+import { generatePassage } from './sightreading.js?v=202612231815';
+import { createPlayer, countInPlan, secondsPerQuarter } from './playback.js?v=202612231815';
+import { renderScore } from './score.js?v=202612231815';
+import { summariseIntonation } from './intonation.js?v=202612231815';
+import * as Journal from './journal.js?v=202612231815';
+import { createTitleMusic } from './titlemusic.js?v=202612231815';
+import { canRecord, startRecording, recordStream, play as playRecording } from './recorder.js?v=202612231815';
+import { startOffline, applyUpdate, downloadSamples, samplesStored } from './offline.js?v=202612231815';
 import {
   STRINGS,
   FIFTHS,
@@ -44,7 +44,7 @@ import {
   nearestString,
   foldOctave,
   isInTune,
-} from './tuner.js?v=202612231650';
+} from './tuner.js?v=202612231815';
 
 const LANG = initLang();
 
@@ -4421,6 +4421,7 @@ function revealOnStaff(x, svg, host = el.staffHost) {
 }
 
 function resetListenUI() {
+  clearRestartFx();
   el.listenCard.classList.remove('is-live');
   el.listenStatus.classList.remove('is-live');
   el.listenText.textContent = t('status.ready');
@@ -5151,6 +5152,59 @@ function restartTake() {
   beginTake();
   levelSmooth = 0;
   if (el.levelBar.firstElementChild) el.levelBar.firstElementChild.style.width = '0%';
+  playRestartFx();
+}
+
+// The visible "rewind" that accompanies a discarded take. It lives above the
+// controls for barely a second and is removed afterwards, so it leaves no
+// nodes, timers or classes behind in the practice screen.
+let restartFxTimer = 0;
+
+function clearRestartFx() {
+  if (restartFxTimer) {
+    clearTimeout(restartFxTimer);
+    restartFxTimer = 0;
+  }
+  document.getElementById('restartFx')?.remove();
+  el.restartBtn?.classList.remove('is-rewinding');
+  el.staffCard?.classList.remove('is-rewinding');
+  el.listenCard?.classList.remove('is-rewinding');
+}
+
+function playRestartFx() {
+  const btn = el.restartBtn;
+  if (!btn) return;
+  clearRestartFx();
+  const rect = btn.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+
+  const fx = document.createElement('div');
+  fx.className = 'restart-fx';
+  fx.id = 'restartFx';
+  fx.style.setProperty('--fx-x', `${rect.left + rect.width / 2}px`);
+  fx.style.setProperty('--fx-y', `${rect.top + rect.height / 2}px`);
+  fx.innerHTML = [
+    '<span class="restart-halo" aria-hidden="true"></span>',
+    '<span class="restart-orbit restart-orbit--outer" aria-hidden="true"></span>',
+    '<span class="restart-orbit restart-orbit--inner" aria-hidden="true"></span>',
+    '<span class="restart-wave" aria-hidden="true"></span>',
+    '<span class="restart-wave restart-wave--gold" aria-hidden="true"></span>',
+    '<span class="restart-wave restart-wave--late" aria-hidden="true"></span>',
+    '<span class="restart-chip" role="status">',
+    '<svg viewBox="0 0 20 20" aria-hidden="true">',
+    '<path d="M10 1.8l1.9 4.9a1.6 1.6 0 0 0 .9.9l4.9 1.9-4.9 1.9a1.6 1.6 0 0 0-.9.9L10 17.2l-1.9-4.9a1.6 1.6 0 0 0-.9-.9L2.3 9.5l4.9-1.9a1.6 1.6 0 0 0 .9-.9z" fill="currentColor"/>',
+    '</svg>',
+    `${esc(t('restart.fresh'))}</span>`,
+  ].join('');
+  document.body.append(fx);
+
+  // Read layout after removing the old classes, then re-add them: tapping
+  // Restart twice in quick succession starts every keyframe over, cleanly.
+  void btn.offsetWidth;
+  btn.classList.add('is-rewinding');
+  el.staffCard?.classList.add('is-rewinding');
+  el.listenCard?.classList.add('is-rewinding');
+  restartFxTimer = setTimeout(clearRestartFx, 1120);
 }
 
 function onFrame(frame) {
@@ -5284,6 +5338,7 @@ function finishTake() {
   const take = state.take;
   if (!take || take.done) return;
   take.done = true;
+  clearRestartFx();
   take.sparkle?.finish();
   take.playDot?.remove();
   take.playDot = null;

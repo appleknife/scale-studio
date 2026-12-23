@@ -65,11 +65,15 @@
             const freq = (m) => 440 * Math.pow(2, (m - 69) / 12);
             const seq = w.__scaleSeq();
             const notes = (text) => Math.round(Number(text));
+            const calm = w.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const anim = (node, pseudo = null) => w.getComputedStyle(node, pseudo).animationName;
+            const quietBg = w.getComputedStyle(btn).backgroundColor;
 
             report(
               'an active scale take offers Finish and Restart together',
               btn && btn.textContent.trim() === 'Restart' && btn.type === 'button' && shown(btn) &&
-                shown(stop) && shown(actions) && !shown(start),
+                shown(stop) && shown(actions) && !shown(start) &&
+                Boolean(btn.querySelector('.restart-icon svg')) && btn.querySelectorAll('.restart-label').length === 1,
             );
 
             // Feed a partial take with a wrong first note, so the staff has live
@@ -100,6 +104,44 @@
 
             btn.click();
 
+            const firstFx = $('restartFx');
+            const fxOk =
+              firstFx &&
+              firstFx.querySelectorAll('.restart-halo').length === 1 &&
+              firstFx.querySelectorAll('.restart-orbit').length === 2 &&
+              firstFx.querySelectorAll('.restart-wave').length === 3 &&
+              firstFx.querySelectorAll('.restart-chip').length === 1 &&
+              firstFx.querySelector('.restart-chip')?.textContent.trim() === 'Fresh start' &&
+              firstFx.querySelector('.restart-chip')?.getAttribute('role') === 'status';
+            const r = btn.getBoundingClientRect();
+            const anchored =
+              Math.abs(parseFloat(firstFx?.style.getPropertyValue('--fx-x')) - (r.left + r.width / 2)) < 1 &&
+              Math.abs(parseFloat(firstFx?.style.getPropertyValue('--fx-y')) - (r.top + r.height / 2)) < 1;
+            const buttonMoves = calm
+              ? anim(btn) === 'none' && w.getComputedStyle(btn).backgroundColor !== quietBg
+              : anim(btn) === 'restart-button-press' &&
+                anim(btn.querySelector('.restart-icon')) === 'restart-icon-rewind';
+            const sceneMoves = calm
+              ? anim(firstFx.querySelector('.restart-chip')) === 'none' &&
+                w.getComputedStyle(firstFx.querySelector('.restart-chip')).opacity === '1' &&
+                anim($('staffCard')) === 'none' &&
+                anim($('staffCard'), '::after') === 'none' &&
+                anim($('listenCard')) === 'none'
+              : anim(firstFx.querySelector('.restart-halo')) === 'restart-halo' &&
+                anim(firstFx.querySelector('.restart-orbit')) === 'restart-orbit' &&
+                anim(firstFx.querySelector('.restart-wave')) === 'restart-wave' &&
+                anim(firstFx.querySelector('.restart-chip')) === 'restart-chip-rise' &&
+                anim($('staffCard')) === 'restart-staff-glow' &&
+                anim($('staffCard'), '::after') === 'restart-staff-sweep' &&
+                anim($('listenCard')) === 'restart-listen-glow' &&
+                anim(btn, '::after') === 'restart-button-sheen';
+            report(
+              calm ? 'Restart presses the button and raises a still Fresh start badge' :
+                'Restart plays a rewind: arrow spins, rings bloom, the button flares and the staff is swept',
+              Boolean(btn.classList.contains('is-rewinding') && fxOk && anchored && buttonMoves && sceneMoves),
+              `fx ${fxOk}, anchored ${anchored}, button ${anim(btn)}, icon ${anim(btn.querySelector('.restart-icon'))}, staff ${calm ? anim($('staffCard'), '::after') : anim($('staffCard'))}, rings ${anim(firstFx?.querySelector('.restart-wave'))}`,
+            );
+
             const fresh = w.__scaleTake();
             report(
               'Restart discards the take and immediately arms a fresh one',
@@ -128,10 +170,31 @@
             // A second tap before the first note should simply re-arm again.
             btn.click();
             const armedAgain = w.__scaleTake();
+            const againFx = $('restartFx');
             report(
               'Restart works again before a note starts the take',
               armedAgain && armedAgain !== fresh && !armedAgain.started && armedAgain.frames.length === 0 &&
                 shown(btn) && shown(stop),
+            );
+            report(
+              'a quick second Restart replaces the effect and starts it over cleanly',
+              againFx && againFx !== firstFx && !firstFx.isConnected &&
+                d.querySelectorAll('#restartFx').length === 1 &&
+                againFx.querySelectorAll('.restart-wave').length === 3 &&
+                btn.classList.contains('is-rewinding') &&
+                (calm || anim(btn) === 'restart-button-press'),
+            );
+
+            await wait(1240);
+            report(
+              'the rewind cleans up after itself and leaves the controls ready',
+              !$('restartFx') && !d.querySelector('.restart-fx') &&
+                !btn.classList.contains('is-rewinding') &&
+                !$('staffCard').classList.contains('is-rewinding') &&
+                !$('listenCard').classList.contains('is-rewinding') &&
+                shown(btn) && shown(stop) && w.__scaleTake() === armedAgain &&
+                anim(btn) === 'none',
+              `overlay ${Boolean($('restartFx'))}, button ${btn.className}`,
             );
 
             // Play one clean scale on the fresh take and finish it through the app.

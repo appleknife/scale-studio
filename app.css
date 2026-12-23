@@ -1772,6 +1772,7 @@ h3 {
 }
 
 .staff-card {
+  position: relative;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 18px;
@@ -3919,12 +3920,58 @@ dialog .primary-btn {
 }
 
 .restart-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   min-height: 56px;
   padding: 14px 24px;
   font-size: 15px;
   font-weight: 500;
   border-color: var(--line-strong);
+  overflow: hidden;
+  isolation: isolate;
   touch-action: manipulation;
+  transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease,
+    box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.restart-btn > * {
+  position: relative;
+  z-index: 1;
+}
+
+.restart-icon {
+  display: inline-flex;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  transform-origin: 50% 50%;
+}
+
+.restart-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.restart-btn::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    105deg,
+    rgba(255, 255, 255, 0) 25%,
+    rgba(255, 230, 170, 0.22) 40%,
+    rgba(255, 251, 235, 0.72) 50%,
+    rgba(255, 230, 170, 0.2) 59%,
+    rgba(255, 255, 255, 0) 72%
+  );
+  transform: translateX(-120%) rotate(8deg);
 }
 
 .restart-btn:hover {
@@ -3934,6 +3981,361 @@ dialog .primary-btn {
 
 .restart-btn:active {
   transform: scale(0.98);
+}
+
+/* Restart answers a press with a little rewind performance. The outline button
+   fills with green, its arrow spins backwards twice, a shot of light crosses
+   it, and rings bloom out around the fingertip. The scale staff is wiped clean
+   right-to-left by a soft gold-and-mint glint, while a "Fresh start" capsule
+   lifts off the button. Everything is paint-only (transform/opacity/shadow) so
+   it cannot disturb the fresh take or the microphone. The classes are removed
+   by clearRestartFx() once the moment has passed. */
+.restart-btn.is-rewinding {
+  animation: restart-button-press 0.98s cubic-bezier(0.22, 0.82, 0.25, 1) both;
+}
+
+@keyframes restart-button-press {
+  0% {
+    transform: scale(0.94);
+  }
+  20% {
+    transform: scale(1.055);
+    color: #fbf9f4;
+    border-color: var(--accent);
+    background-color: var(--accent);
+    box-shadow: 0 0 0 5px rgba(47, 93, 78, 0.16), 0 14px 26px -12px rgba(47, 93, 78, 0.78),
+      0 0 24px rgba(176, 132, 63, 0.52);
+  }
+  58% {
+    transform: scale(1);
+    color: #fbf9f4;
+    border-color: var(--accent);
+    background-color: var(--accent);
+    box-shadow: 0 0 0 5px rgba(47, 93, 78, 0.13), 0 12px 24px -12px rgba(47, 93, 78, 0.74),
+      0 0 20px rgba(176, 132, 63, 0.4);
+  }
+  82% {
+    transform: scale(1);
+    color: #fbf9f4;
+    border-color: var(--accent);
+    background-color: var(--accent);
+    box-shadow: 0 0 0 4px rgba(47, 93, 78, 0.11), 0 10px 22px -12px rgba(47, 93, 78, 0.68),
+      0 0 14px rgba(176, 132, 63, 0.28);
+  }
+  100% {
+    transform: scale(1);
+    color: var(--ink-soft);
+    border-color: var(--line-strong);
+    background-color: transparent;
+    box-shadow: none;
+  }
+}
+
+.restart-btn.is-rewinding .restart-icon {
+  animation: restart-icon-rewind 0.86s cubic-bezier(0.22, 0.8, 0.24, 1) both;
+}
+
+@keyframes restart-icon-rewind {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  16% {
+    transform: rotate(-42deg) scale(1.22);
+  }
+  72% {
+    transform: rotate(-555deg) scale(1.08);
+  }
+  100% {
+    transform: rotate(-720deg) scale(1);
+  }
+}
+
+.restart-btn.is-rewinding::after {
+  animation: restart-button-sheen 0.88s cubic-bezier(0.24, 0.72, 0.28, 1) both;
+}
+
+@keyframes restart-button-sheen {
+  0% {
+    transform: translateX(-120%) rotate(8deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateX(120%) rotate(8deg);
+    opacity: 0;
+  }
+}
+
+@keyframes restart-staff-glow {
+  0%,
+  100% {
+    box-shadow: var(--shadow-sm);
+  }
+  26% {
+    box-shadow: 0 0 0 2px rgba(47, 93, 78, 0.2), 0 16px 38px -18px rgba(176, 132, 63, 0.62);
+  }
+}
+
+.staff-card.is-rewinding {
+  animation: restart-staff-glow 0.92s ease-out both;
+}
+
+.staff-card.is-rewinding::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: 18px;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0) 33%,
+    rgba(222, 184, 114, 0.28) 43%,
+    rgba(255, 240, 205, 0.76) 49%,
+    rgba(255, 252, 238, 0.94) 51%,
+    rgba(158, 217, 193, 0.45) 58%,
+    rgba(255, 255, 255, 0) 67%
+  );
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: restart-staff-sweep 0.92s cubic-bezier(0.22, 0.68, 0.28, 1) both;
+}
+
+@keyframes restart-staff-sweep {
+  0% {
+    background-position: -8% 0;
+    opacity: 0;
+  }
+  14% {
+    opacity: 1;
+  }
+  78% {
+    opacity: 1;
+  }
+  100% {
+    background-position: 108% 0;
+    opacity: 0;
+  }
+}
+
+@keyframes restart-listen-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 4px rgba(47, 93, 78, 0.06), var(--shadow-sm);
+  }
+  26% {
+    box-shadow: 0 0 0 6px rgba(47, 93, 78, 0.15), 0 16px 38px -18px rgba(176, 132, 63, 0.52),
+      var(--shadow-sm);
+  }
+}
+
+.listen-card.is-rewinding {
+  animation: restart-listen-glow 0.92s ease-out both;
+}
+
+.restart-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.restart-fx .restart-halo,
+.restart-fx .restart-orbit,
+.restart-fx .restart-wave,
+.restart-fx .restart-chip {
+  position: absolute;
+  left: var(--fx-x);
+  top: var(--fx-y);
+}
+
+.restart-fx .restart-halo {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(
+    circle,
+    rgba(255, 229, 168, 0.82) 0%,
+    rgba(215, 170, 98, 0.35) 36%,
+    rgba(215, 170, 98, 0) 70%
+  );
+  animation: restart-halo 0.82s ease-out both;
+}
+
+@keyframes restart-halo {
+  0% {
+    transform: translate(-50%, -50%) scale(0.3);
+    opacity: 0;
+  }
+  22% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.05);
+    opacity: 0;
+  }
+}
+
+.restart-fx .restart-orbit {
+  width: 92px;
+  height: 92px;
+  border: 2.5px solid transparent;
+  border-radius: 50%;
+  opacity: 0;
+  animation: restart-orbit 0.88s cubic-bezier(0.22, 0.72, 0.28, 1) both;
+}
+
+.restart-fx .restart-orbit--outer {
+  border-top-color: var(--gold);
+  border-right-color: var(--accent-2);
+  box-shadow: inset 0 0 8px rgba(215, 170, 98, 0.12);
+}
+
+.restart-fx .restart-orbit--inner {
+  width: 76px;
+  height: 76px;
+  border-bottom-color: var(--accent-2);
+  border-left-color: var(--gold);
+  animation-delay: 0.055s;
+}
+
+@keyframes restart-orbit {
+  0% {
+    transform: translate(-50%, -50%) rotate(50deg) scale(0.62);
+    opacity: 0;
+  }
+  16% {
+    opacity: 1;
+  }
+  68% {
+    opacity: 0.82;
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(-390deg) scale(1.38);
+    opacity: 0;
+  }
+}
+
+.restart-fx .restart-wave {
+  width: 64px;
+  height: 64px;
+  border: 2px solid var(--accent-2);
+  border-radius: 50%;
+  opacity: 0;
+  animation: restart-wave 0.86s cubic-bezier(0.16, 0.72, 0.3, 1) both;
+}
+
+.restart-fx .restart-wave--gold {
+  border-color: var(--gold);
+  animation-delay: 0.075s;
+}
+
+.restart-fx .restart-wave--late {
+  border-color: var(--accent);
+  animation-delay: 0.15s;
+}
+
+@keyframes restart-wave {
+  0% {
+    transform: translate(-50%, -50%) scale(0.55);
+    opacity: 0.95;
+  }
+  55% {
+    opacity: 0.38;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(5.1);
+    opacity: 0;
+  }
+}
+
+.restart-fx .restart-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px 8px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 11.5px/1.3 var(--sans);
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  box-shadow: 0 14px 28px -12px rgba(34, 30, 25, 0.36), 0 0 0 3px rgba(176, 132, 63, 0.12);
+  animation: restart-chip-rise 1.02s cubic-bezier(0.18, 0.8, 0.3, 1) both;
+}
+
+.restart-chip svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--gold);
+}
+
+@keyframes restart-chip-rise {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, calc(-100% - 12px)) scale(0.72);
+  }
+  16% {
+    opacity: 1;
+    transform: translate(-50%, calc(-100% - 46px)) scale(1.04);
+  }
+  27% {
+    opacity: 1;
+    transform: translate(-50%, calc(-100% - 44px)) scale(1);
+  }
+  72% {
+    opacity: 1;
+    transform: translate(-50%, calc(-100% - 49px)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, calc(-100% - 65px)) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .restart-btn.is-rewinding {
+    animation: none;
+    color: #fbf9f4;
+    border-color: var(--accent);
+    background-color: var(--accent);
+    box-shadow: 0 0 0 4px rgba(47, 93, 78, 0.16);
+  }
+
+  .restart-btn.is-rewinding .restart-icon,
+  .restart-btn.is-rewinding::after,
+  .staff-card.is-rewinding,
+  .staff-card.is-rewinding::after,
+  .listen-card.is-rewinding,
+  .restart-fx .restart-halo,
+  .restart-fx .restart-orbit,
+  .restart-fx .restart-wave {
+    animation: none;
+  }
+
+  .restart-btn.is-rewinding::after,
+  .staff-card.is-rewinding::after {
+    opacity: 0;
+  }
+
+  .restart-fx .restart-chip {
+    animation: none;
+    opacity: 1;
+    transform: translate(-50%, calc(-100% - 44px));
+  }
 }
 
 /* ── Marks on the staff: pen, box eraser, undo ─────────────────────────── */

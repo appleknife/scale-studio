@@ -31,7 +31,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Scale Studio" />
-    <link rel="stylesheet" href="app.css?v=202612231650" />
+    <link rel="stylesheet" href="app.css?v=202612231815" />
   </head>
   <body>
     <div class="shell">
@@ -972,7 +972,15 @@
             <button class="primary-btn" id="startBtn" type="button">Start listening</button>
             <div class="take-actions" id="takeActions" hidden>
               <button class="primary-btn finish-btn" id="stopBtn" type="button" hidden>I’m finished</button>
-              <button class="quiet-btn restart-btn" id="restartBtn" type="button" data-i18n="Restart" hidden>Restart</button>
+              <button class="quiet-btn restart-btn" id="restartBtn" type="button" hidden>
+                <span class="restart-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" />
+                    <path d="M4 4.5v4h4" />
+                  </svg>
+                </span>
+                <span class="restart-label" data-i18n="Restart">Restart</span>
+              </button>
             </div>
             <p class="hint" id="listenHint">
               No rush — the take begins the moment you play your first note.
@@ -1240,13 +1248,13 @@
         });
       }
     </script>
-    <script type="module" src="src/app.js?v=202612231650"></script>
+    <script type="module" src="src/app.js?v=202612231815"></script>
     <!-- A page newer than its code heals itself. If this page arrived ahead of
          its own scripts (an update caught halfway, with the old code still
          answering), the waiting version is taken and the page reloads — once. -->
     <script>
       (function () {
-        var V = '202612231650';
+        var V = '202612231815';
         window.addEventListener('load', function () {
           setTimeout(function () {
             if (window.__scaleStudioVersion === V || !('serviceWorker' in navigator)) return;
