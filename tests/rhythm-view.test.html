@@ -111,7 +111,15 @@
 
       let s = view.__session;
       check(s && s.phase === 'countin', 'tap start did not enter count-in');
+      check(root.querySelectorAll('.rhythm-note-g').length === s.attacks.length, 'not every note was drawn');
+      check(s.attacks.every((at) => root.querySelector(`.rhythm-note-g[data-at="${at}"]`)?.dataset.value), 'a note has no value');
       const beatSec = s.secTick * Rhythm.ticksPerBeat('4/4');
+      // the pad counts down to 1 on the beat before, and goes green on beat one
+      ctx.currentTime = s.answerAt - beatSec * 0.5;
+      await pause(50);
+      check(lanePhase() === 'ready', `not getting ready the beat before (${lanePhase()})`);
+      check(root.querySelector('[data-count]')?.textContent === '1', 'the countdown did not end on 1');
+      check(root.querySelector('[data-pad]')?.dataset.phase === 'ready', 'the pad is not getting ready');
       ctx.currentTime = s.answerAt + Math.min(0.1, beatSec * 0.2);
       await pause(50);
       s = view.__session;
@@ -163,6 +171,22 @@
         calibOscs.every((osc) => osc.stopCalls.some((at) => at <= ctx.currentTime + 0.001)),
         'cancel calibration left clicks scheduled in the future',
       );
+
+      // One beat through the session: the next round lands on the old one's grid.
+      if (view.__session == null) click(root.querySelector('[data-act="start"]'));
+      if (root.querySelector('[data-act="input"]') && micNow) click(root.querySelector('[data-act="input"]'));
+      await pause(80);
+      const one = view.__session;
+      ctx.currentTime = one.answerAt + one.ticks * one.secTick + 0.5;
+      await pause(80);
+      check(view.__last, 'the answer was not judged');
+      await pause(4200);
+      const two = view.__session;
+      check(two.answerAt > one.answerAt, 'the next round did not begin');
+      if (two.bpm === one.bpm) {
+        const beats = (two.answerAt - one.answerAt) / (one.secTick * 4);
+        check(Math.abs(beats - Math.round(beats)) < 0.001, `the beat broke between rounds (${beats.toFixed(3)} beats apart)`);
+      }
 
       view.stop();
       const report = document.getElementById('report');

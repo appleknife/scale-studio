@@ -136,6 +136,29 @@
       check(R.unlockedStages({ cleared: [] }).every(Boolean), 'a rung was locked');
       check(R.nextStageId({ stage: R.RHYTHM_STAGES[0].id, cleared: [] }) === R.RHYTHM_STAGES[1].id, 'next did not go up one rung');
 
+      /* 9. What is printed adds up: head, flags and dot say the note's length, a
+         6/8 bar never holds more than six eighths, and no rung is in cut time. */
+      const lengthOf = (v) => {
+        const plain = !v.stem ? 16 : v.open ? 8 : [4, 2, 1][v.beams];
+        return v.triplet ? (plain * 2) / 3 : v.dotted ? plain * 1.5 : plain;
+      };
+      for (const st of R.RHYTHM_STAGES) {
+        check(!st.meters.includes('2/2'), `${st.id} is still in cut time`);
+        for (let seed = 1; seed <= 60; seed++) {
+          const bar = R.makePattern({ stageId: st.id, seed });
+          if (!bar) continue; // not every roll makes a bar; the pool rolls again
+          for (const e of bar.events) {
+            check(Math.abs(lengthOf(R.noteValue(e.dur)) - e.dur) < 0.01, `${st.id}/${seed}: ${e.dur} ticks printed as ${lengthOf(R.noteValue(e.dur))}`);
+            if (!e.rest) check(R.countAt(bar.meter, e.start), `${st.id}/${seed}: nothing to count at ${e.start}`);
+          }
+          if (bar.meter === '6/8') check(bar.events.length <= 6 * (bar.ticks / 12) || bar.events.some((e) => e.dur < 2), `${st.id}/${seed}: ${bar.events.length} notes in 6/8`);
+          const felt = R.ticksPerBeat(bar.meter);
+          for (const g of R.beamGroups(bar)) {
+            check(g.length > 1 && Math.floor(g[0].start / felt + 1e-6) === Math.floor(g[g.length - 1].start / felt + 1e-6), `${st.id}/${seed}: a beam crosses the beat`);
+          }
+        }
+      }
+
       log.push(`checked ${checked} generated bars across ${R.RHYTHM_STAGES.length} rungs`);
       log.push(`${problems.length ? problems.length + ' problems' : 'no problems'}`);
       if (problems.length) log.push('', ...problems.slice(0, 80));

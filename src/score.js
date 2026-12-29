@@ -6,11 +6,11 @@
 //
 // It borrows staff.js's geometry and ink so the two screens look like siblings.
 
-import { STAFF_GEOM, accidentalAt } from './staff.js?v=202612231856';
-import { CLEF_PATH } from './clef.js?v=202612231856';
-import { intonationLane, WRONG_R } from './intonation.js?v=202612231856';
+import { STAFF_GEOM, accidentalAt } from './staff.js?v=202612291900';
+import { CLEF_PATH } from './clef.js?v=202612291900';
+import { intonationLane, WRONG_R } from './intonation.js?v=202612291900';
 
-import { beatLength } from './sightreading.js?v=202612231856';
+import { beatLength } from './sightreading.js?v=202612291900';
 
 const { LINE_GAP, STEPS, E4, INK, MUTED, CLEF_BBOX, yForNote, indexOf, stemUp } = STAFF_GEOM;
 
@@ -244,7 +244,7 @@ function closedOutline(edgeOut, edgeBack) {
  * note's flag turns upward; `shift` drops the shape further down the stem, which
  * is how a sixteenth note gets its second flag.
  */
-function flagPath(stemX, stemEnd, toward, shift = 0) {
+export function flagPath(stemX, stemEnd, toward, shift = 0) {
   // A flag always hangs to the right of its stem. On an up stem the note head is
   // to the *left* of that stem, so the hook can trail most of the stem and still
   // pass beside the head. On a down stem the head is on the right — the same side
@@ -434,7 +434,7 @@ function sixteenthRest(x, y, colour) {
   return `<path d="${trace(pts, false)} Z" fill="${colour}"/>`;
 }
 
-function restGlyph(x, y, dur, colour) {
+export function restGlyph(x, y, dur, colour) {
   // `y` is the middle line of the staff. A half rest sits *on* that line and
   // fills the space above it; a whole rest hangs from the fourth line into the
   // space below. They are the same block, and which line it touches is the only

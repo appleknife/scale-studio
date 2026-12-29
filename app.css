@@ -11754,51 +11754,26 @@ select,
   justify-content: space-between;
   gap: 12px;
 }
-.rhythm-steps {
+.rhythm-cue {
   display: flex;
-  gap: 4px;
-  margin: 16px 0 4px;
-  padding: 0;
-  list-style: none;
-  counter-reset: step;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 46px;
+  margin: 14px 0 10px;
+  padding: 6px 16px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--muted) 12%, transparent);
+  transition: background 0.15s ease;
 }
-.rhythm-steps li {
-  flex: 1;
-  position: relative;
-  padding: 8px 4px 0;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
-  text-align: center;
-  white-space: nowrap;
-  transition: color 0.2s ease;
-}
-.rhythm-steps li::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 4px;
-  border-radius: 4px;
-  background: var(--line);
-  transition: background 0.25s ease;
-}
-.rhythm-steps li.is-past::before {
-  background: color-mix(in srgb, var(--accent) 45%, var(--line));
-}
-.rhythm-steps li.is-now {
-  color: var(--accent);
-}
-.rhythm-steps li.is-now::before {
-  background: var(--accent);
-  animation: rhythm-step 1.2s ease-in-out infinite;
-}
-@keyframes rhythm-step {
-  50% { opacity: 0.55; }
-}
+.rhythm-cue[data-phase='example'] { background: color-mix(in srgb, var(--gold) 20%, transparent); }
+.rhythm-cue[data-phase='ready'] { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.rhythm-cue[data-phase='answer'] { background: #2f8f5b; }
+.rhythm-cue[data-phase='answer'] .rhythm-status { color: #fff; }
+.rhythm-cue[data-phase='answer'] .rhythm-beats i { background: rgba(255, 255, 255, 0.4); }
+.rhythm-cue[data-phase='answer'] .rhythm-beats i.is-on { background: #fff; box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.25); }
 .rhythm-status {
-  margin: 10px 0 10px;
+  margin: 0;
   font: 600 1.15rem/1.3 var(--serif);
   color: var(--ink);
   transition: color 0.2s ease;
@@ -11845,23 +11820,20 @@ select,
   transition: box-shadow 0.3s ease, background 0.3s ease;
 }
 .rhythm-lane[data-phase='answer'] {
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent);
+  box-shadow: inset 0 0 0 3px #2f8f5b;
 }
 .rhythm-lane[data-phase='example'] {
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--gold) 35%, transparent);
 }
 /* the beat lights across the top of the lane */
 .rhythm-beats {
-  position: absolute;
-  top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
+  flex: none;
   display: flex;
-  gap: 10px;
+  gap: 9px;
 }
 .rhythm-beats i {
-  width: 11px;
-  height: 11px;
+  width: 13px;
+  height: 13px;
   border-radius: 50%;
   background: var(--line-strong);
   transition: background 0.08s ease, transform 0.12s ease;
@@ -11878,78 +11850,30 @@ select,
 .rhythm-lane[data-phase='example'] .rhythm-beats i.is-on:not(.is-down) {
   background: var(--gold);
 }
-/* the big count-in number over the bar */
-.rhythm-count {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font: 800 92px/1 var(--serif);
-  color: color-mix(in srgb, var(--accent) 80%, transparent);
-  pointer-events: none;
-  opacity: 0;
-  z-index: 2;
+/* the count, on the runway just before the first note */
+.rhythm-runway {
+  fill: color-mix(in srgb, var(--accent) 7%, transparent);
 }
-.rhythm-count.is-pop {
-  animation: rhythm-count-pop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+.rhythm-lead {
+  font: 800 40px var(--serif);
+  text-anchor: middle;
+  fill: var(--accent);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.rhythm-lead.is-go {
+  display: none; /* the line is there by then; the pad says it */
+}
+.rhythm-lead.is-pop,
+.rhythm-pad-count.is-pop {
+  animation: rhythm-count-pop 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
 }
 @keyframes rhythm-count-pop {
-  0% { opacity: 0; transform: scale(0.6); }
-  25% { opacity: 1; transform: scale(1.05); }
-  100% { opacity: 0; transform: scale(1.18); }
+  0% { opacity: 0.2; transform: scale(0.6); }
+  100% { opacity: 1; transform: none; }
 }
-.rhythm-lane[data-phase='countin'] .rhythm-strip {
-  opacity: 0.55;
-}
-/* Getting ready: the countdown to your turn, on a soft disc so it reads clearly
-   over the notes, and "Go!" in the answer's green as the first beat lands. */
 .rhythm-lane[data-phase='ready'] {
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent);
-}
-.rhythm-lane[data-phase='ready'] .rhythm-strip {
-  opacity: 0.6;
-}
-.rhythm-count.is-ready,
-.rhythm-count.is-go {
-  font-size: 120px;
-  color: var(--accent);
-  text-shadow:
-    0 0 18px color-mix(in srgb, var(--surface) 95%, transparent),
-    0 0 34px color-mix(in srgb, var(--accent) 40%, transparent);
-}
-.rhythm-count.is-ready,
-.rhythm-count.is-go {
-  -webkit-text-stroke: 2px var(--surface);
-  paint-order: stroke fill;
-}
-.rhythm-count.is-ready.is-pop {
-  /* held at full strength for most of its beat, not fading from the start */
-  animation: rhythm-ready-pop var(--beat-ms, 600ms) cubic-bezier(0.2, 0.9, 0.3, 1) both;
-}
-@keyframes rhythm-ready-pop {
-  0% { opacity: 0; transform: scale(0.55); }
-  18% { opacity: 1; transform: scale(1.08); }
-  32% { transform: scale(1); }
-  78% { opacity: 1; transform: scale(1); }
-  100% { opacity: 0.15; transform: scale(0.92); }
-}
-.rhythm-count.is-go {
-  font-size: 96px;
-  color: #2f8f5b;
-  text-shadow: 0 0 28px rgba(60, 180, 110, 0.55);
-}
-.rhythm-count.is-go.is-pop {
-  animation: rhythm-go-pop 0.75s cubic-bezier(0.2, 0.9, 0.3, 1) both;
-}
-@keyframes rhythm-go-pop {
-  0% { opacity: 0; transform: scale(0.5) rotate(-6deg); }
-  20% { opacity: 1; transform: scale(1.12) rotate(2deg); }
-  60% { opacity: 1; transform: scale(1) rotate(0); }
-  100% { opacity: 0; transform: scale(1.1); }
-}
-@media (max-width: 520px) {
-  .rhythm-count.is-ready { font-size: 92px; }
-  .rhythm-count.is-go { font-size: 74px; }
 }
 /* the verdict badge in the corner */
 .rhythm-badge {
@@ -11995,34 +11919,59 @@ select,
   height: auto;
   transition: opacity 0.3s ease;
 }
-.rhythm-barline.is-mid {
-  stroke-width: 1.3;
+.rhythm-line {
+  stroke: var(--line-strong);
+  stroke-width: 1.1;
 }
-.rhythm-beatline {
-  stroke: var(--line);
-  stroke-width: 1;
+.rhythm-sig {
+  font: 800 25px var(--serif);
+  text-anchor: middle;
+  fill: var(--ink);
+}
+.rhythm-beam,
+.rhythm-flag,
+.rhythm-dotmark {
+  fill: var(--ink);
+}
+.rhythm-three {
+  font: italic 700 12px var(--serif);
+  text-anchor: middle;
+  fill: var(--ink);
+}
+/* the count, said under the notes */
+.rhythm-say {
+  font: 600 11px var(--sans);
+  text-anchor: middle;
+  fill: var(--ink-soft);
+}
+.rhythm-say.is-beat {
+  font-size: 14px;
+  font-weight: 800;
+}
+.rhythm-say.is-quiet {
+  opacity: 0.5;
 }
 .rhythm-barline {
   stroke: var(--ink);
-  stroke-width: 2.4;
+  stroke-width: 2.8;
 }
-.rhythm-beatnum {
-  fill: var(--muted);
-  font: 600 11px var(--sans);
+.rhythm-barline.is-mid {
+  stroke-width: 1.3;
 }
+/* how long the note lasts, behind it */
 .rhythm-slot {
-  fill: var(--surface);
-  stroke: var(--line-strong);
-  stroke-width: 1.2;
+  fill: color-mix(in srgb, var(--line) 45%, transparent);
+  stroke: transparent;
+  stroke-width: 1.4;
   transition: fill 0.12s ease, stroke 0.12s ease;
-}
-.rhythm-rest {
-  fill: none;
-  stroke: var(--line-strong);
-  stroke-dasharray: 3 3;
 }
 .rhythm-notehead {
   fill: var(--ink);
+}
+.rhythm-notehead.is-open {
+  fill: var(--surface);
+  stroke: var(--ink);
+  stroke-width: 2.3;
 }
 .rhythm-stem {
   stroke: var(--ink);
@@ -12051,11 +12000,14 @@ select,
   fill: var(--gold-wash);
   stroke: var(--gold);
 }
-.rhythm-note-g.is-lit {
-  transform: scale(1.04);
+/* caught, as it is played */
+.rhythm-note-g.is-hit .rhythm-slot {
+  fill: color-mix(in srgb, #2f8f5b 38%, var(--surface));
+  stroke: #2f8f5b;
 }
 /* how each note went */
 .rhythm-verdict-tag {
+  text-anchor: middle;
   font: 700 10.5px var(--sans);
   fill: var(--muted);
 }
@@ -12095,9 +12047,10 @@ select,
 }
 .rhythm-playhead {
   position: absolute;
-  top: 30px;
-  bottom: 26px;
+  top: 12px;
+  bottom: 38px;
   width: 3px;
+  opacity: 0;
   margin-left: -1.5px;
   border-radius: 3px;
   background: var(--accent);
@@ -12109,13 +12062,20 @@ select,
   background: var(--gold);
   box-shadow: 0 0 10px color-mix(in srgb, var(--gold) 60%, transparent);
 }
-.rhythm-lane[data-phase='countin'] .rhythm-playhead,
+.rhythm-playhead.is-in {
+  opacity: 1;
+}
+.rhythm-lane[data-phase='answer'] .rhythm-playhead,
+.rhythm-lane[data-phase='ready'] .rhythm-playhead {
+  background: #2f8f5b;
+  box-shadow: 0 0 12px rgba(47, 143, 91, 0.7);
+}
 .rhythm-lane[data-phase='verdict'] .rhythm-playhead {
   opacity: 0;
 }
 .rhythm-onset {
   position: absolute;
-  top: 34px;
+  top: 10px;
   width: 9px;
   height: 9px;
   border-radius: 50%;
@@ -12131,7 +12091,7 @@ select,
 }
 .rhythm-feature {
   position: absolute;
-  top: 82px; /* across the note row, where the attack actually landed */
+  top: 38%; /* across the note row, where the attack actually landed */
   width: 3px;
   height: 40px;
   transform: translateX(-50%);
@@ -12166,6 +12126,9 @@ select,
   background: var(--gold-wash);
   color: var(--gold);
 }
+.rhythm-try {
+  color: var(--muted);
+}
 .rhythm-drift {
   color: var(--muted);
   padding: 3px 4px;
@@ -12177,7 +12140,7 @@ select,
   justify-content: center;
   gap: 10px;
   width: 100%;
-  min-height: 84px;
+  min-height: 112px;
   margin-top: 14px;
   border-radius: 16px;
   border: 1.5px dashed var(--line-strong);
@@ -12364,20 +12327,15 @@ select,
   .rhythm-accuracy {
     margin-left: 0;
   }
-  .rhythm-steps li {
-    font-size: 11px;
-  }
-  .rhythm-count {
-    font-size: 72px;
+  .rhythm-status {
+    font-size: 1.02rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .rhythm-stage.is-on .rhythm-stage-n,
-  .rhythm-steps li.is-now::before,
-  .rhythm-count.is-pop,
-  .rhythm-count.is-go.is-pop,
-  .rhythm-count.is-ready.is-pop,
+  .rhythm-lead.is-pop,
+  .rhythm-pad-count.is-pop,
   .rhythm-note-g,
   .rhythm-finish-burst i,
   .rhythm-finish-medal {
@@ -12683,4 +12641,54 @@ select,
   min-width: 0;
   max-width: 780px;
   margin: 0 auto;
+}
+
+/* ── The rhythm pad says when (Dec 2026) ──
+   Quiet while there is something to hear; filling, with the count falling, while
+   your turn comes; solid green the moment it is here. */
+.rhythm-pad[data-phase] {
+  flex-direction: column;
+  gap: 2px;
+  border-style: solid;
+  font-size: 17px;
+  isolation: isolate;
+  color: var(--muted);
+}
+.rhythm-pad[data-phase]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, #2f8f5b 34%, transparent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+.rhythm-pad[data-phase='ready'] {
+  border-color: #2f8f5b;
+  color: var(--ink);
+}
+.rhythm-pad[data-phase='ready']::before {
+  transform: scaleX(var(--fill, 0));
+}
+.rhythm-pad[data-phase='answer'] {
+  border-color: #2f8f5b;
+  background: #2f8f5b;
+  color: #fff;
+  font-size: 21px;
+  box-shadow: 0 0 0 5px rgba(47, 143, 91, 0.28);
+  transition: none;
+}
+.rhythm-pad[data-phase='answer']::after {
+  background: rgba(255, 255, 255, 0.45);
+}
+.rhythm-pad-count {
+  font: 800 46px/1 var(--serif);
+}
+.rhythm-pad-count:empty {
+  display: none;
+}
+/* the dot belongs against the note, whose glyph brings wide margins */
+.rhythm-tempo-dot {
+  margin-left: -0.34em;
+  font-style: normal;
 }

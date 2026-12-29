@@ -36,7 +36,9 @@ const FIGURES = {
   off2: { ticks: [R(2), 2], kind: 'sync' },
   e3: { ticks: [2, 2, 2], kind: 'run' },
   s4e: { ticks: [1, 1, 1, 1, 2], kind: 'run' },
-  trip6: { ticks: Array(9).fill(4 / 3), kind: 'tuplet' },
+  // a whole bar of 6/8 in eighths. (It was nine triplet eighths squeezed into the
+  // time of six, which no 6/8 bar holds.)
+  e6: { ticks: [2, 2, 2, 2, 2, 2], kind: 'run' },
 };
 
 const t = (kind, ticks) => ({ kind, ticks });
@@ -278,7 +280,7 @@ const STAGES = [
     id: 'triplets',
     group: 'colour',
     meters: ['4/4', '3/4', '2/4', '6/8'],
-    figures: ['trip', 'e3', 'trip6'],
+    figures: ['trip', 'e3', 'e6'],
     strict: true,
     base: 50,
     cap: 69,
@@ -288,7 +290,9 @@ const STAGES = [
   {
     id: 'syncopation',
     group: 'colour',
-    meters: ['4/4', '3/4', '2/4', '2/2'],
+    // Not 2/2: with the beat on the half note, two quarters are one beat and a
+    // sixteenth is an eighth of one — the bar adds up and nobody can see how.
+    meters: ['4/4', '3/4', '2/4'],
     figures: ['off1', 'off2'],
     strict: true,
     mayOpenRest: true,
@@ -300,8 +304,8 @@ const STAGES = [
   {
     id: 'reading',
     group: 'read',
-    meters: ['4/4', '3/4', '2/4', '6/8', '2/2'],
-    figures: ['ee', 'er', 're', 'ssss', 'dot8', 'trip', 'trip6', 'off1', 'e3', 's4e'],
+    meters: ['4/4', '3/4', '2/4', '6/8'],
+    figures: ['ee', 'er', 're', 'ssss', 'dot8', 'trip', 'e6', 'off1', 'e3', 's4e'],
     strict: true,
     bars: 2,
     base: 60,
@@ -446,7 +450,7 @@ function buildBar(stage, meter, rng, weak, last) {
       events.push({ start, dur: 6, rest: false, figure: 'e3' });
       start += 6;
     } else if (cell.kind === 'f12') {
-      for (let i = 0; i < 9; i++) events.push({ start: start + i * (4 / 3), dur: 4 / 3, rest: false, figure: 'trip6' });
+      for (let i = 0; i < 6; i++) events.push({ start: start + i * 2, dur: 2, rest: false, figure: 'e6' });
       start += 12;
     } else if (cell.kind === 'w') {
       events.push({ start, dur: 16, rest: false, figure: 'w' });
@@ -618,6 +622,60 @@ export function judge(targets, onsets, { strict = false, ticksPerBeat: tpb = 4, 
     extra,
     bad,
   };
+}
+
+/* ── Reading the bar ──────────────────────────────────────────────────── */
+
+/**
+ * What a musician says at `ticks` into the pattern: 1 e & a; 1 trip let; and in
+ * 6/8 the six eighths, 1 to 6.
+ */
+export function countAt(meter, ticks) {
+  const { perBar, unit } = METERS[meter];
+  const inBar = ((ticks % perBar) + perBar) % perBar;
+  if (unit === 8) {
+    const n = inBar / 2;
+    return Math.abs(n - Math.round(n)) < 0.01 ? String(Math.round(n) + 1) : '&';
+  }
+  const beat = Math.floor(inBar / 4 + 1e-6);
+  const part = inBar - beat * 4;
+  if (part < 0.05) return String(beat + 1);
+  for (const [at, word] of [[1, 'e'], [2, '&'], [3, 'a'], [4 / 3, 'trip'], [8 / 3, 'let']]) {
+    if (Math.abs(part - at) < 0.05) return word;
+  }
+  return '';
+}
+
+/** How a note of `dur` ticks is written: its head, flags or beams, and dot. */
+export function noteValue(dur) {
+  const triplet = Math.abs(dur - 4 / 3) < 0.01;
+  const dotted = dur === 3 || dur === 6 || dur === 12;
+  const plain = triplet ? 2 : dotted ? (dur * 2) / 3 : dur;
+  return { open: plain >= 8, stem: plain < 16, beams: plain <= 1 ? 2 : plain <= 2 ? 1 : 0, dotted, triplet };
+}
+
+/** Notes joined by a beam: neighbours shorter than a quarter inside one beat. */
+export function beamGroups(pattern) {
+  const felt = ticksPerBeat(pattern.meter);
+  const groups = [];
+  let group = [];
+  let beat = -1;
+  const close = () => {
+    if (group.length > 1) groups.push(group);
+    group = [];
+  };
+  for (const e of pattern.events) {
+    if (e.rest || !noteValue(e.dur).beams) {
+      close();
+      continue;
+    }
+    const b = Math.floor(e.start / felt + 1e-6);
+    if (b !== beat) close();
+    beat = b;
+    group.push(e);
+  }
+  close();
+  return groups;
 }
 
 /** Ticks between two felt beats. */

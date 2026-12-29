@@ -4,17 +4,23 @@
 // The sounds are made with oscillators and the screen is drawn here; no
 // recording is shipped and nothing comes in from outside the repo.
 //
-// The cycle is short and fixed: two bars of count-in, the bar you hear, the bar
-// you answer, then the verdict. Nothing changes length with the pattern, so the
-// page never surprises the player between the example and their turn.
+// One beat runs through the whole session. Count in; hear the bar; a bar to get
+// ready; play it; the verdict is read while the beat goes on, and the next bar
+// is heard on the next downbeat. The click never stops and starts again between
+// rounds, because a pulse that keeps breaking off cannot be joined.
+//
+// Coming in is shown three ways at once, all landing on beat one: the count
+// falls to 1, the pad fills to its edge and turns green, and the line runs in
+// from the left of the first note at the speed it will cross the bar.
 //
 // Two inputs, one timestamp. The microphone hears the bow catch the string; the
 // pad (or Space) is there for a device without a microphone, and for working on
 // the rhythm away from the instrument. Both are stamped on the audio clock, so
 // the judge never sees two different clocks.
 
-import * as Rhythm from './rhythm.js?v=202612231856';
-import { t } from './i18n.js?v=202612231856';
+import * as Rhythm from './rhythm.js?v=202612291900';
+import { t } from './i18n.js?v=202612291900';
+import { flagPath, restGlyph } from './score.js?v=202612291900';
 
 const STRINGS = [
   { id: 'G3', name: 'G', freq: 196 },
@@ -24,8 +30,9 @@ const STRINGS = [
 ];
 
 const LEAD = 0.35; // a breath after Start
-const COUNT_IN_BARS = 2;
-const RESULT_PAUSE = 1.6; // seconds the verdict stays before the next bar
+const MIN_COUNT = 3; // beats of warning, at least: one bar, or two in two-beat time
+const VERDICT_SECONDS = 3.2; // the beat goes on at least this long after an answer
+const PREVIEW_SECONDS = 1.1; // and the next bar is on screen this long before it is heard
 const RETRIES = 4;
 const ESC = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -194,80 +201,149 @@ export function createRhythmView(deps) {
 
   /* ── The bar ─────────────────────────────────────────────────────────── */
 
-  // Units per tick in the strip's own drawing. The drawing is then scaled as a
-  // whole to the lane's width (see strip()), so on a tablet everything grows —
-  // notes, bow marks, beat numbers — not only the gaps between them, which is
-  // all the old pixels-per-tick fit could do.
-  const col = 22;
-  const HEAD = 10; // a note's head, in from the left of its box
-  // How far the drawing may be scaled: up to about twice on a big screen; and
-  // on a phone never below 0.8, where a long exercise scrolls instead.
+  // The strip is drawn in its own units and scaled as a picture to the lane, so
+  // on a tablet everything grows together; on a phone a long exercise scrolls
+  // along with the line instead of shrinking past reading.
+  const COL = 20; // one sixteenth
+  const SIG = 26; // the time signature
+  const RUNWAY = 3; // ticks of empty lane before beat one, for the line to run in
+  const X0 = 4 + SIG + RUNWAY * COL + 10; // the first note's head
+  const HEAD_Y = 74;
+  const BEAM_Y = 34;
   const MAX_SCALE = 2.1;
-  const MIN_SCALE = 0.8;
-  function fitCol() {
-    return col;
-  }
+  const MIN_SCALE = 0.68;
+  const BAR_GAP = 14; // room for a barline, opened over the sixteenth before it
+  let drawnPer = 0; // ticks in a bar of the strip on screen
+  let drawnBars = 1;
+  const xAt = (ticks) => {
+    let x = X0 + ticks * COL;
+    for (let bar = 1; bar < drawnBars; bar++) x += BAR_GAP * clamp(ticks - (bar * drawnPer - 1), 0, 1);
+    return x;
+  };
 
-  /** Where tick `ticks` of the bar sits, in pixels from the lane's left edge. */
-  //
-  // Measured from where the strip is actually drawn. (It used the strip's
-  // offsetLeft, which an <svg> does not have: always 0, so the line ran the
-  // strip's margin — about 10px — to the left of the beat.) A note's moment is
-  // its head, HEAD in from the start of its box, and the beat lines stand there
-  // too: so the line crosses each head just as the note sounds.
+  /** Where tick `ticks` sits, in pixels from the lane's left edge. Notes sound at
+      their heads, and beats stand there too. Measured from where the strip is
+      actually drawn, scroll and scaling included. */
   function laneX(ticks) {
     const svgEl = root.querySelector('.rhythm-strip');
     const line = root.querySelector('.rhythm-playhead');
     const host = line?.offsetParent || svgEl?.parentElement;
-    if (!svgEl || !host) return 4 + HEAD + ticks * col;
+    if (!svgEl || !host) return xAt(ticks);
     const s = svgEl.getBoundingClientRect();
     const h = host.getBoundingClientRect();
     const drawn = svgEl.viewBox?.baseVal?.width || s.width;
     const scale = drawn ? s.width / drawn : 1;
-    return s.left - h.left - host.clientLeft + (4 + HEAD + ticks * col) * scale;
+    return s.left - h.left - host.clientLeft + xAt(ticks) * scale;
   }
 
-  function strip(pattern, { reveal = false } = {}) {
+  /** On a phone a two-bar exercise is wider than the lane: keep the line in view. */
+  function followLine(ticks) {
+    const scroll = root.querySelector('.rhythm-scroll');
+    if (!scroll || scroll.scrollWidth <= scroll.clientWidth + 2) return;
+    const inScroll = laneX(ticks) + scroll.scrollLeft;
+    scroll.scrollLeft = Math.max(0, inScroll - scroll.clientWidth * 0.45);
+  }
+
+  /** The bar as it is printed: heads, stems, beams, flags, dots, rests, 3s. */
+  function strip(pattern) {
     const per = pattern.perBar;
-    const COL = col;
-    // The whole exercise, not one bar of it: the longer rungs are two bars, and
-    // the second used to be drawn past the edge of a one-bar drawing — cut off.
-    const total = Math.max(per, pattern.ticks || per);
-    const bars = Math.ceil(total / per);
-    const width = total * COL + 8 + HEAD;
-    const height = 138;
-    const top = 44;
-    const bows = Rhythm.bowPlan(pattern);
-    const parts = [];
+    const { beats, unit } = Rhythm.METERS[pattern.meter];
     const felt = Rhythm.ticksPerBeat(pattern.meter);
-    for (let bar = 0; bar < bars; bar++) {
-      for (let beat = 0; beat < Rhythm.METERS[pattern.meter].beats; beat++) {
-        const at = (bar * per + beat * felt) * COL + 4 + HEAD; // on the heads, where the notes sound
-        parts.push(`<line class="rhythm-beatline" x1="${at}" y1="18" x2="${at}" y2="116"/>`);
-        parts.push(`<text class="rhythm-beatnum" x="${at + 2}" y="134">${beat + 1}</text>`);
-      }
-      // each bar ends where the next bar's first head would be; the last is the heavy one
-      const end = (bar + 1) * per * COL + 4 + HEAD;
-      parts.push(`<line class="rhythm-barline${bar < bars - 1 ? ' is-mid' : ''}" x1="${end}" y1="18" x2="${end}" y2="116"/>`);
+    const bars = Math.ceil(Math.max(per, pattern.ticks || per) / per);
+    const total = bars * per;
+    drawnPer = per;
+    drawnBars = bars;
+    const width = xAt(total) + 6;
+    const height = 132;
+    const ink = 'var(--ink)';
+    const f = (n) => Number(n.toFixed(2));
+    const parts = [];
+
+    // the line the rhythm sits on, the time signature, and where to run in from
+    parts.push(`<line class="rhythm-line" x1="4" y1="${HEAD_Y}" x2="${width - 4}" y2="${HEAD_Y}"/>`);
+    const [topNum, lowNum] = pattern.meter.split('/');
+    parts.push(`<text class="rhythm-sig" x="15" y="${HEAD_Y - 3}">${topNum}</text><text class="rhythm-sig" x="15" y="${HEAD_Y + 20}">${lowNum}</text>`);
+    parts.push(`<rect class="rhythm-runway" x="${4 + SIG}" y="${HEAD_Y - 24}" width="${RUNWAY * COL - 4}" height="48" rx="8"/>`);
+    parts.push(`<text class="rhythm-lead" data-lead x="${4 + SIG + (RUNWAY * COL - 4) / 2}" y="${HEAD_Y + 14}"></text>`);
+
+    // Barlines stand just before the next bar's first note, as in print. A beat
+    // is only its number and a small tick underneath: a full-height line at every
+    // beat looked like a barline, and one bar like two.
+    for (let bar = 1; bar < bars; bar++) {
+      const x = xAt(bar * per) - 11;
+      parts.push(`<line class="rhythm-barline is-mid" x1="${x}" y1="${HEAD_Y - 22}" x2="${x}" y2="${HEAD_Y + 22}"/>`);
     }
+    const end = width - 5;
+    parts.push(`<line class="rhythm-barline is-mid" x1="${end - 6}" y1="${HEAD_Y - 22}" x2="${end - 6}" y2="${HEAD_Y + 22}"/>`);
+    parts.push(`<line class="rhythm-barline" x1="${end}" y1="${HEAD_Y - 22}" x2="${end}" y2="${HEAD_Y + 22}"/>`);
+
+    // The count: every beat, and what is said on each note in between.
+    const said = new Map();
+    for (const e of pattern.events) if (!e.rest || e.start % felt === 0) said.set(f(e.start), e.rest ? 'is-quiet' : '');
+    for (let k = 0; k < bars * beats; k++) if (!said.has(f(k * felt))) said.set(f(k * felt), 'is-quiet');
+    for (const [at, cls] of said) {
+      const beat = Math.abs(at / felt - Math.round(at / felt)) < 0.01;
+      const word = Rhythm.countAt(pattern.meter, at);
+      parts.push(`<text class="rhythm-say ${beat ? 'is-beat' : ''} ${cls}" data-say="${at}" x="${f(xAt(at))}" y="${HEAD_Y + 38}">${word}</text>`);
+    }
+
+    const beamed = new Map();
+    const groups = Rhythm.beamGroups(pattern);
+    groups.forEach((group) => group.forEach((e) => beamed.set(e, group)));
+    const bows = Rhythm.bowPlan(pattern);
     for (const e of pattern.events) {
-      const x = 4 + e.start * COL;
-      const w = Math.max(3, e.dur * COL - 2);
+      const x = f(xAt(e.start));
+      const value = Rhythm.noteValue(e.dur);
+      const dot = value.dotted ? `<circle class="rhythm-dotmark" cx="${x + 12.5}" cy="${HEAD_Y - 5}" r="2"/>` : '';
       if (e.rest) {
-        parts.push(`<rect class="rhythm-rest" x="${x + 2}" y="${top + 12}" width="${Math.max(4, w - 4)}" height="24" rx="5"/>`);
+        // two eighth rests that fill a beat are printed as one quarter rest
+        const half = (r) => r && r.rest && r.dur === 2;
+        const onBeat = unit === 4 && e.start % 4 === 0;
+        if (half(e) && !onBeat && unit === 4 && half(pattern.events.find((r) => r.start === e.start - 2))) continue;
+        if (half(e) && onBeat && half(pattern.events.find((r) => r.start === e.start + 2))) {
+          parts.push(`<g class="rhythm-rest" data-rest="${e.start}">${restGlyph(x, HEAD_Y, 4, ink)}</g>`);
+          continue;
+        }
+        parts.push(`<g class="rhythm-rest" data-rest="${e.start}">${restGlyph(x, HEAD_Y, value.dotted ? (e.dur * 2) / 3 : e.dur, ink)}${dot}</g>`);
         continue;
       }
-      parts.push(`<g class="rhythm-note-g" data-at="${e.start}">`);
-      parts.push(`<rect class="rhythm-slot" x="${x}" y="${top + 6}" width="${w}" height="36" rx="9"/>`);
-      parts.push(`<ellipse class="rhythm-notehead" cx="${x + 10}" cy="${top + 30}" rx="5.6" ry="4.1" transform="rotate(-20 ${x + 10} ${top + 30})"/>`);
-      parts.push(`<line class="rhythm-stem" x1="${x + 15.2}" y1="${top + 29}" x2="${x + 15.2}" y2="${top + 11}"/>`);
-      parts.push(`<text class="rhythm-verdict-tag" x="${x + 4}" y="${top + 60}"></text>`);
-      parts.push(`</g>`);
+      const w = f(Math.max(12, e.dur * COL - 3));
+      const stemX = x + 6;
+      const tip = value.beams || beamed.has(e) ? BEAM_Y : HEAD_Y - 38;
+      let note = `<rect class="rhythm-slot" x="${x - 9}" y="${HEAD_Y - 12}" width="${w}" height="24" rx="8"/>`;
+      if (value.stem) note += `<line class="rhythm-stem" x1="${stemX}" y1="${HEAD_Y - 1}" x2="${stemX}" y2="${tip}"/>`;
+      note += value.open
+        ? `<ellipse class="rhythm-notehead is-open" cx="${x}" cy="${HEAD_Y}" rx="6.1" ry="4.2" transform="rotate(-20 ${x} ${HEAD_Y})"/>`
+        : `<ellipse class="rhythm-notehead" cx="${x}" cy="${HEAD_Y}" rx="6.9" ry="5.1" transform="rotate(-20 ${x} ${HEAD_Y})"/>`;
+      if (value.beams && !beamed.has(e)) {
+        note += `<path class="rhythm-flag" d="${flagPath(stemX, tip, 1)}"/>`;
+        if (value.beams === 2) note += `<path class="rhythm-flag" d="${flagPath(stemX, tip, 1, 9)}"/>`;
+      }
+      parts.push(`<g class="rhythm-note-g" data-at="${e.start}" data-value="${value.open ? (value.stem ? 'half' : 'whole') : ['quarter', 'eighth', 'sixteenth'][value.beams]}${value.dotted ? '-dotted' : ''}${value.triplet ? '-triplet' : ''}">${note}${dot}<text class="rhythm-verdict-tag" x="${x}" y="${HEAD_Y + 53}"></text></g>`);
       const bow = bows.get(e.start);
-      if (bow) parts.push(`<path class="rhythm-bow" d="${bow === 'down' ? `M${x + 4} ${top - 11} h11 v6 M${x + 4} ${top - 11} v6 M${x + 15} ${top - 11} v6` : `M${x + 4} ${top - 4} L${x + 9.5} ${top - 13} L${x + 15} ${top - 4}`}"/>`);
+      if (bow) {
+        const bx = x - 5.5;
+        parts.push(`<path class="rhythm-bow" d="${bow === 'down' ? `M${bx} 15 V7 H${bx + 11} V15` : `M${bx + 1} 6 L${bx + 5.5} 15 L${bx + 10} 6`}"/>`);
+      }
+    }
+    for (const group of groups) {
+      const stem = (e) => f(xAt(e.start) + 6);
+      const bar = (x1, x2, y) => parts.push(`<rect class="rhythm-beam" x="${f(x1 - 0.8)}" y="${y}" width="${f(x2 - x1 + 1.6)}" height="5"/>`);
+      bar(stem(group[0]), stem(group[group.length - 1]), BEAM_Y - 1);
+      // the second beam joins neighbouring sixteenths; one on its own gets a stub
+      // that points into its beat
+      const sixteenth = (e) => e && Rhythm.noteValue(e.dur).beams === 2;
+      group.forEach((e, i) => {
+        if (!sixteenth(e)) return;
+        if (sixteenth(group[i + 1])) bar(stem(e), stem(group[i + 1]), BEAM_Y + 7);
+        else if (!sixteenth(group[i - 1])) bar(i ? stem(e) - 9 : stem(e), i ? stem(e) : stem(e) + 9, BEAM_Y + 7);
+      });
+      if (Rhythm.noteValue(group[0].dur).triplet) {
+        parts.push(`<text class="rhythm-three" x="${f((stem(group[0]) + stem(group[group.length - 1])) / 2)}" y="${BEAM_Y - 5}">3</text>`);
+      }
     }
     const size = `min-width:${Math.round(width * MIN_SCALE)}px;max-width:${Math.round(width * MAX_SCALE)}px`;
-    return `<svg class="rhythm-strip${reveal ? ' is-reveal' : ''}" viewBox="0 0 ${width} ${height}" style="${size}" role="img" aria-label="${t('rhythm.strip.aria')}">${parts.join('')}</svg>`;
+    return `<svg class="rhythm-strip" viewBox="0 0 ${width} ${height}" style="${size}" role="img" aria-label="${t('rhythm.strip.aria')}, ${pattern.meter}">${parts.join('')}</svg>`;
   }
 
   function resultMarks(features) {
@@ -281,10 +357,10 @@ export function createRhythmView(deps) {
   }
 
   function beatName(meter, ticks) {
-    const per = Rhythm.METERS[meter].perBar / Rhythm.METERS[meter].beats;
-    const beat = Math.floor(ticks / per) + 1;
-    const part = Math.min(3, Math.max(0, Math.round(((ticks % per) / per) * 4)));
-    return part === 0 ? String(beat) : t('rhythm.beat.and', { n: beat, p: ['', 'e', '&', 'a'][part] || part });
+    const said = Rhythm.countAt(meter, ticks);
+    if (/^\d/.test(said)) return said;
+    const { perBar } = Rhythm.METERS[meter];
+    return t('rhythm.beat.and', { n: Math.floor((ticks % perBar) / Rhythm.ticksPerBeat(meter) + 1e-6) + 1, p: said ? ` ${said}` : '' });
   }
 
   /* ── Sound ───────────────────────────────────────────────────────────── */
@@ -293,21 +369,21 @@ export function createRhythmView(deps) {
     return deps.audio?.()?.ctx?.currentTime ?? 0;
   }
 
-  function tick(when, kind = 'soft', metronome = false) {
+  function tick(when, kind = 'soft', metronome = false, { freq = 0, level = 1 } = {}) {
     const audio = deps.audio?.();
     const ctx = audio?.ctx;
     const out = audio?.out;
     if (!ctx || !out) return null;
     const at = Math.max(ctx.currentTime, when);
     const gain = ctx.createGain();
-    const peak = metronome ? (kind === 'accent' ? 0.2 : 0.11) : kind === 'accent' ? 0.24 : kind === 'beat' ? 0.16 : 0.1;
+    const peak = level * (metronome ? (kind === 'accent' ? 0.2 : 0.11) : kind === 'accent' ? 0.24 : kind === 'beat' ? 0.16 : 0.1);
     gain.gain.setValueAtTime(0.0001, at);
     gain.gain.exponentialRampToValueAtTime(peak, at + 0.004);
     gain.gain.exponentialRampToValueAtTime(0.0001, at + (metronome ? 0.07 : 0.09));
     gain.connect(out);
     const osc = ctx.createOscillator();
     osc.type = metronome ? 'sine' : 'triangle';
-    osc.frequency.value = metronome ? (kind === 'accent' ? 1550 : 1120) : kind === 'accent' ? 880 : kind === 'beat' ? 640 : 510;
+    osc.frequency.value = freq || (metronome ? (kind === 'accent' ? 1550 : 1120) : kind === 'accent' ? 880 : kind === 'beat' ? 640 : 510);
     osc.connect(gain);
     osc.start(at);
     osc.stop(at + 0.1);
@@ -538,43 +614,51 @@ export function createRhythmView(deps) {
       }
     }
     if (mine !== ticket || !session) return;
+    cancelAnimationFrame(raf);
     ensureAnalyser();
     const ctx = audio?.ctx;
     if (!ctx) return;
-    const t0 = ctx.currentTime + LEAD;
-    const barSec = session.secTick * Rhythm.METERS[session.meter].perBar;
-    const countTicks = COUNT_IN_BARS * Rhythm.METERS[session.meter].perBar;
+    const { beats, perBar } = Rhythm.METERS[session.meter];
+    const beatSec = session.secTick * Rhythm.ticksPerBeat(session.meter);
+    const barSec = session.secTick * perBar;
+    const countBars = Math.ceil(MIN_COUNT / beats);
+    // Straight on from the last round, on its next downbeat; a new time signature
+    // is counted in first. With no beat to join (the start, a tempo change, a
+    // round that came too late), count in from here.
+    const flow = session.flow && session.flow.nextAt > ctx.currentTime + 0.15 ? session.flow : null;
+    session.flowing = Boolean(flow);
+    session.countBeats = flow && flow.meter === session.meter ? 0 : countBars * beats;
+    const t0 = flow ? flow.nextAt : ctx.currentTime + LEAD;
     session.t0 = t0;
-    session.exampleAt = t0 + countTicks * session.secTick;
-    // A bar to get ready between hearing it and playing it back, counted down
-    // big over the strip ("3, 2, 1" — then "Go!"). The answer used to start on
-    // the very next beat after the example, with nothing to say "now".
+    session.exampleAt = t0 + session.countBeats * beatSec;
     session.readyAt = session.exampleAt + session.pattern.ticks * session.secTick;
-    session.answerAt = session.readyAt + Rhythm.METERS[session.meter].perBar * session.secTick;
+    session.readyBeats = countBars * beats;
+    session.answerAt = session.readyAt + session.readyBeats * beatSec;
     session.answerEnd = session.answerAt + session.pattern.ticks * session.secTick;
     // the last note reaches the microphone a speaker-delay after it is due
     session.judgeAt = session.answerEnd + latency() + 0.2;
+    session.beatShown = undefined;
+    session.litShown = undefined;
 
-    // Count-in: the felt beats of two bars, accented on each bar.
-    for (let bar = 0; bar < COUNT_IN_BARS; bar++) {
-      const beats = Rhythm.METERS[session.meter].beats;
-      for (let b = 0; b < beats; b++) {
-        tick(t0 + (bar * Rhythm.METERS[session.meter].perBar + b * Rhythm.ticksPerBeat(session.meter)) * session.secTick, b === 0 ? 'accent' : 'beat', true);
-      }
+    for (let b = 0; b < session.countBeats; b++) tick(t0 + b * beatSec, b % beats === 0 ? 'accent' : 'beat', true);
+    // the pulse, quietly, under the bar you hear
+    for (let k = 0; k * beatSec < session.pattern.ticks * session.secTick - 1e-6; k++) {
+      tick(session.exampleAt + k * beatSec, 'beat', true, { level: 0.45 });
     }
-    // the get-ready bar is always clicked: it is the cue to come in
-    {
-      const beats = Rhythm.METERS[session.meter].beats;
-      for (let b = 0; b < beats; b++) {
-        tick(session.readyAt + b * Rhythm.ticksPerBeat(session.meter) * session.secTick, b === 0 ? 'accent' : 'beat', true);
-      }
+    // Getting ready: the clicks climb, so the ear hears beat one coming too.
+    for (let b = 0; b < session.readyBeats; b++) {
+      const left = session.readyBeats - b; // 3, 2, 1
+      tick(session.readyAt + b * beatSec, 'accent', true, { freq: left <= 3 ? [1760, 1480, 1245][left - 1] : 1120, level: left <= 3 ? 1.15 : 0.7 });
     }
     if (stats.metronome !== false) {
-      const clickTicks = Rhythm.ticksPerBeat(session.meter);
-      for (let k = 0; k < session.pattern.ticks; k += clickTicks) {
-        tick(session.answerAt + k * session.secTick, 'beat', true);
+      for (let k = 0; k * beatSec < session.pattern.ticks * session.secTick - 1e-6; k++) {
+        tick(session.answerAt + k * beatSec, k % beats === 0 ? 'accent' : 'beat', true, { level: 0.8 });
       }
     }
+    // The beat goes on while the verdict is read, for whole bars.
+    const restBars = Math.max(1, Math.ceil((VERDICT_SECONDS - 0.01) / barSec));
+    session.flow = { nextAt: session.answerEnd + restBars * barSec, meter: session.meter };
+    for (let b = 0; b < restBars * beats; b++) tick(session.answerEnd + b * beatSec, b % beats === 0 ? 'accent' : 'beat', true, { level: 0.45 });
     for (const event of session.pattern.events) {
       if (event.rest) continue;
       tick(session.exampleAt + event.start * session.secTick, patternKind(event), false);
@@ -604,99 +688,105 @@ export function createRhythmView(deps) {
         showHint(t('rhythm.hint.stuck'));
       }
     }
+    // What is on screen is lined up with what is heard, not with what has only
+    // just been handed to the speaker (a wireless one can be a quarter second on).
+    const seenAt = now - screenLag();
     const phase =
-      now < session.exampleAt
+      seenAt < session.t0 && session.flowing
+        ? 'rest'
+        : seenAt < session.exampleAt
         ? 'countin'
-        : now < session.readyAt
+        : seenAt < session.readyAt
           ? 'example'
-          : now < session.answerAt
+          : seenAt < session.answerAt
             ? 'ready'
-            : now < session.answerEnd
+            : seenAt < session.answerEnd
               ? 'answer'
               : 'verdict';
     if (phase !== session.phase) {
       session.phase = phase;
-      root.querySelector('.rhythm-lane')?.setAttribute('data-phase', phase);
-      root.querySelectorAll('[data-steps] li').forEach((li) => {
-        const order = ['countin', 'example', 'answer', 'verdict'];
-        // getting ready is the start of your turn
-        const at = order.indexOf(phase === 'ready' ? 'answer' : phase);
-        const mine = order.indexOf(li.dataset.step);
-        li.classList.toggle('is-now', mine === at);
-        li.classList.toggle('is-past', mine < at);
-      });
-      const status = root.querySelector('[data-status]');
-      if (status) {
-        status.textContent =
-          phase === 'countin'
-            ? t('rhythm.phase.countin')
-            : phase === 'example'
-              ? t('rhythm.phase.listen')
-              : phase === 'ready'
-                ? t('rhythm.phase.ready')
-                : phase === 'answer'
-                  ? t('rhythm.phase.play')
-                  : t('rhythm.phase.judge');
-        status.className = `rhythm-status is-${phase}`;
-      }
+      root.querySelectorAll('.rhythm-lane, .rhythm-pad, .rhythm-cue').forEach((el) => el.setAttribute('data-phase', phase));
+      if (!session.judged) setStatus(t(`rhythm.phase.${phase}`), `is-${phase}`);
+      paintPadText();
     }
-    paintPulse(now);
+    paintPulse(seenAt);
     const stripEl = root.querySelector('.rhythm-strip');
     const line = root.querySelector('.rhythm-playhead');
     if (line && stripEl) {
-      // waiting at the start of the bar while the countdown runs
-      const at = session.phase === 'ready' || session.phase === 'answer' || session.phase === 'verdict' ? session.answerAt : session.exampleAt;
-      const ticks = (now - at) / session.secTick;
-      // on the bar's own grid, so it crosses each note as it sounds
-      line.style.left = `${laneX(clamp(ticks, -0.5, session.pattern.ticks + 0.5)).toFixed(1)}px`;
+      const mineNow = session.phase === 'ready' || session.phase === 'answer' || session.phase === 'verdict';
+      const ticks = (seenAt - (mineNow ? session.answerAt : session.exampleAt)) / session.secTick;
+      // It runs in from the left at the speed it will cross the bar, and passes
+      // each head just as that note sounds.
+      const shown = clamp(ticks, -RUNWAY, session.pattern.ticks + 0.5);
+      if (ticks > -RUNWAY - 1) followLine(shown);
+      line.style.left = `${laneX(shown).toFixed(1)}px`;
+      line.classList.toggle('is-in', ticks >= -RUNWAY && ticks <= session.pattern.ticks + 0.5);
     }
     if (!session.judged && now >= session.judgeAt) {
-      finishAnswer();
-      return;
+      finishAnswer(); // and the beat lights run on through the verdict
     }
     raf = requestAnimationFrame(frameTick);
   }
 
-  /** The beat lights, the big count-in numbers, and the note that is sounding. */
+  const screenLag = () => clamp(defaultLatency(), 0, 0.35);
+
+  function setStatus(text, cls) {
+    const status = root.querySelector('[data-status]');
+    if (!status) return;
+    status.textContent = text;
+    status.className = `rhythm-status ${cls}`;
+  }
+
+  /** The pad says what to do with it right now. */
+  function paintPadText() {
+    const label = root.querySelector('[data-pad-label]');
+    if (!label || !session) return;
+    const tap = stats.input === 'tap';
+    const phase = session.phase;
+    const key = phase === 'answer' ? (tap ? 'now' : 'nowPlay') : phase === 'ready' ? 'ready' : phase === 'verdict' ? 'done' : 'listen';
+    const { events, attacks, meter } = session.pattern;
+    const late = events[0].rest && (phase === 'ready' || phase === 'answer') && attacks[0];
+    // a bar that opens with a rest says where its first note is instead
+    label.textContent = late ? t('rhythm.pad.firstOn', { beat: beatName(meter, attacks[0].start) }) : t(`rhythm.pad.${key}`);
+  }
+
+  /** The beat lights, the count, the pad filling up, and the note that is sounding. */
   function paintPulse(now) {
-    const meter = Rhythm.METERS[session.meter];
+    const { beats } = Rhythm.METERS[session.meter];
     const tpb = Rhythm.ticksPerBeat(session.meter);
-    let ticks;
-    if (now < session.exampleAt) ticks = (now - session.t0) / session.secTick;
-    else if (now < session.readyAt) ticks = (now - session.exampleAt) / session.secTick;
-    else if (now < session.answerAt) ticks = (now - session.readyAt) / session.secTick;
-    else ticks = (now - session.answerAt) / session.secTick;
-    const inBar = ((ticks % meter.perBar) + meter.perBar) % meter.perBar;
-    const beat = ticks < 0 || session.phase === 'verdict' ? -1 : Math.floor(inBar / tpb);
-    if (beat !== session.beatShown) {
-      session.beatShown = beat;
+    const phase = session.phase;
+    const from =
+      phase === 'rest' || phase === 'countin' ? session.t0 : phase === 'example' ? session.exampleAt : phase === 'ready' ? session.readyAt : phase === 'answer' ? session.answerAt : session.answerEnd;
+    const ticks = (now - from) / session.secTick;
+    // counted from the phase's own downbeat; before it (a rest) the count is negative
+    const beatNo = Math.floor(ticks / tpb + 1e-6);
+    const beat = phase === 'countin' && beatNo < 0 ? -1 : ((beatNo % beats) + beats) % beats;
+    if (phase === 'ready') {
+      const pad = root.querySelector('.rhythm-pad');
+      pad?.style.setProperty('--fill', clamp((now - session.readyAt) / (session.answerAt - session.readyAt), 0, 1).toFixed(3));
+    }
+    const key = `${phase}${beatNo}`;
+    if (key !== session.beatShown) {
+      session.beatShown = key;
       root.querySelectorAll('[data-beats] i').forEach((el, i) => {
         el.classList.toggle('is-on', i === beat);
         el.classList.toggle('is-down', i === beat && i === 0);
       });
-      const count = root.querySelector('[data-count]');
-      if (count) {
-        // Count-in: the beats counted out, big. Getting ready: counted *down* to
-        // your turn, and "Go!" on its first beat — so there is no wondering when.
-        let text = '';
-        let kind = '';
-        if (session.phase === 'countin' && beat >= 0) text = String(beat + 1);
-        else if (session.phase === 'ready' && beat >= 0) {
-          text = String(meter.beats - beat);
-          kind = 'is-ready';
-        } else if (session.phase === 'answer' && ticks < tpb && ticks >= 0) {
-          text = t('rhythm.go');
-          kind = 'is-go';
-        }
-        count.textContent = text;
-        count.style.setProperty('--beat-ms', `${Math.round(tpb * session.secTick * 1000)}ms`);
-        count.classList.remove('is-pop', 'is-ready', 'is-go');
+      // Counting in: up. Getting ready: down to your turn, and "Go!" on beat one.
+      let text = '';
+      if (phase === 'countin' && beat >= 0) text = String(beat + 1);
+      else if (phase === 'ready' && beatNo >= 0) text = String(Math.max(1, session.readyBeats - beatNo));
+      else if (phase === 'answer' && beatNo === 0) text = t(session.pattern.events[0].rest ? 'rhythm.go.rest' : 'rhythm.go');
+      root.querySelectorAll('[data-count], [data-lead]').forEach((el) => {
+        el.textContent = text;
+        el.classList.toggle('is-go', phase === 'answer');
+        el.classList.toggle('is-ready', phase === 'ready');
+        el.classList.remove('is-pop');
         if (text) {
-          void count.offsetWidth;
-          count.classList.add('is-pop');
-          if (kind) count.classList.add(kind);
+          void el.getBoundingClientRect();
+          el.classList.add('is-pop');
         }
-      }
+      });
     }
     // the note under the playhead lights as it sounds (example) or is due (answer)
     if (session.phase === 'example' || session.phase === 'answer') {
@@ -724,6 +814,14 @@ export function createRhythmView(deps) {
     dot.style.left = `${(laneX(clamp(ticks, 0, session.pattern.ticks)) - 4.5).toFixed(1)}px`;
     root.querySelector('.rhythm-lane')?.append(dot);
     setTimeout(() => dot.remove(), 900);
+    // A note that was caught says so at once; the rest wait for the verdict.
+    const close = (accuracy().coeff / 6) * Rhythm.ticksPerBeat(session.meter);
+    let best = null;
+    for (const e of session.pattern.attacks) {
+      const away = Math.abs(e.start - ticks);
+      if (away < close && (!best || away < best.away)) best = { away, at: e.start };
+    }
+    if (best) root.querySelector(`.rhythm-note-g[data-at="${best.at}"]`)?.classList.add('is-hit');
   }
 
   function onPad(event) {
@@ -748,8 +846,17 @@ export function createRhythmView(deps) {
     // the next frame, and a tap a hair early on beat one (as most are) was lost.
     const now = ctxNow();
     const beat = session.secTick * Rhythm.ticksPerBeat(session.meter);
-    if (now < session.answerAt - beat * 0.45 || now > session.answerEnd + latency() + 0.15) return;
     event.preventDefault();
+    // The pad sounds, so the rhythm being tapped can be heard as one. (Not with
+    // the microphone open: it would hear the pad as the violin.)
+    if (stats.input === 'tap') tick(now, 'beat');
+    if (now < session.answerAt - beat * 0.45 || now > session.answerEnd + latency() + 0.15) {
+      if (session.phase === 'ready') {
+        const label = root.querySelector('[data-pad-label]');
+        if (label) label.textContent = t('rhythm.pad.wait');
+      }
+      return;
+    }
     session.tapped = true;
     addOnset(now);
   }
@@ -806,11 +913,10 @@ export function createRhythmView(deps) {
       badge.className = `rhythm-badge is-show ${result.clean ? 'is-good' : 'is-bad'}`;
     }
     deps.cheer?.(result.clean);
-    const status = root.querySelector('[data-status]');
-    if (status) {
-      status.textContent = result.clean ? t('rhythm.verdict.clean') : result.empty ? t('rhythm.verdict.empty') : t('rhythm.verdict.again');
-      status.className = `rhythm-status ${result.clean ? 'is-good' : 'is-bad'}`;
-    }
+    setStatus(
+      result.clean ? t('rhythm.verdict.clean') : result.empty ? t('rhythm.verdict.empty') : t('rhythm.verdict.again'),
+      result.clean ? 'is-good' : 'is-bad',
+    );
     const marks = root.querySelector('[data-marks]');
     if (marks) marks.innerHTML = result.clean ? `<span class="rhythm-mark is-ok">${t('rhythm.mark.all')}</span>` : resultMarks(result.features);
     const lane = root.querySelector('.rhythm-lane');
@@ -828,9 +934,11 @@ export function createRhythmView(deps) {
       marks.innerHTML += `<span class="rhythm-drift">${t('rhythm.drift', { n: timing })}</span>`;
     }
     clearTimeout(session.timer);
-    // In milliseconds. Once written as seconds (1.5 ms), which wiped the
-    // verdict before anyone could see it; a miss stays up longer, to be read.
-    session.timer = setTimeout(next, (result.clean ? RESULT_PAUSE : RESULT_PAUSE + 0.9) * 1000);
+    // The beat runs on. The next bar goes up a moment before the downbeat it is
+    // heard on; until then this one stays to be read. (In milliseconds.)
+    const ctx = deps.audio?.()?.ctx;
+    const until = (session.flow?.nextAt || 0) - PREVIEW_SECONDS - (ctx?.currentTime || 0);
+    session.timer = setTimeout(next, Math.max(0.9, until) * 1000);
   }
 
   function next() {
@@ -844,6 +952,8 @@ export function createRhythmView(deps) {
     const nextPattern = retry ? pattern : Rhythm.chooseNext(pool, levels, pattern.sig);
     session.lastSig = pattern.sig;
     const bpm = Rhythm.tempoFor(stats, stage);
+    // the old round's loop must not run against the new round's empty times
+    cancelAnimationFrame(raf);
     session = {
       ...session,
       pattern: nextPattern,
@@ -851,7 +961,9 @@ export function createRhythmView(deps) {
       meter: nextPattern.meter,
       secTick: 60 / bpm / Rhythm.ticksPerBeat(nextPattern.meter),
       onsets: [],
-      nodes: [],
+      // the clicks still to come belong to the beat that carries on: End stops them
+      nodes: session.nodes.slice(-24),
+      again: retry,
       phase: 'wait',
       judged: false,
       lastSig: nextPattern.sig,
@@ -867,6 +979,7 @@ export function createRhythmView(deps) {
     clearTimeout(session.timer);
     stopNodes(session.nodes);
     session.nodes = [];
+    session.flow = null; // a new tempo is counted in
     session.onsets = [];
     session.phase = 'wait';
     session.judged = false;
@@ -904,57 +1017,52 @@ export function createRhythmView(deps) {
 
   function paintPlay() {
     const pattern = session.pattern;
+    const { beats, unit } = Rhythm.METERS[pattern.meter];
     const retries = session.retries[pattern.sig] || 0;
+    const phase = session.flow ? 'rest' : 'countin';
+    const status = phase === 'rest' ? t(session.again ? 'rhythm.phase.same' : 'rhythm.phase.rest') : t('rhythm.phase.countin');
     body.innerHTML = `
       <section class="rhythm-card rhythm-play">
         <div class="rhythm-play-head">
           <div>
             <span class="rhythm-eyebrow">${stageName(stage.id)}</span>
-            <h3>${pattern.meter} · ${t('rhythm.tempo', { bpm: session.bpm })}</h3>
+            <h3>${pattern.meter} · ${unit === 8 ? t('rhythm.tempo.dotted', { bpm: session.bpm }) : t('rhythm.tempo', { bpm: session.bpm })}</h3>
           </div>
           <div class="segmented small">
             <button type="button" data-play-tempo="-4" aria-label="${t('rhythm.slower')}">−</button>
             <button type="button" data-play-tempo="4" aria-label="${t('rhythm.faster')}">+</button>
           </div>
         </div>
-        <ol class="rhythm-steps" data-steps>
-          <li data-step="countin">${t('rhythm.step.count')}</li>
-          <li data-step="example">${t('rhythm.step.listen')}</li>
-          <li data-step="answer">${t('rhythm.step.play')}</li>
-          <li data-step="verdict">${t('rhythm.step.result')}</li>
-        </ol>
-        <p class="rhythm-status" data-status>${t('rhythm.phase.countin')}</p>
-        <div class="rhythm-lane" data-phase="countin">
-          <div class="rhythm-beats" data-beats>${Array.from({ length: Rhythm.METERS[pattern.meter].beats }, (_, i) => `<i data-b="${i}"></i>`).join('')}</div>
-          <span class="rhythm-count" data-count aria-hidden="true"></span>
-          <span class="rhythm-badge" data-badge aria-hidden="true"></span>
-          <div class="rhythm-scroll">${strip(pattern, { reveal: true })}</div>
-          <span class="rhythm-playhead"></span>
-          <div class="rhythm-marks" data-marks>${retries ? t('rhythm.retry', { n: retries }) : ''}</div>
+        <div class="rhythm-cue" data-phase="${phase}">
+          <p class="rhythm-status is-${phase}" data-status>${status}</p>
+          <div class="rhythm-beats" data-beats>${Array.from({ length: beats }, (_, i) => `<i data-b="${i}"></i>`).join('')}</div>
         </div>
-        <button class="rhythm-pad" type="button" data-pad>
-          <span class="rhythm-pad-icon" aria-hidden="true">◉</span>
-          <span>${stats.input === 'tap' ? t('rhythm.tap.pad') : t('rhythm.tap.play')}</span>
+        <div class="rhythm-lane" data-phase="${phase}">
+          <span class="rhythm-badge" data-badge aria-hidden="true"></span>
+          <div class="rhythm-scroll">${strip(pattern)}</div>
+          <span class="rhythm-playhead"></span>
+          <div class="rhythm-marks" data-marks>${retries ? `<span class="rhythm-try">${t('rhythm.retry', { n: retries })}</span>` : ''}</div>
+        </div>
+        <button class="rhythm-pad" type="button" data-pad data-phase="${phase}">
+          <span class="rhythm-pad-count" data-count aria-hidden="true"></span>
+          <span class="rhythm-pad-label" data-pad-label>${t('rhythm.pad.listen')}</span>
         </button>
         <div class="rhythm-play-actions">
           <button class="quiet-btn" type="button" data-act="input">${stats.input === 'tap' ? t('rhythm.useMic') : t('rhythm.useTap')}</button>
           <button class="quiet-btn" type="button" data-act="end">${t('rhythm.end')}</button>
         </div>
         <p class="rhythm-hint" data-hint>${stats.input === 'tap' ? t('rhythm.hint.tap') : t('rhythm.hint.mic', { s: stringNow().name })}</p>
-        <div class="rhythm-live-meter" aria-hidden="true"><span></span></div>
+        <div class="rhythm-live-meter" aria-hidden="true" ${stats.input === 'tap' ? 'hidden' : ''}><span></span></div>
       </section>`;
-    fitCol(pattern.perBar);
-    const scroll = root.querySelector('.rhythm-scroll');
-    if (scroll) scroll.innerHTML = strip(pattern, { reveal: true });
   }
 
   function paintInputCopy() {
     if (panel !== 'play') return;
     const toggle = root.querySelector('[data-act="input"]');
     if (toggle) toggle.textContent = stats.input === 'tap' ? t('rhythm.useMic') : t('rhythm.useTap');
-    const pad = root.querySelector('.rhythm-pad');
-    const padLabel = pad?.querySelector('span:last-child');
-    if (padLabel) padLabel.textContent = stats.input === 'tap' ? t('rhythm.tap.pad') : t('rhythm.tap.play');
+    paintPadText();
+    const live = root.querySelector('.rhythm-live-meter');
+    if (live) live.hidden = stats.input === 'tap';
     const hint = root.querySelector('[data-hint]');
     if (hint) hint.textContent = stats.input === 'tap' ? t('rhythm.hint.tap') : t('rhythm.hint.mic', { s: stringNow().name });
   }
@@ -1251,14 +1359,6 @@ export function createRhythmView(deps) {
     panel = 'ladder';
     paintLadder();
   }
-
-  // Turning a tablet re-fits the bar to the new width.
-  window.addEventListener('resize', () => {
-    if (panel !== 'play' || !session) return;
-    fitCol(session.pattern.perBar);
-    const scroll = root.querySelector('.rhythm-scroll');
-    if (scroll) scroll.innerHTML = strip(session.pattern, { reveal: true });
-  });
 
   paintLadder();
 
