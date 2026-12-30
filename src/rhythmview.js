@@ -18,9 +18,9 @@
 // the rhythm away from the instrument. Both are stamped on the audio clock, so
 // the judge never sees two different clocks.
 
-import * as Rhythm from './rhythm.js?v=202612292130';
-import { t } from './i18n.js?v=202612292130';
-import { flagPath, restGlyph } from './score.js?v=202612292130';
+import * as Rhythm from './rhythm.js?v=202612292230';
+import { t } from './i18n.js?v=202612292230';
+import { flagPath, restGlyph } from './score.js?v=202612292230';
 
 const STRINGS = [
   { id: 'G3', name: 'G', freq: 196 },
@@ -191,6 +191,8 @@ export function createRhythmView(deps) {
       <div class="rhythm-ladder" role="list">${rows}</div>
       <label class="switch-row rhythm-focus"><input type="checkbox" data-opt="focus" ${stats.focus ? 'checked' : ''}/>
         <span><b>${t('rhythm.focus')}</b><span class="switch-sub">${t('rhythm.focus.sub')}</span></span></label>
+      <label class="switch-row"><input type="checkbox" data-opt="example" ${hearsFirst() ? 'checked' : ''}/>
+        <span><b>${t('rhythm.example')}</b><span class="switch-sub">${t('rhythm.example.sub')}</span></span></label>
       <label class="switch-row"><input type="checkbox" data-opt="metronome" ${stats.metronome !== false ? 'checked' : ''}/>
         <span><b>${t('rhythm.metronome')}</b><span class="switch-sub">${t('rhythm.metronome.sub')}</span></span></label>
       <details class="hear-note">
@@ -627,11 +629,14 @@ export function createRhythmView(deps) {
     // round that came too late), count in from here.
     const flow = session.flow && session.flow.nextAt > ctx.currentTime + 0.15 ? session.flow : null;
     session.flowing = Boolean(flow);
-    session.countBeats = flow && flow.meter === session.meter ? 0 : countBars * beats;
+    // Without the example the bar is read, not copied: the countdown to the
+    // answer does the counting in, and nothing else comes before it.
+    const example = hearsFirst();
+    session.countBeats = !example || (flow && flow.meter === session.meter) ? 0 : countBars * beats;
     const t0 = flow ? flow.nextAt : ctx.currentTime + LEAD;
     session.t0 = t0;
     session.exampleAt = t0 + session.countBeats * beatSec;
-    session.readyAt = session.exampleAt + session.pattern.ticks * session.secTick;
+    session.readyAt = session.exampleAt + (example ? session.pattern.ticks * session.secTick : 0);
     session.readyBeats = countBars * beats;
     session.answerAt = session.readyAt + session.readyBeats * beatSec;
     session.answerEnd = session.answerAt + session.pattern.ticks * session.secTick;
@@ -642,7 +647,7 @@ export function createRhythmView(deps) {
 
     for (let b = 0; b < session.countBeats; b++) tick(t0 + b * beatSec, b % beats === 0 ? 'accent' : 'beat', true, { level: 2 });
     // the pulse, quietly, under the bar you hear
-    for (let k = 0; k * beatSec < session.pattern.ticks * session.secTick - 1e-6; k++) {
+    for (let k = 0; example && k * beatSec < session.pattern.ticks * session.secTick - 1e-6; k++) {
       tick(session.exampleAt + k * beatSec, 'beat', true, { level: 0.9 });
     }
     // Getting ready: the clicks climb, so the ear hears beat one coming too.
@@ -663,7 +668,7 @@ export function createRhythmView(deps) {
     session.flow = { nextAt: session.answerEnd + restBars * barSec, meter: session.meter };
     for (let b = 0; b < restBars * beats; b++) tick(session.answerEnd + b * beatSec, b % beats === 0 ? 'accent' : 'beat', true, { level: 0.8 });
     for (const event of session.pattern.events) {
-      if (event.rest) continue;
+      if (!example || event.rest) continue;
       tick(session.exampleAt + event.start * session.secTick, patternKind(event), false, { level: 2 });
     }
     session.phase = 'wait';
@@ -709,14 +714,14 @@ export function createRhythmView(deps) {
     if (phase !== session.phase) {
       session.phase = phase;
       root.querySelectorAll('.rhythm-lane, .rhythm-pad, .rhythm-cue').forEach((el) => el.setAttribute('data-phase', phase));
-      if (!session.judged) setStatus(t(`rhythm.phase.${phase}`), `is-${phase}`);
+      if (!session.judged) setStatus(phaseText(phase), `is-${phase}`);
       paintPadText();
     }
     paintPulse(seenAt);
     const stripEl = root.querySelector('.rhythm-strip');
     const line = root.querySelector('.rhythm-playhead');
     if (line && stripEl) {
-      const mineNow = session.phase === 'ready' || session.phase === 'answer' || session.phase === 'verdict';
+      const mineNow = session.readyAt === session.exampleAt || session.phase === 'ready' || session.phase === 'answer' || session.phase === 'verdict';
       const ticks = (seenAt - (mineNow ? session.answerAt : session.exampleAt)) / session.secTick;
       // It runs in from the left at the speed it will cross the bar, and passes
       // each head just as that note sounds.
@@ -733,6 +738,16 @@ export function createRhythmView(deps) {
 
   const screenLag = () => clamp(defaultLatency(), 0, 0.35);
 
+  /** Is each bar played to the student before they answer it? */
+  function hearsFirst() {
+    return stats.example !== false;
+  }
+
+  function phaseText(phase) {
+    if (phase !== 'rest') return t(`rhythm.phase.${phase}`);
+    return t(`rhythm.phase.${session.again ? 'same' : 'rest'}${hearsFirst() ? '' : '.read'}`);
+  }
+
   function setStatus(text, cls) {
     const status = root.querySelector('[data-status]');
     if (!status) return;
@@ -746,7 +761,7 @@ export function createRhythmView(deps) {
     if (!label || !session) return;
     const tap = stats.input === 'tap';
     const phase = session.phase;
-    const key = phase === 'answer' ? (tap ? 'now' : 'nowPlay') : phase === 'ready' ? 'ready' : phase === 'verdict' ? 'done' : 'listen';
+    const key = phase === 'answer' ? (tap ? 'now' : 'nowPlay') : phase === 'ready' ? 'ready' : phase === 'verdict' ? 'done' : hearsFirst() ? 'listen' : 'read';
     const { events, attacks, meter } = session.pattern;
     const late = events[0].rest && (phase === 'ready' || phase === 'answer') && attacks[0];
     // a bar that opens with a rest says where its first note is instead
@@ -1023,7 +1038,7 @@ export function createRhythmView(deps) {
     const { beats, unit } = Rhythm.METERS[pattern.meter];
     const retries = session.retries[pattern.sig] || 0;
     const phase = session.flow ? 'rest' : 'countin';
-    const status = phase === 'rest' ? t(session.again ? 'rhythm.phase.same' : 'rhythm.phase.rest') : t('rhythm.phase.countin');
+    const status = phaseText(phase);
     body.innerHTML = `
       <section class="rhythm-card rhythm-play">
         <div class="rhythm-play-head">
@@ -1048,10 +1063,11 @@ export function createRhythmView(deps) {
         </div>
         <button class="rhythm-pad" type="button" data-pad data-phase="${phase}">
           <span class="rhythm-pad-count" data-count aria-hidden="true"></span>
-          <span class="rhythm-pad-label" data-pad-label>${t('rhythm.pad.listen')}</span>
+          <span class="rhythm-pad-label" data-pad-label>${t(hearsFirst() ? 'rhythm.pad.listen' : 'rhythm.pad.read')}</span>
         </button>
         <div class="rhythm-play-actions">
           <button class="quiet-btn" type="button" data-act="input">${stats.input === 'tap' ? t('rhythm.useMic') : t('rhythm.useTap')}</button>
+          <button class="quiet-btn" type="button" data-act="example">${t(hearsFirst() ? 'rhythm.example.skip' : 'rhythm.example.hear')}</button>
           <button class="quiet-btn" type="button" data-act="end">${t('rhythm.end')}</button>
           ${deps.volume ? `<label class="volume rhythm-volume"><span>${t('sheet.volume')}</span><input type="range" min="0" max="100" step="1" value="${deps.volume.get()}" data-volume></label>` : ''}
         </div>
@@ -1239,6 +1255,14 @@ export function createRhythmView(deps) {
         }
         paintInputCopy();
         break;
+      case 'example':
+        stats.example = !hearsFirst();
+        save();
+        target.blur(); // or Space would press it again instead of tapping
+        // Before the answer it takes effect now; during or after, from the next bar.
+        if (session && !session.judged && session.phase !== 'answer') restartRound();
+        else target.textContent = t(hearsFirst() ? 'rhythm.example.skip' : 'rhythm.example.hear');
+        break;
       case 'end':
         endSession();
         break;
@@ -1290,6 +1314,10 @@ export function createRhythmView(deps) {
     if (event.target.matches?.('[data-volume]')) event.target.blur();
     if (event.target.dataset.opt === 'focus') {
       stats.focus = event.target.checked;
+      save();
+    }
+    if (event.target.dataset.opt === 'example') {
+      stats.example = event.target.checked;
       save();
     }
     if (event.target.dataset.opt === 'metronome') {

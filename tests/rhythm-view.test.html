@@ -188,6 +188,25 @@
         check(Math.abs(beats - Math.round(beats)) < 0.001, `the beat broke between rounds (${beats.toFixed(3)} beats apart)`);
       }
 
+      // Without the example: straight to the countdown, and the beat still holds.
+      if (view.__session) click(root.querySelector('[data-act="end"]'));
+      const box = root.querySelector('[data-opt="example"]');
+      check(box?.checked, 'the example is not on by default');
+      box.checked = false;
+      box.dispatchEvent(new Event('change', { bubbles: true }));
+      click(root.querySelector('[data-act="start"]'));
+      await pause(60);
+      const bare = view.__session;
+      const barBeats = Math.round((bare.answerAt - ctx.currentTime - 0.35) / (bare.secTick * 4));
+      check(barBeats <= 4, `without the example the answer is still ${barBeats} beats away`);
+      ctx.currentTime = bare.answerAt - bare.secTick * 4 * 2.5;
+      await pause(50);
+      check(lanePhase() === 'ready', `without the example: ${lanePhase()} before the answer`);
+      click(root.querySelector('[data-act="example"]'));
+      await pause(60);
+      check(view.__session.answerAt > bare.answerAt, 'turning the example on did not bring it back');
+      check(JSON.parse(localStorage.getItem(key)).example === true, 'the choice was not kept');
+
       view.stop();
       const report = document.getElementById('report');
       report.innerHTML = problems.length

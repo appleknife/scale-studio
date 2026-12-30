@@ -773,6 +773,7 @@ export function emptyStats() {
     focus: true,
     input: 'violin',
     metronome: true,
+    example: true, // each bar is played before it is answered
     string: 'D4',
   };
 }
