@@ -18,9 +18,9 @@
 // the rhythm away from the instrument. Both are stamped on the audio clock, so
 // the judge never sees two different clocks.
 
-import * as Rhythm from './rhythm.js?v=202612291900';
-import { t } from './i18n.js?v=202612291900';
-import { flagPath, restGlyph } from './score.js?v=202612291900';
+import * as Rhythm from './rhythm.js?v=202612292130';
+import { t } from './i18n.js?v=202612292130';
+import { flagPath, restGlyph } from './score.js?v=202612292130';
 
 const STRINGS = [
   { id: 'G3', name: 'G', freq: 196 },
@@ -640,28 +640,31 @@ export function createRhythmView(deps) {
     session.beatShown = undefined;
     session.litShown = undefined;
 
-    for (let b = 0; b < session.countBeats; b++) tick(t0 + b * beatSec, b % beats === 0 ? 'accent' : 'beat', true);
+    for (let b = 0; b < session.countBeats; b++) tick(t0 + b * beatSec, b % beats === 0 ? 'accent' : 'beat', true, { level: 2 });
     // the pulse, quietly, under the bar you hear
     for (let k = 0; k * beatSec < session.pattern.ticks * session.secTick - 1e-6; k++) {
-      tick(session.exampleAt + k * beatSec, 'beat', true, { level: 0.45 });
+      tick(session.exampleAt + k * beatSec, 'beat', true, { level: 0.9 });
     }
     // Getting ready: the clicks climb, so the ear hears beat one coming too.
     for (let b = 0; b < session.readyBeats; b++) {
       const left = session.readyBeats - b; // 3, 2, 1
-      tick(session.readyAt + b * beatSec, 'accent', true, { freq: left <= 3 ? [1760, 1480, 1245][left - 1] : 1120, level: left <= 3 ? 1.15 : 0.7 });
+      tick(session.readyAt + b * beatSec, 'accent', true, { freq: left <= 3 ? [1760, 1480, 1245][left - 1] : 1120, level: left <= 3 ? 2.3 : 1.4 });
     }
+    // Under the bow the click stays quiet: loud ones make an iPad turn its own
+    // microphone down. With the pad there is nothing to drown.
+    const under = stats.input === 'tap' ? 1.8 : 0.8;
     if (stats.metronome !== false) {
       for (let k = 0; k * beatSec < session.pattern.ticks * session.secTick - 1e-6; k++) {
-        tick(session.answerAt + k * beatSec, k % beats === 0 ? 'accent' : 'beat', true, { level: 0.8 });
+        tick(session.answerAt + k * beatSec, k % beats === 0 ? 'accent' : 'beat', true, { level: under });
       }
     }
     // The beat goes on while the verdict is read, for whole bars.
     const restBars = Math.max(1, Math.ceil((VERDICT_SECONDS - 0.01) / barSec));
     session.flow = { nextAt: session.answerEnd + restBars * barSec, meter: session.meter };
-    for (let b = 0; b < restBars * beats; b++) tick(session.answerEnd + b * beatSec, b % beats === 0 ? 'accent' : 'beat', true, { level: 0.45 });
+    for (let b = 0; b < restBars * beats; b++) tick(session.answerEnd + b * beatSec, b % beats === 0 ? 'accent' : 'beat', true, { level: 0.8 });
     for (const event of session.pattern.events) {
       if (event.rest) continue;
-      tick(session.exampleAt + event.start * session.secTick, patternKind(event), false);
+      tick(session.exampleAt + event.start * session.secTick, patternKind(event), false, { level: 2 });
     }
     session.phase = 'wait';
     session.clockSeen = { at: ctx.currentTime, wall: performance.now(), warned: false };
@@ -849,7 +852,7 @@ export function createRhythmView(deps) {
     event.preventDefault();
     // The pad sounds, so the rhythm being tapped can be heard as one. (Not with
     // the microphone open: it would hear the pad as the violin.)
-    if (stats.input === 'tap') tick(now, 'beat');
+    if (stats.input === 'tap') tick(now, 'beat', false, { level: 2 });
     if (now < session.answerAt - beat * 0.45 || now > session.answerEnd + latency() + 0.15) {
       if (session.phase === 'ready') {
         const label = root.querySelector('[data-pad-label]');
@@ -1050,6 +1053,7 @@ export function createRhythmView(deps) {
         <div class="rhythm-play-actions">
           <button class="quiet-btn" type="button" data-act="input">${stats.input === 'tap' ? t('rhythm.useMic') : t('rhythm.useTap')}</button>
           <button class="quiet-btn" type="button" data-act="end">${t('rhythm.end')}</button>
+          ${deps.volume ? `<label class="volume rhythm-volume"><span>${t('sheet.volume')}</span><input type="range" min="0" max="100" step="1" value="${deps.volume.get()}" data-volume></label>` : ''}
         </div>
         <p class="rhythm-hint" data-hint>${stats.input === 'tap' ? t('rhythm.hint.tap') : t('rhythm.hint.mic', { s: stringNow().name })}</p>
         <div class="rhythm-live-meter" aria-hidden="true" ${stats.input === 'tap' ? 'hidden' : ''}><span></span></div>
@@ -1282,6 +1286,8 @@ export function createRhythmView(deps) {
   }
 
   function onChange(event) {
+    // the slider lets go of the keyboard, or Space would not tap
+    if (event.target.matches?.('[data-volume]')) event.target.blur();
     if (event.target.dataset.opt === 'focus') {
       stats.focus = event.target.checked;
       save();
@@ -1321,6 +1327,9 @@ export function createRhythmView(deps) {
   // dead — on the ladder and mid-run alike.
   root.addEventListener('click', onClick);
   body.addEventListener('change', onChange);
+  body.addEventListener('input', (event) => {
+    if (event.target.matches?.('[data-volume]')) deps.volume?.set(Number(event.target.value));
+  });
   window.addEventListener('keydown', onKey);
 
   function open(stageId) {

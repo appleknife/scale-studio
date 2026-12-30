@@ -13,13 +13,13 @@
 // down too long draws a wave with flat tops. Most of what the result panel says
 // can be seen there first.
 
-import * as Trill from './trill.js?v=202612291900';
-import { TARGET_WIDTH, EVEN_PASS } from './vibrato.js?v=202612291900';
-import * as Vibrato from './vibrato.js?v=202612291900';
-import { bowedVoice } from './playback.js?v=202612291900';
-import { t } from './i18n.js?v=202612291900';
-import { dayKey } from './journal.js?v=202612291900';
-import { hearLevel } from './pitch.js?v=202612291900';
+import * as Trill from './trill.js?v=202612292130';
+import { TARGET_WIDTH, EVEN_PASS } from './vibrato.js?v=202612292130';
+import * as Vibrato from './vibrato.js?v=202612292130';
+import { bowedVoice } from './playback.js?v=202612292130';
+import { t } from './i18n.js?v=202612292130';
+import { dayKey } from './journal.js?v=202612292130';
+import { hearLevel } from './pitch.js?v=202612292130';
 
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

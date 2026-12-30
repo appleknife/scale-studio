@@ -1,23 +1,23 @@
 // app.js — screen flow, microphone capture and rendering.
 
-import { MAJOR_KEYS, MINOR_KEYS, buildScale, describeKey } from './music.js?v=202612291900';
-import { renderStaff, keySignatureGlyphs, followArrowMarkup } from './staff.js?v=202612291900';
-import { createInk } from './ink.js?v=202612291900';
-import { createFollower } from './follow.js?v=202612291900';
-import { createSparkle } from './sparkle.js?v=202612291900';
-import { createPlayDot, createScorePlayDot } from './playdot.js?v=202612291900';
-import { createPetRoom } from './petroom.js?v=202612291900';
-import { SPRINT_FULL } from './pet.js?v=202612291900';
-import { createBuddy } from './buddy.js?v=202612291900';
-import { createSprintView } from './sprintview.js?v=202612291900';
-import { createTrillView } from './trillview.js?v=202612291900';
-import { createRhythmView } from './rhythmview.js?v=202612291900';
-import { createListenView } from './listenview.js?v=202612291900';
-import { createSheetView } from './sheetview.js?v=202612291900';
+import { MAJOR_KEYS, MINOR_KEYS, buildScale, describeKey } from './music.js?v=202612292130';
+import { renderStaff, keySignatureGlyphs, followArrowMarkup } from './staff.js?v=202612292130';
+import { createInk } from './ink.js?v=202612292130';
+import { createFollower } from './follow.js?v=202612292130';
+import { createSparkle } from './sparkle.js?v=202612292130';
+import { createPlayDot, createScorePlayDot } from './playdot.js?v=202612292130';
+import { createPetRoom } from './petroom.js?v=202612292130';
+import { SPRINT_FULL } from './pet.js?v=202612292130';
+import { createBuddy } from './buddy.js?v=202612292130';
+import { createSprintView } from './sprintview.js?v=202612292130';
+import { createTrillView } from './trillview.js?v=202612292130';
+import { createRhythmView } from './rhythmview.js?v=202612292130';
+import { createListenView } from './listenview.js?v=202612292130';
+import { createSheetView } from './sheetview.js?v=202612292130';
 
 // Which version this code is: the page checks it against its own, and an update
 // caught halfway (new page, old code) heals itself. See the end of index.html.
-window.__scaleStudioVersion = '202612291900';
+window.__scaleStudioVersion = '202612292130';
 import {
   PitchDetector,
   midiToFreq,
@@ -25,17 +25,17 @@ import {
   quietLevel,
   hearLevel,
   strongLevel,
-} from './pitch.js?v=202612291900';
-import { analyzeTake, analyzeSightTake, gradeFor } from './analyze.js?v=202612291900';
-import { initLang, setLang, getLang, applyStatic, t } from './i18n.js?v=202612291900';
-import { generatePassage } from './sightreading.js?v=202612291900';
-import { createPlayer, countInPlan, secondsPerQuarter } from './playback.js?v=202612291900';
-import { renderScore } from './score.js?v=202612291900';
-import { summariseIntonation } from './intonation.js?v=202612291900';
-import * as Journal from './journal.js?v=202612291900';
-import { createTitleMusic } from './titlemusic.js?v=202612291900';
-import { canRecord, startRecording, recordStream, play as playRecording } from './recorder.js?v=202612291900';
-import { startOffline, applyUpdate, downloadSamples, samplesStored } from './offline.js?v=202612291900';
+} from './pitch.js?v=202612292130';
+import { analyzeTake, analyzeSightTake, gradeFor } from './analyze.js?v=202612292130';
+import { initLang, setLang, getLang, applyStatic, t } from './i18n.js?v=202612292130';
+import { generatePassage } from './sightreading.js?v=202612292130';
+import { createPlayer, countInPlan, secondsPerQuarter } from './playback.js?v=202612292130';
+import { renderScore } from './score.js?v=202612292130';
+import { summariseIntonation } from './intonation.js?v=202612292130';
+import * as Journal from './journal.js?v=202612292130';
+import { createTitleMusic } from './titlemusic.js?v=202612292130';
+import { canRecord, startRecording, recordStream, play as playRecording } from './recorder.js?v=202612292130';
+import { startOffline, applyUpdate, downloadSamples, samplesStored } from './offline.js?v=202612292130';
 import {
   STRINGS,
   FIFTHS,
@@ -44,7 +44,7 @@ import {
   nearestString,
   foldOctave,
   isInTune,
-} from './tuner.js?v=202612291900';
+} from './tuner.js?v=202612292130';
 
 const LANG = initLang();
 
@@ -2652,7 +2652,10 @@ function applyVolume(percent) {
 }
 let storedVolume = 80;
 try {
-  const saved = Number(localStorage.getItem(VOLUME_KEY));
+  // Nothing saved is null, and Number(null) is 0: a browser that had never
+  // touched the slider started silent everywhere this player is used.
+  const kept = localStorage.getItem(VOLUME_KEY);
+  const saved = kept === null || kept === '' ? NaN : Number(kept);
   if (Number.isFinite(saved) && saved >= 0 && saved <= 100) storedVolume = saved;
 } catch {
   /* no storage */
@@ -2811,6 +2814,7 @@ rhythmView = createRhythmView({
   getMic: () => state.mic,
   micError: (err) => micErrorMessage(err),
   audio: () => ({ ctx: player.context, out: player.output }),
+  volume: { get: () => Math.round(player.volume * 100), set: (percent) => applyVolume(percent) },
   onFinish: (result) => noteTake('rhythm', null, 0, null, { small: (result?.answers ?? 0) < 6 }),
   onBack: () => goHome(),
 });
