@@ -1,23 +1,23 @@
 // app.js — screen flow, microphone capture and rendering.
 
-import { MAJOR_KEYS, MINOR_KEYS, buildScale, describeKey } from './music.js?v=202612292330';
-import { renderStaff, keySignatureGlyphs, followArrowMarkup } from './staff.js?v=202612292330';
-import { createInk } from './ink.js?v=202612292330';
-import { createFollower } from './follow.js?v=202612292330';
-import { createSparkle } from './sparkle.js?v=202612292330';
-import { createPlayDot, createScorePlayDot } from './playdot.js?v=202612292330';
-import { createPetRoom } from './petroom.js?v=202612292330';
-import { SPRINT_FULL } from './pet.js?v=202612292330';
-import { createBuddy } from './buddy.js?v=202612292330';
-import { createSprintView } from './sprintview.js?v=202612292330';
-import { createTrillView } from './trillview.js?v=202612292330';
-import { createRhythmView } from './rhythmview.js?v=202612292330';
-import { createListenView } from './listenview.js?v=202612292330';
-import { createSheetView } from './sheetview.js?v=202612292330';
+import { MAJOR_KEYS, MINOR_KEYS, buildScale, describeKey } from './music.js?v=202612301200';
+import { renderStaff, keySignatureGlyphs, followArrowMarkup } from './staff.js?v=202612301200';
+import { createInk } from './ink.js?v=202612301200';
+import { createFollower } from './follow.js?v=202612301200';
+import { createSparkle } from './sparkle.js?v=202612301200';
+import { createPlayDot, createScorePlayDot } from './playdot.js?v=202612301200';
+import { createPetRoom } from './petroom.js?v=202612301200';
+import { SPRINT_FULL } from './pet.js?v=202612301200';
+import { createBuddy } from './buddy.js?v=202612301200';
+import { createSprintView } from './sprintview.js?v=202612301200';
+import { createTrillView } from './trillview.js?v=202612301200';
+import { createRhythmView } from './rhythmview.js?v=202612301200';
+import { createListenView } from './listenview.js?v=202612301200';
+import { createSheetView } from './sheetview.js?v=202612301200';
 
 // Which version this code is: the page checks it against its own, and an update
 // caught halfway (new page, old code) heals itself. See the end of index.html.
-window.__scaleStudioVersion = '202612292330';
+window.__scaleStudioVersion = '202612301200';
 import {
   PitchDetector,
   midiToFreq,
@@ -25,17 +25,17 @@ import {
   quietLevel,
   hearLevel,
   strongLevel,
-} from './pitch.js?v=202612292330';
-import { analyzeTake, analyzeSightTake, gradeFor } from './analyze.js?v=202612292330';
-import { initLang, setLang, getLang, applyStatic, t } from './i18n.js?v=202612292330';
-import { generatePassage } from './sightreading.js?v=202612292330';
-import { createPlayer, countInPlan, secondsPerQuarter } from './playback.js?v=202612292330';
-import { renderScore } from './score.js?v=202612292330';
-import { summariseIntonation } from './intonation.js?v=202612292330';
-import * as Journal from './journal.js?v=202612292330';
-import { createTitleMusic } from './titlemusic.js?v=202612292330';
-import { canRecord, startRecording, recordStream, play as playRecording } from './recorder.js?v=202612292330';
-import { startOffline, applyUpdate, downloadSamples, samplesStored } from './offline.js?v=202612292330';
+} from './pitch.js?v=202612301200';
+import { analyzeTake, analyzeSightTake, gradeFor } from './analyze.js?v=202612301200';
+import { initLang, setLang, getLang, applyStatic, t } from './i18n.js?v=202612301200';
+import { generatePassage } from './sightreading.js?v=202612301200';
+import { createPlayer, countInPlan, secondsPerQuarter } from './playback.js?v=202612301200';
+import { renderScore } from './score.js?v=202612301200';
+import { summariseIntonation } from './intonation.js?v=202612301200';
+import * as Journal from './journal.js?v=202612301200';
+import { createTitleMusic } from './titlemusic.js?v=202612301200';
+import { canRecord, startRecording, recordStream, play as playRecording } from './recorder.js?v=202612301200';
+import { startOffline, applyUpdate, downloadSamples, samplesStored } from './offline.js?v=202612301200';
 import {
   STRINGS,
   FIFTHS,
@@ -44,7 +44,7 @@ import {
   nearestString,
   foldOctave,
   isInTune,
-} from './tuner.js?v=202612292330';
+} from './tuner.js?v=202612301200';
 
 const LANG = initLang();
 
@@ -503,7 +503,7 @@ function renderGrid() {
   // Today's practice, lit on the cards: which keys were played, and how often.
   const today = Journal.takesOnDay(journal, todayKey());
   el.grid.innerHTML = cards
-    .map((card) => {
+    .map((card, index) => {
       const scale = buildScale(card, 0, state.mode, state.form);
       const names = card.variants.map((v) => v.name).join(' / ');
       const suffix = state.mode === 'minor' ? '<span class="minor-suffix"> minor</span>' : '';
@@ -513,22 +513,25 @@ function renderGrid() {
         ? `<span class="key-today" aria-hidden="true">×${times}</span>
           <span class="visually-hidden">${times === 1 ? t('card.today.one') : t('card.today', { n: times })}</span>`
         : '';
-      // The log knows whether a scale is ready: two clean days. When today's
-      // count is showing it takes the corner instead — what happened today is
-      // the more useful thing to read.
+      // The log knows whether a scale is ready: two clean days. The whole card
+      // wears it, beside today's count rather than instead of it — a scale made
+      // ready this afternoon used to lose its badge for the rest of the day.
       const entry = journal.scales[card.id];
       const cleanDays = entry && Array.isArray(entry.days) ? entry.days.length : 0;
-      const readyBadge = times
-        ? ''
-        : cleanDays >= Journal.READY_DAYS
-          ? `<span class="key-ready is-ready">${t('log.ready')}</span>`
-          : cleanDays === 1
-            ? `<span class="key-ready">${t('card.clean.one')}</span>`
+      const stage = cleanDays >= Journal.READY_DAYS ? 'ready' : cleanDays === 1 ? 'almost' : '';
+      const readyBadge =
+        stage === 'ready'
+          ? `<span class="key-ready is-ready"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8l2.5 5.2 5.7.8-4.1 4 1 5.7L10 14.8l-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>${t('log.ready')}</span>`
+          : stage
+            ? `<span class="key-ready"><i class="key-pips" aria-hidden="true"><b></b><b></b></i>${t('card.clean.one')}</span>`
             : '';
+      const shine = stage === 'ready' ? '<span class="key-shine" aria-hidden="true"></span>' : '';
       return `
-        <button class="key-card${times ? ' is-practised' : ''}" type="button" data-id="${card.id}">
-          ${badge}${readyBadge}
-          <span class="key-name">${names}${suffix}</span>
+        <button class="key-card${times ? ' is-practised' : ''}${stage ? ` is-${stage}` : ''}" type="button" data-id="${card.id}" style="--i:${index}">
+          ${shine}<span class="key-head">
+            <span class="key-name">${names}${suffix}</span>
+            ${badge || readyBadge ? `<span class="key-corner">${badge}${readyBadge}</span>` : ''}
+          </span>
           <span class="sig-glyphs" aria-hidden="true">${glyphs || '&nbsp;'}</span>
           <span class="key-sub">${t('card.sub', {
             key: describeKey(scale.fifths),

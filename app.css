@@ -423,9 +423,6 @@ h3 {
 /* How many times today, in the corner. A count, not a grade: every lit card
    looks the same whatever it scored. */
 .key-today {
-  position: absolute;
-  top: 10px;
-  right: 11px;
   min-width: 26px;
   padding: 2px 7px;
   border-radius: 999px;
@@ -438,31 +435,142 @@ h3 {
   font-variant-numeric: tabular-nums;
 }
 
-/* The log's readiness, in the same corner when today's count is not there:
-   a scale is ready after two clean days; one clean day is on its way. */
+/* Today's count and the readiness badge, side by side in the corner. A long
+   name on a narrow card keeps its line and they go under it. */
+.key-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 9px 8px;
+  width: 100%;
+}
+
+.key-corner {
+  display: flex;
+  margin: -5px -5px 0 auto;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The log's readiness: a scale is ready after two clean days. The card itself
+   turns gold, because a small grey tag in the corner went unnoticed. */
 .key-ready {
-  position: absolute;
-  top: 10px;
-  right: 11px;
-  padding: 2px 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
   border-radius: 999px;
-  border: 1px solid var(--line-strong);
-  color: var(--muted);
-  font-size: 11.5px;
-  font-weight: 600;
+  border: 1.5px solid #c9962f;
+  background: #fff6df;
+  color: #7a5410;
+  font-size: 12px;
+  font-weight: 700;
   line-height: 1.35;
-  letter-spacing: 0.02em;
   white-space: nowrap;
 }
 
 .key-ready.is-ready {
-  background: var(--accent-wash);
-  border-color: #c9ddd1;
-  color: var(--accent);
+  border-color: transparent;
+  background: linear-gradient(135deg, #f8dc85, #e2ab37 55%, #cf9222);
+  color: #3f2a04;
+  box-shadow: 0 2px 8px -2px rgba(190, 130, 20, 0.7);
 }
 
-:root[data-theme='dark'] .key-ready.is-ready {
-  border-color: #3f5c4f;
+.key-ready svg {
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+}
+
+/* one of two days done; the second is waiting */
+.key-pips {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.key-pips b {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid #c9962f;
+}
+
+.key-pips b:first-child {
+  background: #d9a03a;
+}
+
+.key-pips b:last-child {
+  animation: key-pip 1.8s ease-in-out infinite;
+}
+
+@keyframes key-pip {
+  50% { background: #f0c869; box-shadow: 0 0 0 3px rgba(226, 171, 55, 0.3); }
+}
+
+.key-card.is-almost {
+  border-color: #dcb865;
+  background: linear-gradient(135deg, var(--surface) 55%, #fdf0cf);
+}
+
+.key-card.is-ready {
+  border-color: #d9a03a;
+  background: linear-gradient(140deg, #fffaf0, #fdeec4 60%, #f7d98c);
+  box-shadow: 0 0 0 1.5px #d9a03a, 0 10px 26px -12px rgba(205, 145, 30, 0.75);
+}
+
+.key-card.is-ready:hover {
+  box-shadow: 0 0 0 2px #d9a03a, 0 16px 32px -12px rgba(205, 145, 30, 0.9);
+}
+
+/* a gleam crosses the ready cards, one after another */
+.key-shine {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.key-shine::before {
+  content: '';
+  position: absolute;
+  inset: -20% auto -20% 0;
+  width: 38%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), transparent);
+  transform: translateX(-160%) skewX(-18deg);
+  animation: key-shine 5s ease-in-out calc(var(--i, 0) * 0.18s + 0.5s) infinite;
+}
+
+@keyframes key-shine {
+  0% { transform: translateX(-160%) skewX(-18deg); }
+  26%, 100% { transform: translateX(380%) skewX(-18deg); }
+}
+
+:root[data-theme='dark'] .key-ready:not(.is-ready) {
+  background: #3a2e14;
+  color: #f3cf7c;
+}
+
+:root[data-theme='dark'] .key-card.is-almost {
+  border-color: #80652c;
+  background: linear-gradient(135deg, var(--surface) 50%, #3a2f18);
+}
+
+:root[data-theme='dark'] .key-card.is-ready {
+  border-color: #d9a03a;
+  background: linear-gradient(140deg, #2f2717, #463616 60%, #5e4717);
+  box-shadow: 0 0 0 1.5px #d9a03a, 0 0 24px -6px rgba(226, 171, 55, 0.6);
+}
+
+:root[data-theme='dark'] .key-shine::before {
+  background: linear-gradient(90deg, transparent, rgba(255, 226, 150, 0.28), transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .key-shine::before,
+  .key-pips b:last-child {
+    animation: none;
+  }
 }
 
 .key-name {
@@ -6733,7 +6841,7 @@ select,
   border-color: #3f5c4f;
 }
 
-:root[data-theme='dark'] .key-card.is-practised {
+:root[data-theme='dark'] .key-card.is-practised:not(.is-ready, .is-almost) {
   border-color: #3f5c4f;
 }
 
