@@ -1463,7 +1463,7 @@ const ITEM_ART = {
     </g>`,
 };
 
-/** The fish's bowl, on a little table in the middle of the room. */
+/** The fish's bowl, on a little table: in the middle of the room until it is moved. */
 function fishbowl() {
   return `
     <g class="room-fishbowl">
@@ -1497,7 +1497,7 @@ function fishbowl() {
 // The floor's drawing order goes by these: further forward is drawn in front.
 const FOOT = {
   flowers: 220, bookshelf: 226, piano: 227, 'xmas-tree': 228, stand: 273, plant: 273, lamp: 273,
-  bowl: 279, bed: 280, metronome: 290, beanbag: 292, 'xmas-snowman': 295, toybox: 297, 'xmas-presents': 297,
+  bowl: 279, fishbowl: 279, bed: 280, metronome: 290, beanbag: 292, 'xmas-snowman': 295, toybox: 297, 'xmas-presents': 297,
   sofa: 236, armchair: 236, 'side-table': 238, violin: 263, globe: 274, cello: 289, tent: 291, drum: 293, 'cat-tree': 297, 'record-player': 298,
   dresser: 232, nightstand: 240, bonsai: 248, 'kid-bed': 250, desk: 251, 'canopy-bed': 255, monstera: 270, sunflowers: 270,
   'lemon-tree': 278, cactus: 286, 'pet-basket': 292, 'heart-bed': 296,
@@ -1584,7 +1584,8 @@ export function roomMarkup({ placed = [], wall = null, floor = null, fish = fals
         ['stand', () => ITEM_ART.stand()],
         ['plant', () => ITEM_ART.plant()],
         ['lamp', () => ITEM_ART.lamp()],
-        ['bowl', null, true],
+        ['bowl', () => ITEM_ART.bowl(), !fish],
+        ['fishbowl', () => fishbowl(), fish],
         ['beanbag', () => ITEM_ART.beanbag()],
         ['toybox', () => ITEM_ART.toybox()],
         ['metronome', () => ITEM_ART.metronome()],
@@ -1605,7 +1606,7 @@ export function roomMarkup({ placed = [], wall = null, floor = null, fish = fals
         .filter(([id, , show]) => (show === undefined ? has(id) : show))
         .map(([id, art], order) => ({ id, art, order, foot: FOOT[id] + ((where && where[id] && where[id].y) || 0) }))
         .sort((a, b) => a.foot - b.foot || a.order - b.order)
-        .map(({ id, art }) => (id === 'bowl' ? (fish ? fishbowl() : item('bowl', ITEM_ART.bowl())) : item(id, art())))
+        .map(({ id, art }) => item(id, art()))
         .join('')
     }
     ${dark > 0.02 ? `<rect class="room-night" x="0" y="0" width="400" height="300" fill="#1d2550" opacity="${(dark * 0.2).toFixed(3)}" pointer-events="none"/>` : ''}

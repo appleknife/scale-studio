@@ -442,6 +442,8 @@ export const ITEM_RANGE = {
   bed: { x: [-246, 54], y: [-66, 18] },
   rug: { x: [-76, 76], y: [-36, 14] },
   bowl: { x: [-98, 246], y: [-65, 19] },
+  // the fish's bowl and the table under it; the fish goes along
+  fishbowl: { x: [-140, 140], y: [-62, 22] },
   clock: { x: [-176, 176], y: [-26, 108] },
   poster: { x: [-154, 196], y: [-70, 58] },
   shelf: { x: [-2, 340], y: [-104, 36] },

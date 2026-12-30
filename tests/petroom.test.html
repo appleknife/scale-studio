@@ -91,6 +91,36 @@
         expect('swapped to another pet', [true, true]);
         await tap('[data-friend="1"]');
         expect('swapped to the fish', [true, true]);
+        // The fish and its bowl move as one, whichever of them is taken hold of.
+        {
+          const svg = doc.querySelector('.pet-hit').ownerSVGElement;
+          const bowl = () => doc.querySelector('.room-item[data-item="fishbowl"]');
+          const mid = (el) => { const b = el.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+          const press = (el, type, x, y) => el.dispatchEvent(new win.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, clientX: x, clientY: y }));
+          const inside = () => {
+            const g = bowl().querySelector('circle[stroke="#8fbfd1"]').getBoundingClientRect();
+            const f = mid(doc.querySelector('.pet-pos'));
+            return Math.hypot(f.x - (g.x + g.width / 2), f.y - (g.y + g.height / 2)) < g.width / 2;
+          };
+          const carry = async (what, el, dx, dy) => {
+            const a = mid(el);
+            const before = mid(bowl());
+            press(el, 'pointerdown', a.x, a.y);
+            for (let i = 1; i <= 6; i += 1) { press(svg, 'pointermove', a.x + (dx * i) / 6, a.y + (dy * i) / 6); await wait(30); }
+            if (!inside()) problems.push(`${what}: the fish left its bowl on the way`);
+            press(svg, 'pointerup', a.x + dx, a.y + dy);
+            await wait(200);
+            const after = mid(bowl());
+            if (Math.abs(after.x - before.x - dx) > 4) problems.push(`${what}: the bowl moved ${(after.x - before.x).toFixed(0)}, not ${dx}`);
+            if (!inside()) problems.push(`${what}: the fish is not in its bowl`);
+            for (const e of errors.splice(0)) problems.push(`${what}: ${e}`);
+          };
+          await carry('the bowl dragged', bowl().querySelector('.room-fishbowl > rect'), -70, 10);
+          await carry('the fish dragged', doc.querySelector('.pet-hit'), 110, -20);
+          const at = Pet.loadPet(profile).where.fishbowl;
+          if (!at || !at.x) problems.push('where the bowl was put was not kept');
+          log.push(`the fish and its bowl were carried to ${JSON.stringify(at)}`);
+        }
         await tap('[data-friend="0"]');
         expect('swapped back', [true, true]);
         await tab('decorate');
@@ -149,8 +179,17 @@
         await tap('[data-me-in]');
         expect('the avatar comes back', [true, true]);
         // the pet is drawn after the avatar, so it walks in front of it
-        const stage = [...doc.querySelector('.room-stage').children].map((n) => n.getAttribute('class'));
-        if (stage.indexOf('av-pos') > stage.indexOf('pet-pos')) problems.push(`the avatar is drawn over the pet: ${stage.join(', ')}`);
+        // (a fish is drawn with its bowl instead, among the furniture)
+        const order = (when) => {
+          const stage = [...doc.querySelector('.room-stage').children].map((n) => n.getAttribute('class'));
+          if (doc.querySelector('.pet-pos .pet-fish')) {
+            if (doc.querySelector('.pet-pos').previousElementSibling?.dataset.item !== 'fishbowl') problems.push(`${when}: the fish is not drawn with its bowl`);
+          } else if (!stage.includes('pet-pos') || stage.indexOf('av-pos') > stage.indexOf('pet-pos')) problems.push(`${when}: the avatar is drawn over the pet: ${stage.join(', ')}`);
+        };
+        order('with the fish');
+        await tab('pets');
+        await tap('[data-friend="0"]');
+        order('with a land pet');
 
         // A low-fullness pet looks hungry; the wish used to be a bubble only.
         const hungryPet = JSON.parse(JSON.stringify(p));

@@ -15,9 +15,9 @@
 // every browser); the breathing, blinking, wagging and hopping are CSS on the
 // pet's own parts.
 
-import * as Pet from './pet.js?v=202612301200';
-import { currentSeasons } from './season.js?v=202612301200';
-import { avatarMarkup, avatarItemIcon, avatarPortrait, skinFill, hairFill } from './avatarart.js?v=202612301200';
+import * as Pet from './pet.js?v=202612301500';
+import { currentSeasons } from './season.js?v=202612301500';
+import { avatarMarkup, avatarItemIcon, avatarPortrait, skinFill, hairFill } from './avatarart.js?v=202612301500';
 import {
   petMarkup,
   eggMarkup,
@@ -33,8 +33,8 @@ import {
   lookOf,
   STAGE_SCALE,
   HEART,
-} from './petart.js?v=202612301200';
-import { t, getLang } from './i18n.js?v=202612301200';
+} from './petart.js?v=202612301500';
+import { t, getLang } from './i18n.js?v=202612301500';
 
 const NS = 'http://www.w3.org/2000/svg';
 const FLOOR_Y = 268; // where feet stand
@@ -168,6 +168,28 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
   const seasons = currentSeasons(); // what the shop has on its shelves just now
   // The bowl and the bed are wherever they have been dragged to.
   const bowlAt = () => ({ x: BOWL.x + Pet.itemAt(pet, 'bowl').x, y: BOWL.y + Pet.itemAt(pet, 'bowl').y });
+  // The fish lives in its bowl, wherever that stands. `tank` is where the bowl
+  // was when the fish was last placed, so moving one can carry the other.
+  let tank = { x: 0, y: 0 };
+  const fishHome = () => {
+    tank = Pet.itemAt(pet, 'fishbowl');
+    return { x: 200 + tank.x, y: 164 + tank.y };
+  };
+  /** The bowl may have moved (dragged, or another room): the fish goes with it. */
+  function followBowl() {
+    if (!isFish() || !layers.petPos) return;
+    const to = Pet.itemAt(pet, 'fishbowl');
+    if (to.x === tank.x && to.y === tank.y) return;
+    pos = { x: pos.x + to.x - tank.x, y: pos.y + to.y - tank.y };
+    tank = to;
+    placePet();
+  }
+  /** The fish is drawn with its bowl, so what stands in front of one hides both. */
+  function putFishInBowl() {
+    if (!isFish() || !layers.petPos) return;
+    layers.room.querySelector('.room-item[data-item="fishbowl"]')?.after(layers.petPos);
+    followBowl();
+  }
   const bedAt = () => ({ x: BED.x + Pet.itemAt(pet, 'bed').x, y: BED.y + Pet.itemAt(pet, 'bed').y });
   // A decoration picked in the shop is tried out in the room before it is
   // bought: it stands where it would go (a wallpaper or a floor replaces the
@@ -190,6 +212,7 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
   function paintFurniture() {
     if (!layers.room) return;
     layers.room.innerHTML = roomArt();
+    putFishInBowl();
     const look = previewItem();
     if (look && look.slot !== 'wall' && look.slot !== 'floor') {
       layers.room.querySelector(`.room-item[data-item="${look.id}"]`)?.classList.add('is-preview');
@@ -235,6 +258,7 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
       // Only the scenery changed. Keep the actors: rebuilding the whole SVG used
       // to restart every breathing, tail and blink loop, and delete live effects.
       layers.room.innerHTML = roomArt();
+      putFishInBowl();
       if (previewItem()) queueMicrotask(paintFurniture);
       skyStep = Math.floor(timeNow() * 12);
       // The piece it was sitting on has been put away: down it comes.
@@ -288,7 +312,9 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
         }
         if (busy) return;
         if (isFish()) {
-          patPet();
+          // Carried by its bowl: a fish out of water would be no fun at all.
+          const el = layers.room.querySelector('.room-item[data-item="fishbowl"]');
+          if (el) beginDrag(event, { kind: 'item', id: 'fishbowl', el, from: Pet.itemAt(pet, 'fishbowl'), petFrom: { ...pos }, onPet: true });
           return;
         }
         beginDrag(event, { kind: 'pet', from: { ...pos } });
@@ -299,7 +325,10 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
           patPet();
         }
       });
-      if (isFish()) pos = { x: 200, y: 164 };
+      if (isFish()) {
+        pos = fishHome();
+        putFishInBowl();
+      }
       else if (perch && pet.placed.includes(perch)) pos = { x: pos.x, y: perchTop(perch).y };
       else if (pos.y !== FLOOR_Y) {
         perch = null;
@@ -877,6 +906,7 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
     } else if (drag.kind === 'item') {
       const to = Pet.moveItem(pet, drag.id, drag.from.x + dx, drag.from.y + dy);
       drag.el.setAttribute('transform', `translate(${to.x} ${to.y})`);
+      if (drag.id === 'fishbowl') followBowl();
       // a pet sitting on top rides along
       if (perch === drag.id && !held) {
         pos = { x: drag.petFrom.x + (to.x - drag.from.x), y: perchTop(perch).y };
@@ -905,7 +935,10 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
     }
     if (done.kind === 'item') {
       done.el.classList.remove('is-dragging');
-      if (!done.moved) useItem(done.id, done.el);
+      if (!done.moved) {
+        if (done.onPet) patPet();
+        else useItem(done.id, done.el);
+      }
       if (done.moved) {
         pet.tips = { ...(pet.tips || {}), drag: true };
         save();
@@ -913,6 +946,10 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
         if (Pet.ITEM_RANGE[done.id].y[0] !== Pet.ITEM_RANGE[done.id].y[1]) paintFurniture();
         paintFoot();
         admire(done.id);
+        if (done.id === 'fishbowl' && mode !== 'sleep') {
+          bubbles();
+          say(t('pet.say.whee'), 1800);
+        }
       }
       return;
     }
@@ -1215,6 +1252,13 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
         for (let i = 0; i < 6; i += 1) tone(i % 3 === 0 ? 1760 : 1320, i * 0.4, 0.06, { type: 'square', vol: 0.05 });
         break;
       }
+      case 'fishbowl':
+        // a tap on the glass: bubbles, and a quick dart to the other side
+        bubbles();
+        tone(880, 0, 0.09, { type: 'sine', vol: 0.08 });
+        tone(1175, 0.09, 0.12, { type: 'sine', vol: 0.08 });
+        if (!busy && mode === 'idle') walkTo(tank.x + (pos.x > 200 + tank.x ? 172 : 228), tank.y + rand(148, 186), null, 110);
+        break;
       case 'clock':
         boing(el);
         tone(NOTE_HZ.G5, 0, 0.9, { type: 'sine', vol: 0.16 });
@@ -1822,6 +1866,7 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
     }
     cancelAnimationFrame(raf);
     const from = { ...pos };
+    const water = tank; // the bowl may be carried off while the fish is swimming
     const dist = Math.hypot(x - from.x, y - from.y);
     if (dist < 2) {
       if (then) then();
@@ -1838,6 +1883,7 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
       const f = Math.min(1, (now - start) / ms);
       const e = f < 0.5 ? 2 * f * f : 1 - (-2 * f + 2) ** 2 / 2;
       pos = { x: from.x + (x - from.x) * e, y: from.y + (y - from.y) * e };
+      if (isFish()) pos = { x: pos.x + tank.x - water.x, y: pos.y + tank.y - water.y };
       placePet();
       if (f < 1) raf = requestAnimationFrame(step);
       else {
@@ -1864,7 +1910,7 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
       const pining = Pet.wantsSnack(pet);
       setHungry(pining);
       if (roll < 0.55) {
-        if (isFish()) walkTo(rand(166, 234), rand(142, 190), null, 34);
+        if (isFish()) walkTo(tank.x + rand(166, 234), tank.y + rand(142, 190), null, 34);
         // Up on something, it mostly enjoys the view; now and then it hops down.
         else if (perch && roll > 0.2) lookAt(rand(30, 370), rand(150, 280), 1200);
         else walkTo(rand(70, 340), FLOOR_Y, null, 62);
@@ -2093,7 +2139,7 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
       Pet.hatch(pet);
       save();
       busy = false;
-      pos = species === 'fish' ? { x: 200, y: 164 } : { x: 200, y: FLOOR_Y };
+      pos = species === 'fish' ? fishHome() : { x: 200, y: FLOOR_Y };
       mode = 'born';
       drawRoom();
       setMode('born');
@@ -2133,7 +2179,11 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
     if (isFish()) {
       const flakes = layers.room.querySelector('.bowl-flakes');
       flakes.innerHTML = `<g transform="translate(150 101) scale(.56)"><g class="flakes-fall">${foodMarkup(snack.look)}</g></g>`;
-      walkTo(204, 138, () => eat(snack, flakes), 50);
+      walkTo(tank.x + 204, tank.y + 138, () => {
+        facing = 1; // the food drops in on its left: face it
+        placePet();
+        eat(snack, flakes);
+      }, 50);
       return;
     }
     const bowl = layers.room.querySelector('.bowl-food');
@@ -2972,8 +3022,12 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
   function switchPet(index) {
     if (busy || !Pet.switchTo(pet, index)) return;
     save();
+    // The last pet's walk ends with it: finishing it would march the new one off
+    // to the same spot — a fish clean out of its bowl.
+    cancelAnimationFrame(raf);
+    perch = null;
     mode = 'idle';
-    pos = isFish() ? { x: 200, y: 164 } : { x: 210, y: FLOOR_Y };
+    pos = isFish() ? fishHome() : { x: 210, y: FLOOR_Y };
     drawRoom();
     paintPanel();
     hearts(3);
@@ -3074,7 +3128,7 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
         celebrateGrowth(grew);
       } else if (kept) {
         later(() => {
-          walkTo(isFish() ? 200 : 210, pos.y, () => {
+          walkTo(isFish() ? 200 + tank.x : 210, pos.y, () => {
             setMode('happy');
             hop();
             hearts(5);
@@ -3084,7 +3138,7 @@ let roomAsk = false; // asking whether to open one more room // the shelf of the
         }, 500);
       } else if (longAway && pet.pet.name) {
         later(() => {
-          walkTo(isFish() ? 200 : 210, pos.y, () => {
+          walkTo(isFish() ? 200 + tank.x : 210, pos.y, () => {
             setMode('happy');
             hop();
             hearts(5);

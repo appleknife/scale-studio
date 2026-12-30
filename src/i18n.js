@@ -222,7 +222,7 @@ export const S = {
   'pet.seek.here': ['Here I am! Play again?', '我在这儿！再玩一次？'],
   'pet.seek.nowhere': ['I need somewhere to hide! A sofa, play tent, bookshelf, piano, toy box, beanbag or a bed would do.', '我得有地方躲！沙发、游戏帐篷、书架、钢琴、玩具箱、懒人沙发或者床都可以。'],
   'pet.tip.drag': ['Tip: drag the furniture wherever you like — you can pick {name} up, too.', '小提示：家具可以随意拖动，{name} 也可以抱起来哦。'],
-  'pet.tip.dragFish': ['Tip: drag the furniture wherever you like.', '小提示：家具可以随意拖动。'],
+  'pet.tip.dragFish': ['Tip: drag {name}’s bowl, or any furniture, wherever you like.', '小提示：{name}的鱼缸和家具都可以随意拖动。'],
   'pet.say.dog1': ['Woof!', '汪！'],
   'pet.say.dog2': ['*wag wag*', '（摇尾巴）'],
   'pet.say.cat1': ['Purrr~', '呼噜~'],
