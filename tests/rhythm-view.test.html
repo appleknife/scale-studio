@@ -207,6 +207,19 @@
       check(view.__session.answerAt > bare.answerAt, 'turning the example on did not bring it back');
       check(JSON.parse(localStorage.getItem(key)).example === true, 'the choice was not kept');
 
+      // A hit stays where it landed, and says which side of the note it was.
+      const run = view.__session;
+      ctx.currentTime = run.answerAt - run.secTick * 1.2;
+      pointer(root.querySelector('[data-pad]'));
+      ctx.currentTime = run.answerAt + 0.02;
+      await pause(1300);
+      const pin = root.querySelector('.rhythm-hit');
+      check(pin?.classList.contains('is-early'), `an early tap was marked ${pin?.getAttribute('class')}`);
+      ctx.currentTime = run.answerAt + run.ticks * run.secTick + 0.5;
+      await pause(80);
+      check(root.querySelector('.rhythm-hit.is-early'), 'the hit went away with the verdict');
+      check(root.querySelectorAll('.rhythm-hit.is-missed').length === run.attacks.length - 1, 'missed notes are not marked');
+
       view.stop();
       const report = document.getElementById('report');
       report.innerHTML = problems.length

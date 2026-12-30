@@ -12005,21 +12005,11 @@ select,
   fill: color-mix(in srgb, #2f8f5b 38%, var(--surface));
   stroke: #2f8f5b;
 }
-/* how each note went */
-.rhythm-verdict-tag {
-  text-anchor: middle;
-  font: 700 10.5px var(--sans);
-  fill: var(--muted);
-}
-.rhythm-note-g.is-ok .rhythm-slot {
+/* how each note went */.rhythm-note-g.is-ok .rhythm-slot {
   fill: color-mix(in srgb, var(--accent) 16%, var(--surface));
   stroke: var(--accent);
   stroke-width: 1.8;
-}
-.rhythm-note-g.is-ok .rhythm-verdict-tag {
-  fill: var(--accent);
-}
-.rhythm-note-g.is-early .rhythm-slot,
+}.rhythm-note-g.is-early .rhythm-slot,
 .rhythm-note-g.is-late .rhythm-slot {
   fill: var(--rose-wash);
   stroke: var(--rose);
@@ -12030,13 +12020,7 @@ select,
   stroke: var(--rose);
   stroke-width: 1.8;
   stroke-dasharray: 4 3;
-}
-.rhythm-note-g.is-early .rhythm-verdict-tag,
-.rhythm-note-g.is-late .rhythm-verdict-tag,
-.rhythm-note-g.is-missed .rhythm-verdict-tag {
-  fill: var(--rose);
-}
-.rhythm-note-g.is-ok,
+}.rhythm-note-g.is-ok,
 .rhythm-note-g.is-early,
 .rhythm-note-g.is-late,
 .rhythm-note-g.is-missed {
@@ -12072,35 +12056,6 @@ select,
 }
 .rhythm-lane[data-phase='verdict'] .rhythm-playhead {
   opacity: 0;
-}
-.rhythm-onset {
-  position: absolute;
-  top: 10px;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
-  pointer-events: none;
-  animation: rhythm-onset 0.9s ease-out forwards;
-}
-@keyframes rhythm-onset {
-  0% { transform: scale(0.4); opacity: 1; }
-  25% { transform: scale(1.4); }
-  100% { transform: scale(1); opacity: 0; }
-}
-.rhythm-feature {
-  position: absolute;
-  top: 38%; /* across the note row, where the attack actually landed */
-  width: 3px;
-  height: 40px;
-  transform: translateX(-50%);
-  background: var(--rose);
-  border-radius: 3px;
-  pointer-events: none;
-}
-.rhythm-feature.is-extra {
-  background: var(--gold);
 }
 .rhythm-marks {
   display: flex;
@@ -12694,4 +12649,60 @@ select,
 }
 .rhythm-volume {
   font-size: 13px;
+}
+
+/* ── Where you hit (Dec 2026) ── green on time, blue early, orange late: the
+   words and the side of the target say it too, for eyes that mix the colours. */
+.rhythm-target {
+  fill: color-mix(in srgb, #2f8f5b 13%, transparent);
+}
+.rhythm-target-mid {
+  stroke: color-mix(in srgb, #2f8f5b 55%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 2.5 2.5;
+}
+.rhythm-hits-name {
+  font: 600 10.5px var(--sans);
+  fill: var(--muted);
+}
+.rhythm-hit {
+  --hit: #2f8f5b;
+}
+.rhythm-hit.is-early {
+  --hit: #2d6fb7;
+}
+.rhythm-hit.is-late {
+  --hit: #c85f1c;
+}
+.rhythm-hit.is-extra {
+  --hit: #7d756a;
+}
+.rhythm-hit.is-missed {
+  --hit: var(--rose);
+}
+.rhythm-pin {
+  stroke: var(--hit);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
+.rhythm-pinhead {
+  fill: var(--hit);
+}
+.rhythm-gap {
+  fill: var(--hit);
+  opacity: 0.4;
+}
+.rhythm-hole {
+  fill: none;
+  stroke: var(--hit);
+  stroke-width: 1.8;
+  stroke-dasharray: 3 2.4;
+}
+.rhythm-hit-word {
+  font: 700 11px var(--sans);
+  text-anchor: middle;
+  fill: var(--hit);
+}
+[data-hits].is-ghost {
+  opacity: 0.38;
 }

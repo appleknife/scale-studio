@@ -598,7 +598,9 @@ export function judge(targets, onsets, { strict = false, ticksPerBeat: tpb = 4, 
     if (previous && target - previous.target < phase) {
       deviation = Math.abs(first - previous.onset - (target - previous.target));
     }
-    if (Math.abs(error) < absTol && deviation < ioiTol) {
+    // Even spacing counts as well as place, but a hit in the middle of its target
+    // is right whatever the one before it did: the student can see that it is.
+    if (Math.abs(error) < absTol && (deviation < ioiTol || Math.abs(error) < absTol / 2)) {
       matched++;
       drift += error;
       features.push({ target, onset: first, status: 'ok', error });

@@ -18,9 +18,9 @@
 // the rhythm away from the instrument. Both are stamped on the audio clock, so
 // the judge never sees two different clocks.
 
-import * as Rhythm from './rhythm.js?v=202612292230';
-import { t } from './i18n.js?v=202612292230';
-import { flagPath, restGlyph } from './score.js?v=202612292230';
+import * as Rhythm from './rhythm.js?v=202612292330';
+import { t } from './i18n.js?v=202612292330';
+import { flagPath, restGlyph } from './score.js?v=202612292330';
 
 const STRINGS = [
   { id: 'G3', name: 'G', freq: 196 },
@@ -256,7 +256,7 @@ export function createRhythmView(deps) {
     drawnPer = per;
     drawnBars = bars;
     const width = xAt(total) + 6;
-    const height = 132;
+    const height = HIT_Y + 40;
     const ink = 'var(--ink)';
     const f = (n) => Number(n.toFixed(2));
     const parts = [];
@@ -321,7 +321,7 @@ export function createRhythmView(deps) {
         note += `<path class="rhythm-flag" d="${flagPath(stemX, tip, 1)}"/>`;
         if (value.beams === 2) note += `<path class="rhythm-flag" d="${flagPath(stemX, tip, 1, 9)}"/>`;
       }
-      parts.push(`<g class="rhythm-note-g" data-at="${e.start}" data-value="${value.open ? (value.stem ? 'half' : 'whole') : ['quarter', 'eighth', 'sixteenth'][value.beams]}${value.dotted ? '-dotted' : ''}${value.triplet ? '-triplet' : ''}">${note}${dot}<text class="rhythm-verdict-tag" x="${x}" y="${HEAD_Y + 53}"></text></g>`);
+      parts.push(`<g class="rhythm-note-g" data-at="${e.start}" data-value="${value.open ? (value.stem ? 'half' : 'whole') : ['quarter', 'eighth', 'sixteenth'][value.beams]}${value.dotted ? '-dotted' : ''}${value.triplet ? '-triplet' : ''}">${note}${dot}</g>`);
       const bow = bows.get(e.start);
       if (bow) {
         const bx = x - 5.5;
@@ -344,19 +344,68 @@ export function createRhythmView(deps) {
         parts.push(`<text class="rhythm-three" x="${f((stem(group[0]) + stem(group[group.length - 1])) / 2)}" y="${BEAM_Y - 5}">3</text>`);
       }
     }
+    parts.push(`<text class="rhythm-hits-name" x="4" y="${HIT_Y + 4}">${t('rhythm.hits')}</text>${targets(pattern)}<g data-hits></g>`);
     const size = `min-width:${Math.round(width * MIN_SCALE)}px;max-width:${Math.round(width * MAX_SCALE)}px`;
     return `<svg class="rhythm-strip" viewBox="0 0 ${width} ${height}" style="${size}" role="img" aria-label="${t('rhythm.strip.aria')}, ${pattern.meter}">${parts.join('')}</svg>`;
   }
 
-  function resultMarks(features) {
-    return features
-      .filter((f) => f.status !== 'ok')
-      .map((f) => {
-        const label = f.status === 'missed' ? t('rhythm.mark.missed') : f.status === 'extra' ? t('rhythm.mark.extra') : t(`rhythm.mark.${f.status}`);
-        return `<span class="rhythm-mark is-${f.status}">${label} · ${t('rhythm.mark.beat', { n: beatName(session.meter, f.target) })}</span>`;
+  /* Where the student came in. Under the count every note has a target, as wide
+     as "on time" is; a hit is a pin at the moment it landed, with a bar from the
+     middle of the target to show how far off it was. Pins stay until the next bar.
+     They are drawn in the strip itself, so they scroll and scale with the notes. */
+  const HIT_Y = HEAD_Y + 62;
+
+  function targets(pattern) {
+    const starts = pattern.attacks.map((e) => e.start);
+    const tol = (accuracy().coeff / 6) * Rhythm.ticksPerBeat(pattern.meter);
+    return starts
+      .map((at, i) => {
+        // close notes share the space between them, as the judging does
+        const from = Math.max(at - tol, i ? (starts[i - 1] + at) / 2 + 0.05 : -Infinity);
+        const to = Math.min(at + tol, i < starts.length - 1 ? (at + starts[i + 1]) / 2 - 0.05 : Infinity);
+        const x = xAt(from);
+        return (
+          `<rect class="rhythm-target" x="${x.toFixed(1)}" y="${HIT_Y - 11}" width="${(xAt(to) - x).toFixed(1)}" height="22" rx="5"/>` +
+          `<line class="rhythm-target-mid" x1="${xAt(at)}" y1="${HIT_Y - 11}" x2="${xAt(at)}" y2="${HIT_Y + 11}"/>`
+        );
       })
       .join('');
   }
+
+  function paintHits(features, { final = false, ghost = false } = {}) {
+    const host = root.querySelector('[data-hits]');
+    if (!host || !session) return;
+    const right = xAt(session.pattern.ticks) + 2;
+    const shown = features
+      .filter((f) => f.onset != null || final)
+      .map((f) => ({ ...f, x: f.onset == null ? xAt(f.target) : Math.min(right, xAt(f.onset)) }))
+      .sort((a, b) => a.x - b.x);
+    const rows = [-Infinity, -Infinity]; // where the last word on each line stands
+    host.innerHTML = shown
+      .map((f) => {
+        const mid = xAt(f.target);
+        const x = f.x.toFixed(1);
+        let mark = '';
+        if (f.status === 'early' || f.status === 'late') {
+          mark += `<rect class="rhythm-gap" x="${Math.min(mid, f.x).toFixed(1)}" y="${HIT_Y - 3}" width="${Math.abs(f.x - mid).toFixed(1)}" height="6"/>`;
+        }
+        mark +=
+          f.onset == null
+            ? `<circle class="rhythm-hole" cx="${x}" cy="${HIT_Y}" r="6"/>`
+            : `<line class="rhythm-pin" x1="${x}" y1="${HIT_Y - 14}" x2="${x}" y2="${HIT_Y + 13}"/><circle class="rhythm-pinhead" cx="${x}" cy="${HIT_Y - 14}" r="4.4"/>`;
+        if (f.status !== 'ok') {
+          // Words side by side would run together: the next steps down a line, and
+          // with no room there either the colour and shape speak alone.
+          const row = rows.findIndex((x0) => f.x - x0 >= 42);
+          if (row >= 0) rows[row] = f.x;
+          if (row >= 0) mark += `<text class="rhythm-hit-word" x="${x}" y="${HIT_Y + 25 + row * 10}">${t(`rhythm.mark.${f.status}`)}</text>`;
+        }
+        return `<g class="rhythm-hit is-${f.status}" data-hit="${f.onset == null ? '' : f.onset.toFixed(3)}">${mark}</g>`;
+      })
+      .join('');
+    host.classList.toggle('is-ghost', ghost);
+  }
+
 
   function beatName(meter, ticks) {
     const said = Rhythm.countAt(meter, ticks);
@@ -716,6 +765,8 @@ export function createRhythmView(deps) {
       root.querySelectorAll('.rhythm-lane, .rhythm-pad, .rhythm-cue').forEach((el) => el.setAttribute('data-phase', phase));
       if (!session.judged) setStatus(phaseText(phase), `is-${phase}`);
       paintPadText();
+      // the last try stays to be read until this one starts
+      if (phase === 'answer' && !session.onsets.length) paintHits([]);
     }
     paintPulse(seenAt);
     const stripEl = root.querySelector('.rhythm-strip');
@@ -726,7 +777,7 @@ export function createRhythmView(deps) {
       // It runs in from the left at the speed it will cross the bar, and passes
       // each head just as that note sounds.
       const shown = clamp(ticks, -RUNWAY, session.pattern.ticks + 0.5);
-      if (ticks > -RUNWAY - 1) followLine(shown);
+      if (ticks > -RUNWAY - 1 && phase !== 'verdict') followLine(shown);
       line.style.left = `${laneX(shown).toFixed(1)}px`;
       line.classList.toggle('is-in', ticks >= -RUNWAY && ticks <= session.pattern.ticks + 0.5);
     }
@@ -824,22 +875,25 @@ export function createRhythmView(deps) {
     if (!session || session.judged) return;
     const start = session.answerAt;
     const ticks = (time - start) / session.secTick - latency() / session.secTick;
-    const margin = Rhythm.ticksPerBeat(session.meter) * 0.25;
-    if (ticks < -margin || ticks > session.pattern.ticks + margin) return;
+    const beat = Rhythm.ticksPerBeat(session.meter);
+    // A tap well ahead of beat one still belongs to it, and is shown as early.
+    if (ticks < -beat * (stats.input === 'tap' ? 0.46 : 0.25) || ticks > session.pattern.ticks + beat * 0.25) return;
     session.onsets.push(ticks);
-    const dot = document.createElement('span');
-    dot.className = 'rhythm-onset';
-    dot.style.left = `${(laneX(clamp(ticks, 0, session.pattern.ticks)) - 4.5).toFixed(1)}px`;
-    root.querySelector('.rhythm-lane')?.append(dot);
-    setTimeout(() => dot.remove(), 900);
-    // A note that was caught says so at once; the rest wait for the verdict.
-    const close = (accuracy().coeff / 6) * Rhythm.ticksPerBeat(session.meter);
-    let best = null;
-    for (const e of session.pattern.attacks) {
-      const away = Math.abs(e.start - ticks);
-      if (away < close && (!best || away < best.away)) best = { away, at: e.start };
+    // Marked where it landed, at once, by the same rule the verdict will use.
+    const { features } = judgeNow();
+    paintHits(features);
+    for (const f of features) {
+      root.querySelector(`.rhythm-note-g[data-at="${f.target}"]`)?.classList.toggle('is-hit', f.status === 'ok');
     }
-    if (best) root.querySelector(`.rhythm-note-g[data-at="${best.at}"]`)?.classList.add('is-hit');
+  }
+
+  function judgeNow() {
+    const { pattern, onsets } = session;
+    return Rhythm.judge(
+      pattern.attacks.map((e) => e.start),
+      onsets,
+      { strict: pattern.strict, ticksPerBeat: Rhythm.ticksPerBeat(pattern.meter), coeff: accuracy().coeff },
+    );
   }
 
   function onPad(event) {
@@ -883,11 +937,7 @@ export function createRhythmView(deps) {
     if (!session || session.judged) return;
     session.judged = true;
     const pattern = session.pattern;
-    const result = Rhythm.judge(
-      pattern.attacks.map((e) => e.start),
-      session.onsets,
-      { strict: pattern.strict, ticksPerBeat: Rhythm.ticksPerBeat(pattern.meter), coeff: accuracy().coeff },
-    );
+    const result = judgeNow();
     lastResult = result;
     session.lastClean = result.clean;
     session.answers++;
@@ -917,13 +967,12 @@ export function createRhythmView(deps) {
     save();
     const card = root.querySelector('.rhythm-card');
     card?.classList.add(result.clean ? 'is-clean' : 'is-fail');
-    // Each note says how it went, on the bar itself.
+    // Each note says how it went; an extra hit is not the note's fault.
     for (const f of result.features) {
+      if (f.status === 'extra') continue;
       const g = root.querySelector(`.rhythm-note-g[data-at="${f.target}"]`);
       if (!g) continue;
       g.classList.add(`is-${f.status}`);
-      const tag = g.querySelector('.rhythm-verdict-tag');
-      if (tag) tag.textContent = f.status === 'ok' ? '✓' : f.status === 'missed' ? t('rhythm.mark.missed') : t(`rhythm.mark.${f.status}`);
     }
     const badge = root.querySelector('[data-badge]');
     if (badge) {
@@ -936,20 +985,20 @@ export function createRhythmView(deps) {
       result.clean ? 'is-good' : 'is-bad',
     );
     const marks = root.querySelector('[data-marks]');
-    if (marks) marks.innerHTML = result.clean ? `<span class="rhythm-mark is-ok">${t('rhythm.mark.all')}</span>` : resultMarks(result.features);
-    const lane = root.querySelector('.rhythm-lane');
-    for (const f of result.features) {
-      if (f.status === 'ok' || f.status === 'missed') continue;
-      const dot = document.createElement('span');
-      dot.className = `rhythm-feature is-${f.status}`;
-      dot.style.left = `${laneX(clamp(f.onset, 0, pattern.ticks)).toFixed(1)}px`;
-      lane?.append(dot);
-    }
-    const timing = Math.round(Math.abs(result.drift) * session.secTick * 1000);
-    // The average only means something over the notes that landed.
-    const landed = result.features.filter((f) => f.status === 'ok').length;
-    if (marks && !result.clean && result.bad && landed && timing >= 15) {
-      marks.innerHTML += `<span class="rhythm-drift">${t('rhythm.drift', { n: timing })}</span>`;
+    if (marks) marks.innerHTML = result.clean ? `<span class="rhythm-mark is-ok">${t('rhythm.mark.all')}</span>` : '';
+    paintHits(result.features, { final: true });
+    // on a phone, bring the first slip into view
+    const slip = result.features.find((f) => f.status !== 'ok');
+    if (slip) followLine(slip.target);
+    session.ghost = result.clean || result.empty ? null : result.features;
+    // Leaning one way throughout is worth knowing, whether or not it passed.
+    const placed = result.features.filter((f) => f.onset != null && f.status !== 'extra');
+    // (The middle one of them: a single wild note is not a lean.)
+    const errors = placed.map((f) => f.error).sort((a, b) => a - b);
+    const middle = errors.length ? (errors[(errors.length - 1) >> 1] + errors[errors.length >> 1]) / 2 : 0;
+    const lean = middle * session.secTick * 1000;
+    if (marks && placed.length > 2 && Math.abs(lean) >= 45) {
+      marks.innerHTML += `<span class="rhythm-drift">${t(lean < 0 ? 'rhythm.lean.early' : 'rhythm.lean.late')}</span>`;
     }
     clearTimeout(session.timer);
     // The beat runs on. The next bar goes up a moment before the downbeat it is
@@ -982,6 +1031,7 @@ export function createRhythmView(deps) {
       // the clicks still to come belong to the beat that carries on: End stops them
       nodes: session.nodes.slice(-24),
       again: retry,
+      ghost: retry ? session.ghost : null,
       phase: 'wait',
       judged: false,
       lastSig: nextPattern.sig,
@@ -1074,6 +1124,7 @@ export function createRhythmView(deps) {
         <p class="rhythm-hint" data-hint>${stats.input === 'tap' ? t('rhythm.hint.tap') : t('rhythm.hint.mic', { s: stringNow().name })}</p>
         <div class="rhythm-live-meter" aria-hidden="true" ${stats.input === 'tap' ? 'hidden' : ''}><span></span></div>
       </section>`;
+    if (session.ghost) paintHits(session.ghost, { final: true, ghost: true });
   }
 
   function paintInputCopy() {
