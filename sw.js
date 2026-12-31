@@ -138,7 +138,8 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== SHELL && key !== SAMPLES)
+            // Piano Studio (piano/) keeps its own cache on the same site.
+            .filter((key) => key !== SHELL && key !== SAMPLES && !key.startsWith('piano-studio'))
             .map((key) => caches.delete(key)),
         ),
       )
@@ -155,6 +156,9 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // Piano Studio is a separate app with its own worker. Without this, a first
+  // visit to piano/ would be answered below with this app's index.html.
+  if (url.href.startsWith(new URL('piano/', self.registration.scope).href)) return;
   // The title music streams: Safari asks for it in byte ranges, which a
   // worker's cached whole file answers badly. The browser's own cache has it.
   if (url.pathname.includes('/assets/music/')) return;
