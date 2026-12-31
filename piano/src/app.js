@@ -24,6 +24,7 @@ const state = {
   octaves: 1,
   motion: 'parallel',
   hands: 'both',
+  rhythm: 'triplet',
   bpm: 60,
   fingers: true,
   volume: 0.8,
@@ -189,7 +190,7 @@ function start(mode) {
     onTick(seconds) {
       const counting = seconds < plan.lead;
       $('status').textContent = counting && along ? t('counting') : '';
-      const p = positionAt(layout, Math.max(stand.fromBar * piece.barLen, plan.positionAt(seconds)), plan.total);
+      const p = positionAt(layout, Math.max(piece.bars[stand.fromBar].start, plan.positionAt(seconds)), plan.total);
       head.removeAttribute('hidden');
       head.setAttribute('d', `M${p.x.toFixed(1)} ${p.top.toFixed(1)}V${p.bottom.toFixed(1)}`);
       if (p.system !== system) {
@@ -251,12 +252,16 @@ function viewScales() {
     </div>
     <p class="subtle" id="levelText"></p>
     <div class="grid" id="grid"></div>
-    <p class="note">${t('level.note')}</p>`;
+    <p class="note" id="levelNote"></p>`;
   const fill = () => {
     $('levelText').textContent = t(`level.${state.level}`);
-    $('grid').innerHTML = (state.mode === 'major' ? MAJORS : MINORS)
+    $('levelNote').textContent = t(state.mode === 'major' ? 'level.note' : 'level.minor');
+    // Fifteen scales at V–VI: the respelled three are asked for by name.
+    const fifteen = state.level === 5 && state.mode === 'major';
+    const keys = state.mode === 'minor' ? MINORS : fifteen ? MAJORS.flatMap((k) => [k, RESPELLED[k.id]].filter(Boolean)) : MAJORS;
+    $('grid').innerHTML = keys
       .map((k) => {
-        const other = RESPELLED[k.id];
+        const other = !fifteen && RESPELLED[k.id];
         return (
           `<a class="scale-card" href="#scale/${encodeURIComponent(k.id)}">` +
           `<strong>${k.name}${other ? ` / ${other.name}` : ''}</strong>` +
@@ -296,6 +301,7 @@ function viewScale(k) {
     <div class="controls">
       ${minor ? control('formPick', t('form'), ['natural', 'harmonic', 'melodic'].map((f) => [f, t(f)]), state.form) : ''}
       ${control('octPick', t('octaves'), [1, 2, 3, 4].map((n) => [n, n]), state.octaves)}
+      ${control('rhythmPick', t('rhythm'), ['triplet', 'duplet'].map((v) => [v, t(v)]), state.rhythm)}
       ${control('handPick', t('hands'), ['lh', 'rh', 'both'].map((h) => [h, t(h)]), state.hands)}
       ${control('motionPick', t('motion'), ['parallel', 'contrary'].map((m) => [m, t(m)]), state.motion)}
       <div class="control"><span class="control-label">${t('tempo')}</span>
@@ -330,6 +336,8 @@ function viewScale(k) {
     const contrary = state.motion === 'contrary';
     for (const b of $('octPick').querySelectorAll('button')) b.disabled = contrary && Number(b.dataset.v) > 2;
     for (const b of $('handPick').querySelectorAll('button')) b.disabled = contrary && b.dataset.v !== 'both';
+    $('rhythmPick').hidden = state.octaves !== 3;
+    mark('rhythmPick', state.rhythm);
     mark('octPick', state.octaves);
     mark('handPick', state.hands);
     mark('motionPick', state.motion);
@@ -356,6 +364,7 @@ function viewScale(k) {
   };
   if (minor) onPick('formPick', set('form'));
   onPick('octPick', set('octaves', Number));
+  onPick('rhythmPick', set('rhythm'));
   onPick('handPick', set('hands'));
   onPick('motionPick', set('motion'));
   $('fingers').addEventListener('change', (e) => {

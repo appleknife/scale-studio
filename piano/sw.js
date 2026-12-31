@@ -6,10 +6,10 @@
 //
 // The name must begin with "piano-studio": Scale Studio's worker shares this
 // site's cache storage and leaves only that prefix alone.
-const CACHE = 'piano-studio-1';
+const CACHE = 'piano-studio-2';
 const SHELL = [
   'index.html', 'app.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
-  ...['app', 'audio', 'engrave', 'glyphs', 'i18n', 'keyboard', 'plan', 'scales', 'sight', 'theory'].map((n) => `src/${n}.js`),
+  ...['app', 'audio', 'engrave', 'glyphs', 'i18n', 'keyboard', 'piece', 'plan', 'scales', 'sight', 'theory'].map((n) => `src/${n}.js`),
 ];
 
 self.addEventListener('install', (event) => {

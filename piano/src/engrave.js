@@ -5,9 +5,9 @@
 // on both staves has been drawn, so the gap between them is as wide as that
 // system's ledger lines, stems and fingerings need.
 //
-// piece = { fifths, meter, beat, barLen, bars: [{ rh: [event], lh: [event] }],
-//           dynamics?, tempo?, hands? }
-// event = { t, dur, notes: [note], rest?, staccato?, accent? }   (sixteenths)
+// piece = { fifths, meter, beat, total, bars: [{ rh, lh, meter, len, start }],
+//           hands?, tempo?, dynamics?, hairpin?, slurs?, ritard? }
+// event = { t, dur, notes: [note], rest?, staccato?, ties?, tied? }   (sixteenths)
 
 import { GLYPHS } from './glyphs.js';
 import { keySignature, staffIndex } from './theory.js';
@@ -109,6 +109,9 @@ function accidentalColumns(e, printed) {
   return columns.length;
 }
 
+/** A second: two heads that cannot share a side of the stem. */
+const hasSecond = (e) => e.notes.some((n, i) => i && staffIndex(n) - staffIndex(e.notes[i - 1]) === 1);
+
 // ── Drawing one group on one staff ─────────────────────────────────────────
 
 function drawGroup(group, hand, xOf, ctx) {
@@ -192,17 +195,32 @@ function drawGroup(group, hand, xOf, ctx) {
     const { e, x, parts } = i;
     const name = e.dur >= 16 ? 'headWhole' : e.dur >= 8 ? 'headHalf' : 'headBlack';
     const dotted = [3, 6, 12].some((d) => near(d, e.dur));
+    // In a second one head crosses the stem: the upper to the right of a stem
+    // going up, the lower to the left of one going down.
+    const crowd = hasSecond(e);
+    const across = e.notes.map(() => 0);
+    if (crowd) {
+      if (up) e.notes.forEach((n, k) => { if (k && !across[k - 1] && staffIndex(n) - staffIndex(e.notes[k - 1]) === 1) across[k] = HEAD - 1.2; });
+      else for (let k = e.notes.length - 2; k >= 0; k--) if (!across[k + 1] && staffIndex(e.notes[k + 1]) - staffIndex(e.notes[k]) === 1) across[k] = 1.2 - HEAD;
+    }
+    const dots = new Set();
     e.notes.forEach((n, k) => {
       const y = i.ys[k];
-      for (let l = -10; l >= y; l -= 10) parts.push(line(x - 4, l, x + HEAD + 4, l, 1.3));
-      for (let l = 50; l <= y; l += 10) parts.push(line(x - 4, l, x + HEAD + 4, l, 1.3));
-      parts.push(glyph(name, x, y));
+      const hx = x + across[k];
+      for (let l = -10; l >= y; l -= 10) parts.push(line(hx - 4, l, hx + HEAD + 4, l, 1.3));
+      for (let l = 50; l <= y; l += 10) parts.push(line(hx - 4, l, hx + HEAD + 4, l, 1.3));
+      parts.push(glyph(name, hx, y));
       if (printed.has(n)) {
         const acc = ACC[n.alter];
-        parts.push(glyph(acc, x - 3 - GLYPHS[acc].w - n.accColumn * 11, y));
+        parts.push(glyph(acc, x - 3 - (crowd && !up ? HEAD : 0) - GLYPHS[acc].w - n.accColumn * 11, y));
         grow(y - 17, y + 14);
       }
-      if (dotted) parts.push(`<circle cx="${r(x + HEAD + 5)}" cy="${r(y % 10 === 0 ? y - 5 : y)}" r="2"/>`);
+      if (dotted) {
+        let dy = y % 10 === 0 ? y - 5 : y;
+        if (dots.has(dy)) dy += 10;
+        dots.add(dy);
+        parts.push(`<circle cx="${r(x + HEAD + 5 + (crowd && up ? HEAD : 0))}" cy="${r(dy)}" r="2"/>`);
+      }
     });
     let top = i.hi - 5;
     let low = i.lo + 5;
@@ -216,17 +234,13 @@ function drawGroup(group, hand, xOf, ctx) {
       if (up) top = i.end;
       else low = i.end;
     }
-    // Touches sit by the head, on the side away from the stem.
-    if (e.staccato || e.accent) {
+    // The dot sits by the head, on the side away from the stem.
+    if (e.staccato) {
       let y = up ? i.lo + 10 : i.hi - 10;
       if (y > 0 && y < 40 && y % 10 === 0) y += up ? 5 : -5;
-      if (e.staccato) parts.push(`<circle cx="${r(x + HEAD / 2)}" cy="${r(y)}" r="2.1"/>`);
-      if (e.accent) {
-        y = up ? Math.max(y, 46) : Math.min(y, -4);
-        parts.push(glyph(up ? 'accentBelow' : 'accentAbove', x - 0.9, y));
-      }
-      if (up) low = Math.max(low, y + (e.accent ? 11 : 3));
-      else top = Math.min(top, y - (e.accent ? 11 : 3));
+      parts.push(`<circle cx="${r(x + HEAD / 2)}" cy="${r(y)}" r="2.1"/>`);
+      if (up) low = Math.max(low, y + 3);
+      else top = Math.min(top, y - 3);
     }
     const finger = fingers && e.notes[0].finger;
     if (finger) {
@@ -236,6 +250,7 @@ function drawGroup(group, hand, xOf, ctx) {
       else low = y + 2;
     }
     grow(top, low);
+    ctx.geometry.set(e, { x: x + HEAD / 2, ys: i.ys, up, top, low });
     ids.set(e, ids.size);
     out.push(`<g class="ev ${hand}" data-ev="${ids.get(e)}">${parts.join('')}</g>`);
   }
@@ -243,6 +258,45 @@ function drawGroup(group, hand, xOf, ctx) {
   return out.join('');
 }
 const T_LIMIT = 1.2; // shorter than this has two beams; a triplet eighth has one
+
+// ── Curves ─────────────────────────────────────────────────────────────────
+
+/** A filled arc, thin at the ends. `h` is its rise: negative goes up the page. */
+function arc(x0, y0, x1, y1, h) {
+  const [a, b] = [x0 + (x1 - x0) * 0.25, x0 + (x1 - x0) * 0.75];
+  const at = (x, extra) => y0 + ((y1 - y0) * (x - x0)) / (x1 - x0) + h + extra;
+  const fat = h < 0 ? 2.6 : -2.6;
+  return (
+    `<path d="M${r(x0)} ${r(y0)}C${r(a)} ${r(at(a, 0))} ${r(b)} ${r(at(b, 0))} ${r(x1)} ${r(y1)}` +
+    `C${r(b)} ${r(at(b, fat))} ${r(a)} ${r(at(a, fat))} ${r(x0)} ${r(y0)}Z"/>`
+  );
+}
+
+/** A slur over `points` ({ x, top }), high enough to clear every one. */
+function slurOver(points, x0, x1, ext) {
+  let y0 = points[0].top - 6;
+  let y1 = points[points.length - 1].top - 6;
+  let h = Math.min(18, 9 + (x1 - x0) * 0.03);
+  const clears = () => {
+    for (let s = 1; s < 24; s++) {
+      const t = s / 24;
+      const x = x0 + (x1 - x0) * (0.75 * t * (1 - t) ** 2 + 2.25 * t * t * (1 - t) + t ** 3);
+      const y = y0 + ((y1 - y0) * (x - x0)) / (x1 - x0) - 3 * t * (1 - t) * h;
+      if (points.some((p) => Math.abs(p.x - x) < (x1 - x0) / 20 + 4 && p.x > x0 + 2 && p.x < x1 - 2 && y > p.top - 4)) return false;
+    }
+    return true;
+  };
+  // Steeper first; once it is as round as a slur should be, lift the ends.
+  for (let tries = 0; tries < 60 && !clears(); tries++) {
+    if (h < 28) h += 3;
+    else {
+      y0 -= 3;
+      y1 -= 3;
+    }
+  }
+  ext.top = Math.min(ext.top, Math.min(y0, y1) - h * 0.8);
+  return arc(x0, y0, x1, y1, -h);
+}
 
 // ── The page ───────────────────────────────────────────────────────────────
 
@@ -268,13 +322,15 @@ export function engrave(piece, { width = 1000, fingers = true, label = 'Music' }
   // ── horizontal: every moment either hand plays is a column ──────────────
   const bars = piece.bars.map((bar, b) => {
     const lefts = new Map();
+    const wide = new Set(); // moments with a head on the far side of its stem
     for (const s of staves) {
       let clef = b === 0 ? s.groups[0][0]?.clef : s.groups[b - 1][s.groups[b - 1].length - 1]?.clef;
       s.groups[b].forEach((g, gi) => {
         g.change = g.clef !== clef && clef ? g.clef : null;
         clef = g.clef;
         g.events.forEach((e, ei) => {
-          let left = accidentalColumns(e, s.printed) * 11.5;
+          let left = accidentalColumns(e, s.printed) * 11.5 + (hasSecond(e) ? HEAD : 0);
+          if (hasSecond(e)) wide.add(e.t);
           // A clef change at the head of a bar is drawn before the barline.
           if (g.change && ei === 0 && gi > 0) left += 23;
           lefts.set(e.t, Math.max(lefts.get(e.t) || 0, left));
@@ -283,16 +339,17 @@ export function engrave(piece, { width = 1000, fingers = true, label = 'Music' }
     }
     if (!lefts.size) lefts.set(0, 0);
     const times = [...lefts.keys()].sort((x, y) => x - y);
-    let x = 12 + lefts.get(times[0]);
+    const meterChange = b > 0 && String(bar.meter) !== String(piece.bars[b - 1].meter);
+    let x = 12 + (meterChange ? 26 : 0) + lefts.get(times[0]);
     const cols = times.map((t, i) => {
       const at = x;
-      const next = times[i + 1] ?? piece.barLen;
+      const next = times[i + 1] ?? bar.len;
       const space = 11 + 13 * (next - t) ** 0.6;
-      x += Math.max(space, HEAD + 5 + (lefts.get(next) || 0));
+      x += Math.max(space + (wide.has(t) ? HEAD : 0), HEAD + 5 + (lefts.get(next) || 0));
       return { t, x: at };
     });
     const leadClef = staves.some((s) => s.groups[b][0]?.change);
-    return { cols, natural: x, leadClef };
+    return { cols, natural: x, leadClef, meterChange };
   });
 
   const head = (first) => LEFT + 34 + sigWidth + (sigCount ? 6 : 0) + (first ? 24 : 0);
@@ -305,8 +362,10 @@ export function engrave(piece, { width = 1000, fingers = true, label = 'Music' }
   const naturalOf = (sys, i) => head(i === 0) + RIGHT + sys.reduce((a, b, j) => a + bars[b].natural + tail(sys, j), 0);
   // As many bars to a line as fit, always the same number on every line. When
   // even one does not fit, the page is drawn wider and so appears smaller.
-  let perLine = [4, 2, 1].find((n) => systemsFor(n).every((sys, i) => naturalOf(sys, i) <= width)) || 1;
-  let systems = systemsFor(perLine);
+  const perLine = [4, 3, 2, 1].filter((n) => bars.length % n === 0).find((n) => systemsFor(n).every((sys, i) => naturalOf(sys, i) <= width)) || 1;
+  const systems = systemsFor(perLine);
+  const barOf = new Map(piece.bars.flatMap((bar, b) => [...bar.rh, ...bar.lh].map((e) => [e, b])));
+  const geometry = new Map();
   const W = Math.max(width, ...systems.map(naturalOf));
 
   // ── vertical, one system at a time ──────────────────────────────────────
@@ -333,7 +392,7 @@ export function engrave(piece, { width = 1000, fingers = true, label = 'Music' }
 
     const drawn = staves.map((s) => {
       const ext = { top: 0, bottom: 40 };
-      const ctx = { printed: s.printed, fingers, ext, ids };
+      const ctx = { printed: s.printed, fingers, ext, ids, geometry };
       const body = [];
       // The clef a line opens with is the one its first notes are written in.
       const opening = s.groups[sys[0]][0]?.clef || (s.hand === 'rh' ? 'treble' : 'bass');
@@ -345,15 +404,15 @@ export function engrave(piece, { width = 1000, fingers = true, label = 'Music' }
       }
       ext.top = opening === 'treble' ? -14 : 0;
       if (opening === 'treble') ext.bottom = 57;
-      if (si === 0) {
-        const tx = LEFT + 37 + sigWidth + (sigCount ? 5 : 0);
+      const meterAt = (meter, tx) =>
         [10, 30].forEach((ty, i) => {
-          const digit = 't' + piece.meter[i];
+          const digit = 't' + meter[i];
           body.push(glyph(digit, tx + (19 - GLYPHS[digit].w) / 2, ty));
         });
-      }
+      if (si === 0) meterAt(piece.meter, LEFT + 37 + sigWidth + (sigCount ? 5 : 0));
       for (const spot of spots) {
         const groups = s.groups[spot.b];
+        if (bars[spot.b].meterChange) meterAt(piece.bars[spot.b].meter, spot.x + 8);
         if (!groups.length) {
           body.push(`<g class="ev">${glyph('restWhole', spot.x + spot.w / 2 - 5.6, 10)}</g>`);
           continue;
@@ -368,6 +427,35 @@ export function engrave(piece, { width = 1000, fingers = true, label = 'Music' }
           }
           body.push(drawGroup(g, s.hand, (t) => xOf(spot, t), ctx));
         });
+      }
+      // Ties and slurs, once every note's place is known. One that runs over the
+      // end of a line is drawn to the margin and picked up again on the next.
+      const left = spots[0].x + 2;
+      const right = W - RIGHT - 6;
+      const here = (e) => sys.includes(barOf.get(e));
+      const flow = piece.bars.flatMap((bar) => bar[s.hand]);
+      flow.forEach((e, i) => {
+        const to = flow[i + 1];
+        if (!e.ties || (!here(e) && !here(to))) return;
+        const g = geometry.get(here(e) ? e : to);
+        const x0 = here(e) ? g.x + 5 : geometry.get(to).x - 24;
+        const x1 = here(to) ? geometry.get(to).x - 5 : right;
+        g.ys.forEach((ny, n) => {
+          // Away from the stem; in a chord the top one goes up, the rest down.
+          const over = g.ys.length > 1 ? n === g.ys.length - 1 : !g.up;
+          const d = over ? -1 : 1;
+          body.push(arc(x0, ny + d * 7, x1, ny + d * 7, d * 9));
+          if (over) ext.top = Math.min(ext.top, ny - 15);
+          else ext.bottom = Math.max(ext.bottom, ny + 15);
+        });
+      });
+      for (const slur of (piece.slurs || []).filter((v) => v.hand === s.hand)) {
+        const span = flow.slice(flow.indexOf(slur.from), flow.indexOf(slur.to) + 1).filter(here);
+        if (!span.length) continue;
+        const points = span.map((e) => geometry.get(e));
+        const x0 = here(slur.from) ? points[0].x : left;
+        const x1 = here(slur.to) ? points[points.length - 1].x : right;
+        body.push(slurOver(points, x0, x1, ext));
       }
       if (ctx.ottavas) {
         const top = ext.top - 8;
@@ -392,11 +480,14 @@ export function engrave(piece, { width = 1000, fingers = true, label = 'Music' }
     });
 
     const marks = (piece.dynamics || []).filter((d) => sys.includes(d.bar));
+    const hairpin = piece.hairpin && spots.find((p) => p.b === piece.hairpin.bar);
+    const slowing = piece.ritard != null && spots.find((p) => p.b === piece.ritard);
+    const between = marks.length || hairpin || slowing;
     const tempoRoom = si === 0 && piece.tempo ? 24 : 0;
     const top0 = y + tempoRoom - drawn[0].ext.top;
     let top1 = null;
     if (drawn[1]) {
-      const gap = Math.max(50, drawn[0].ext.bottom - 40 + (marks.length ? 26 : 8) - drawn[1].ext.top);
+      const gap = Math.max(50, drawn[0].ext.bottom - 40 + (between ? 26 : 8) - drawn[1].ext.top);
       top1 = top0 + 40 + gap;
     }
     const tops = drawn[1] ? [top0, top1] : [top0];
@@ -427,20 +518,25 @@ export function engrave(piece, { width = 1000, fingers = true, label = 'Music' }
       g.push(line(bx, barTop, bx, barBottom, final ? 4 : 1.4));
       if (final) g.push(line(bx - 7, barTop, bx - 7, barBottom, 1.4));
       for (const c of bars[s.b].cols) {
-        columns.push({ at: s.b * piece.barLen + c.t, x: s.x + c.x * k + HEAD / 2, system: si });
+        columns.push({ at: piece.bars[s.b].start + c.t, x: s.x + c.x * k + HEAD / 2, system: si });
       }
     });
-    for (const d of marks) {
-      const s = spots.find((p) => p.b === d.bar);
-      g.push(glyph(d.mark, xOf(s, 0) - 6, top0 + drawn[0].ext.bottom + 17));
+    const row = top0 + drawn[0].ext.bottom + 17;
+    for (const d of marks) g.push(glyph(d.mark, xOf(spots.find((p) => p.b === d.bar), 0) - 6, row));
+    if (hairpin) {
+      const [a, b] = [hairpin.x + 10, hairpin.end - 12];
+      const [tip, mouth] = piece.hairpin.louder ? [a, b] : [b, a];
+      g.push(line(tip, row - 5, mouth, row - 10, 1.2), line(tip, row - 5, mouth, row, 1.2));
     }
+    if (slowing) g.push(`<text x="${r(xOf(slowing, 0) - 2)}" y="${r(row)}" class="expression">rit.</text>`);
     if (tempoRoom) {
       const ty = y + 14;
-      const { mood, bpm, dotted } = piece.tempo;
+      const { mood, bpm, unit } = piece.tempo;
       const nx = LEFT + 22 + mood.length * 8.2;
       g.push(`<text x="${LEFT}" y="${ty}" class="tempo">${mood}</text>`);
       g.push(glyph('headBlack', nx, ty - 3, 0.7) + line(nx + 7.8, ty - 4, nx + 7.8, ty - 25 + 5, 1));
-      if (dotted) g.push(`<circle cx="${nx + 12}" cy="${ty - 4}" r="1.4"/>`);
+      if (unit === 2) g.push(glyph('flag8Up', nx + 7.3, ty - 20, 0.6));
+      if (unit === 6) g.push(`<circle cx="${nx + 12}" cy="${ty - 4}" r="1.4"/>`);
       g.push(`<text x="${nx + 17}" y="${ty}" class="tempo-mark">= ${bpm}</text>`);
     }
     page.push(`<g class="system">${g.join('')}</g>`);
