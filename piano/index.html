@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Piano Studio — scales and sight reading</title>
+    <meta name="description" content="Piano scales with both hands and fingering, and endless sight reading on the grand staff." />
+    <meta name="theme-color" content="#faf7f1" />
+    <script>
+      try {
+        var saved = localStorage.getItem('pianoStudio.theme');
+        var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch (e) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    </script>
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Piano Studio" />
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="topbar">
+        <a class="brand" href="#scales">
+          <img src="icons/icon.svg" alt="" width="38" height="38" />
+          <span class="brand-text"><strong>Piano Studio</strong><span id="brandSub"></span></span>
+        </a>
+        <nav class="nav">
+          <a id="navScales" href="#scales"></a>
+          <a id="navSight" href="#sight"></a>
+        </nav>
+        <div class="topbar-actions">
+          <button class="ghost-btn" id="themeBtn" type="button"></button>
+          <button class="ghost-btn" id="langBtn" type="button"></button>
+        </div>
+      </header>
+      <main id="main">
+        <p>
+          If this message stays, the page was opened straight from a file. Browsers only run it from
+          a web address: see “Running it” in piano/README.md.
+        </p>
+      </main>
+      <footer class="foot">
+        <span id="footPrivate"></span>
+        <a id="footCredits" href="LICENSES.md"></a>
+      </footer>
+    </div>
+    <script type="module" src="src/app.js"></script>
+  </body>
+</html>

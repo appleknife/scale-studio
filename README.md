@@ -14,6 +14,9 @@ high or low, whether the pulse wandered, and where you stopped.
 Everything happens in the browser. Nothing is uploaded, there is no account, and
 a recording you make stays in the tab and is gone when you close it.
 
+**Piano:** [Piano Studio](piano/README.md) is a separate app in `piano/`: two-hand scales
+with fingering, and grand-staff sight reading.
+
 ---
 
 ## Running it
