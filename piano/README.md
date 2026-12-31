@@ -36,32 +36,37 @@ Firefox, but not Safari or anything on an iPad or iPhone.
 
 ## Where the content comes from
 
-**Scale levels** follow published summaries of NYSSMA's piano requirements
-([Jericho handbook](https://resources.finalsite.net/images/v1756817114/jerichoschoolsorg/wiwox6kft3n5qbkiiu2m/NYSSMAInformation.pdf),
-[Teacher's Choice IV](https://iteacherschoice.com/nyssma/nyssmapiano4),
-[VI](https://iteacherschoice.com/nyssma/nyssmapiano6)):
+**The NYSSMA Manual's piano pages** (scale requirements and the sight-reading table),
+as supplied by the app's owner in December 2026.
 
-| Level | Octaves | Rhythm | Tempo | Hands |
-| --- | --- | --- | --- | --- |
-| I | 1 | (quarters here) | any | separate or together |
-| II | 2 | eighths | ♩ = 72 | separate or together |
-| III–IV | 3 | triplets | ♩ = 72 | together |
-| V–VI | 4 | sixteenths | ♩ = 92 (one source: 92–112) | together |
+| Scales | Prepare | Perform | Octaves and rhythm | Tempo | Hands |
+| --- | --- | --- | --- | --- | --- |
+| I | 3 majors | those 3 | 1 (quarters here) | any | separate or together |
+| II | 3 majors | those 3 | 2 (eighths here) | ♩ = 72 | separate or together |
+| III–IV | 7 majors | 3, judge's choice | 3, duplet or triplet eighths | ♩ = 72 | together |
+| V–VI | 15 majors | 3, judge's choice | 4, sixteenths | ♩ = 92–112 | together |
 
-The sources disagree on how many scales V–VI needs (12 or 15), so the app does not say.
-**Check these against the current NYSSMA Manual.** Minor scales and contrary motion
-are extras.
+All from memory, with no visual aid, up and down, in parallel motion. Minor scales and
+contrary motion are extras.
 
-**Fingering** is the usual textbook set. The majors were checked against several
-published charts ([Canton Music Academy](https://www.cantonmusicacademy.com/piano-scale-fingering/),
+| Sight reading | Adds |
+| --- | --- |
+| I | C, G; ♩ = 60; 2/4, 4/4; 2nds, 3rds; quarters, eighths, halves, wholes; one hand at a time, five-finger patterns; *mf* |
+| II | F; ♩ = 72; 3/4; 4ths, 5ths; dotted half; half rest; hands together, one hand easier |
+| III | B♭, D; ♩ = 80; eighth rest; slurs; *p*, *f*; simple chords I, IV6/4, V6/5 |
+| IV | E♭; ♩ = 92, ♪ = 100; 6/8; two-note chords; *mp*; passing tones, ties, accidentals |
+| V | A; ♩. = 60; three-note chords; dotted quarter and eighth; staccato; cresc. and decresc.; ritards |
+| VI | E, A♭; mixed meter, 5/4, 7/4; intervals to an octave, broken V7 and arpeggios; sixteenths, triplets; sixteenth rest; two-part counterpoint |
+
+The table is `SIGHT_LEVELS` in `src/sight.js`, and `tests/music.test.mjs` holds a second
+copy that 2,400 generated passages are checked against. The Manual does not say how to
+combine these things; how a passage is composed is the app's own.
+
+**Fingering.** The Manual requires "standard, traditional (i.e. Hanon) fingerings". The
+majors here match several published charts
+([Canton Music Academy](https://www.cantonmusicacademy.com/piano-scale-fingering/),
 [Chordgrind](https://chordgrind.com/blog/piano-scale-fingering-chart-all-12-keys),
-[piano.org](https://piano.org/reference/fingering-data/)). Charts differ on B♭ major's
-first right-hand finger (4 here, 2 in some) and on the right hand in F♯ and C♯ minor
-(3–4 to start here, 2–3 in some). It is one table at the top of `src/scales.js`.
-
-**Sight-reading levels are this app's own.** NYSSMA's per-level table for piano could not
-be found in readable form. Only the eight-bar length is from it. The steps follow the usual
-order of piano teaching: one hand at a time in a five-finger position, then together,
-then moving about with two-note chords, then broken chords and 6/8, then Alberti bass
-and triads under sixteenths, then right-hand thirds and sixths with syncopation. With the
-Manual's page to hand, the table to edit is `SIGHT_LEVELS` in `src/sight.js`.
+[piano.org](https://piano.org/reference/fingering-data/)) but **have not been compared
+with Hanon No. 39 itself**. Look first at the right hand's opening fingers in B♭, E♭
+and A♭ (4–1, 3–1 and 3–4 here), where editions are most likely to differ. It is one
+table at the top of `src/scales.js`.

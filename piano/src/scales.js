@@ -3,11 +3,13 @@
 // NYSSMA's piano ladder grows the scale and its rhythm together — one octave,
 // two in eighths, three in triplets, four in sixteenths. That is also how the
 // arithmetic falls: n octaves up and down is 14n notes, so with n notes to the
-// beat every one of them is fourteen beats and a held tonic: four bars of 4/4,
-// with a tonic on the first beat of the climb each time round.
+// beat every one of them is fourteen beats and a held tonic: four bars of 4/4.
+// Three octaves may also be played in duplets, which takes six.
 
-import { keySignature, degreeNote, tonicFrom, keyById, isBlackKey, RESPELLED } from './theory.js';
+import { layOut } from './piece.js';
+import { keySignature, degreeNote, tonicFrom, keyById, isBlackKey } from './theory.js';
 
+// Octaves, tempo and count are the Manual's "Piano Scale Requirements" page.
 export const LEVELS = {
   1: { octaves: 1, tempo: 60 },
   2: { octaves: 2, tempo: 72 },
@@ -119,8 +121,9 @@ const CONTRARY_FLOOR = { white: 57, black: 54 }; // A3, F♯3
  * @param {number} octaves   1–4 (contrary motion stops at 2)
  * @param {string} motion    'parallel' | 'contrary'
  * @param {string} hands     'both' | 'rh' | 'lh'
+ * @param {string} rhythm    'triplet' | 'duplet', for three octaves
  */
-export function buildScale({ keyId, form = 'major', octaves = 1, motion = 'parallel', hands = 'both' }) {
+export function buildScale({ keyId, form = 'major', octaves = 1, motion = 'parallel', hands = 'both', rhythm = 'triplet' }) {
   const k = keyById(keyId);
   const contrary = motion === 'contrary';
   const span = contrary ? Math.min(octaves, 2) : octaves;
@@ -138,18 +141,20 @@ export function buildScale({ keyId, form = 'major', octaves = 1, motion = 'paral
     rh = upAndDown(k, { ...low, octave: low.octave + 1 }, form, span, 'rh');
   }
 
-  const step = 4 / span; // sixteenths per note
-  const bars = [0, 1, 2, 3].map(() => ({ rh: [], lh: [] }));
+  const perBeat = span === 3 && rhythm === 'duplet' ? 2 : span;
+  const step = 4 / perBeat; // sixteenths per note
+  const perBar = 4 * perBeat;
+  const bars = Array.from({ length: Math.ceil(rh.length / perBar) }, () => ({ rh: [], lh: [] }));
   for (const [hand, line] of [['rh', rh], ['lh', lh]]) {
     if (hands !== 'both' && hands !== hand) continue;
     line.forEach((note, i) => {
-      const bar = Math.floor(i / (4 * span));
-      const last = i === line.length - 1;
-      bars[bar][hand].push({ t: (i % (4 * span)) * step, dur: last ? 8 : step, notes: [note] });
+      const t = (i % perBar) * step;
+      const last = i === line.length - 1; // held to the end of its bar
+      bars[Math.floor(i / perBar)][hand].push({ t, dur: last ? 16 - t : step, notes: [note] });
     });
   }
 
-  return {
+  return layOut({
     kind: 'scale',
     keyId,
     form,
@@ -159,9 +164,7 @@ export function buildScale({ keyId, form = 'major', octaves = 1, motion = 'paral
     fifths: k.fifths,
     meter: [4, 4],
     beat: 4,
-    barLen: 16,
     bars,
     lines: { rh, lh },
-    respelling: RESPELLED[keyId] || Object.entries(RESPELLED).find(([, v]) => v.id === keyId)?.[0] || null,
-  };
+  });
 }
